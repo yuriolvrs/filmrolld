@@ -1,0 +1,54 @@
+# Decisions
+
+Decided on 2026-12-25 unless noted. To change one, add a new entry that names the old one.
+
+| ID | Decision | Why |
+|---|---|---|
+| D-01 | Public site, built small on free tiers | Anyone should be able to use it |
+| D-02 | Free, no ads | Keeps within non-commercial free tiers |
+| D-03 | Output is a shareable image, not a slideshow | The goal is a story or photo dump post |
+| D-04 | All diary entries count, with a "reviewed only" switch | |
+| D-05 | Rewatches appear each time, marked | It reflects what was watched |
+| D-06 | Phone first, desktop works too | Stories are posted from phones |
+| D-07 | A few switches, no full editor. Light and dark options | |
+| D-08 | ZIP upload ships in version 1 | Heavy watchers need their full month |
+| D-09 | Claude writes all the code. The owner decides on evals and testing | |
+| D-10 | Version 1 layouts: grid, calendar, contact sheet, film strips, shelf. Others only if easy | |
+| D-11 | Users can include or exclude any film | |
+| D-12 | One image up to about 60 films, then numbered images | |
+| D-13 | Dark by default | Posters stand out better |
+| D-14 | No stored usernames or uploads, anonymous visit counts only | |
+| D-15 | AI headline is version 2, optional on every layout | The image must be useful without it |
+| D-16 | Strictly free models. Compare two or three with evals and pick from results | Owner's budget, and useful resume evidence |
+| D-17 | Project lives in `C:\Users\yuri\Desktop\GitHub\movie-recap`. Public GitHub repo later, only after the owner asks | |
+| D-18 | Claude is not listed as co-author in commits or pull requests | Owner's instruction |
+| D-19 | Name is chosen later and will not contain "Letterboxd" | Avoid looking official |
+| D-20 | Both username and ZIP upload. Username gives the last 10 films; users can edit and add films afterwards. No reading of diary pages (2026-12-26) | Feed limit, and Letterboxd's terms. Details below |
+| D-22 | Friends can try version 1 by 2026-12-30. Replaces "no deadline" (2026-12-26) | So they can use it before the month ends |
+| D-25 | A Share button opens the phone's share menu with the image. The site address is printed on the image, with a "copy link" button for Instagram's link sticker (2026-12-26) | A website cannot officially build an Instagram story with a link by itself |
+| D-23 | Host on Cloudflare Pages with a `pages.dev` address, not `workers.dev` (2026-12-26) | Free, and the owner wants to avoid a Vercel address |
+| D-26 | The name is Filmrolld, at `filmrolld.pages.dev`. Settles D-19's open choice and D-21 (2026-12-26) | Owner's pick |
+| D-27 | Nine version 1 layouts: the five in D-10 plus four ticket looks: black tickets (E), cinema tickets (F), printed tickets (G), cinema hall (H). Replaces D-10 (2026-12-26) | Owner liked all four in `mockups/tickets/index.html` and chose to add them |
+| D-28 | No layout uses fonts common in AI-generated design (2026-12-26) | Owner's instruction |
+| D-29 | Private GitHub repo `yuriolvrs/filmrolld`, connected to Cloudflare Pages so each push deploys. Made public later, only after the owner asks. Updates D-17 (2026-12-26) | Deploys server code without a terminal |
+
+## Why D-20
+
+Letterboxd's public feed returns at most 10 films (7 public accounts checked on 2026-12-25, plus up to 10 lists that share the feed). Earlier planning assumed about 50.
+
+| Option | Result | Cost |
+|---|---|---|
+| A. ZIP is the main path. Username is a quick preview of the last 10 films | Complete months, within Letterboxd's intended access | One extra step: request and upload the export |
+| B. Read public diary pages | Username gives the full month | Against the terms (below). Letterboxd also challenges automated requests, and we will not work around that |
+| C. Apply for the official API | None for now | Closed to us (below) |
+
+Checked on 2026-12-26:
+
+- The [terms of use](https://letterboxd.com/legal/terms-of-use/) forbid robots, scrapers and other automated extraction except where the terms authorize it.
+- The [API page](https://letterboxd.com/api-beta/) says access is not being granted for personal projects, visualization projects or LLM-related use. It names the export and the RSS feed as the ways to get your data.
+
+## Open
+
+### D-24: Whole-year recap
+
+Asked about on 2026-12-26, not yet decided. Shows highlights (top rated, most rewatched, films per month), not every film. Needs the ZIP. Recommendation: build after the monthly layouts.

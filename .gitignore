@@ -1,0 +1,6 @@
+*.zip
+*.csv
+.env*
+.wrangler/
+.dev.vars
+node_modules/
