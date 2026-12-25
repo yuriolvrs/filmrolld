@@ -7,7 +7,7 @@
 <!-- Website look: see DESIGN.md. The downloaded images have their own designs. -->
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Limelight&family=League+Gothic&family=Asap+Condensed:wght@500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #1b2026; --gap: #07090b; --control: #242b33; --line: #39424d; --edge: #5d6a78; --text: #e8ecf0; --muted: #aab4bf; --accent: #35d17c; --favorite: #f2b632; color-scheme: dark; }
+  :root { --bg: #1b2026; --gap: #07090b; --control: #242b33; --line: #39424d; --edge: #5d6a78; --text: #e8ecf0; --muted: #aab4bf; --accent: #35d17c; --favorite: #f2b632; --panel: #14181c; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 'Libre Franklin', system-ui, sans-serif; }
   h1, .logo { font: 400 3rem/1.1 'Limelight', serif; margin: 0 0 .25rem; }
@@ -49,8 +49,9 @@
   .bar .logo { font-size: 1.5rem; margin: 0; }
   .quiet { background: none; border: 0; padding: 0; color: var(--muted); font-size: .875rem; text-decoration: underline; }
   #month { display: block; margin: 0 auto; border: 0; background: none; font-weight: 800; font-size: 1.25rem; text-align: center; }
-  #notice, #posters, #image-status { padding: 0 16px; margin: 4px 0; color: var(--muted); text-align: center; font-size: .875rem; }
+  #notice, #posters { padding: 0 16px; margin: 4px 0; color: var(--muted); text-align: center; font-size: .875rem; }
   #notice:empty, #posters:empty, #image-status:empty { margin: 0; }
+  #image-status { margin: 0 0 10px; color: var(--muted); text-align: center; font-size: .875rem; }
   #retry { display: block; margin: 4px auto; }
   #preview { display: flex; gap: 12px; overflow-x: auto; padding: 8px 16px; }
   #preview canvas { display: block; flex: none; width: auto; height: auto; max-width: 100%; max-height: 60vh; margin: 0 auto; box-shadow: 0 12px 36px #0009; }
@@ -66,6 +67,7 @@
   .hint { margin: 0; padding: 0 16px 8px; color: var(--muted); font-size: .875rem; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; margin: 0 16px; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
+  .row + .hint { padding-top: 12px; }
   .row > :first-child { color: var(--muted); }
   .row select, .row input[type=date] { border: 0; background: none; font-weight: 600; text-align: right; }
   label.row { cursor: pointer; }
@@ -130,7 +132,7 @@
   .stage { display: flex; justify-content: center; align-items: flex-start; }
   .shot { flex: 0 1 236px; min-width: 0; }
   .shot:nth-child(1) { rotate: -4deg; margin: 26px -10px 0 0; }
-  .shot:nth-child(2) { z-index: 1; }
+  .shot:nth-child(2) { z-index: 1; align-self: center; }
   .shot:nth-child(3) { rotate: 4deg; margin: 26px 0 0 -10px; }
   .shot p, .sample figcaption { text-align: center; margin: .6rem 0 0; font-size: .875rem; }
   .shot p { font-weight: 600; }
@@ -141,7 +143,10 @@
   .sample .img .url { margin-top: auto; text-align: center; }
   .sample img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
   .sample em { display: block; font-style: normal; font-size: 4.4cqw; }
-  .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3cqw 2.5cqw; margin: auto 0; text-align: center; }
+  .g { display: flex; flex-wrap: wrap; justify-content: center; gap: 3cqw 2cqw; margin: auto 0; text-align: center; }
+  .g span { width: calc((100% - 10cqw) / 6); }
+  .sample .g em { font-size: 2.7cqw; }
+  .sample .img.v-grid { aspect-ratio: 4 / 5; }
   .g img { border-radius: 3px; }
   .g em { color: var(--accent); }
   .sample .v-tix { background: #f2b632; color: #241303; font-family: 'Asap Condensed', sans-serif; }
@@ -261,7 +266,7 @@
 
     <div class="foot">
       <p id="image-status" role="status"></p>
-      <div><button type="button" id="save">Save image</button><button type="button" id="share" hidden>Share</button></div>
+      <div><button type="button" id="save">Save image</button><button type="button" id="share">Share</button></div>
     </div>
   </div>
 </main>

@@ -94,8 +94,11 @@ $('save').onclick = async () => {
   }
 };
 
-$('share').hidden = !navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
 $('share').onclick = async () => {
+  if (!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) {
+    say("This browser can't share images. Save it, then post it from your app.");
+    return;
+  }
   try {
     await navigator.share({ files: await files() });
   } catch (error) {
@@ -106,7 +109,8 @@ $('share').onclick = async () => {
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText('https://filmrolld.pages.dev');
-    say('Link copied.');
+    $('copy').textContent = 'Link copied';
+    setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2000);
   } catch {
     say("Couldn't copy. The link is filmrolld.pages.dev");
   }

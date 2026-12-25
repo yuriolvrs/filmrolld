@@ -4,7 +4,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: the new results page (D-40) is built on top of the four grid layouts and works in a local preview. Saving and sharing are not yet tried on a real device. Pushed on 2026-12-26 with the Cloudflare output directory set to `site`.
+- Now: the new results page (D-40) is built on top of the four grid layouts and works in a local preview. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone. Pushed on 2026-12-26 with the Cloudflare output directory set to `site`.
 - Next: owner tries the new page, then try saving and sharing on a phone, post the story ruler, then the contact sheet.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: trying the live site on a phone.
@@ -16,7 +16,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 - [x] Confirm the CSV columns
 - [x] Owner decides D-23 (hosting: Cloudflare Pages)
 - [x] Get a TMDB key, read the terms, check posters can be drawn on a canvas and exported
-- [ ] Deploy a test function and confirm the feed can be fetched from the host
+- [x] Deploy a test function and confirm the feed can be fetched from the host (live, 2026-12-26)
 
 Done when: we know both input paths work, or what has to change.
 
@@ -43,7 +43,7 @@ Done when: the owner's current month lists correctly.
 - [x] Grid layouts in both sizes, dark and light, with username and ratings optional
 - [ ] Contact sheet, both sizes, dark and light
 - [x] Split into numbered images past about 60 (grid; layout tested, not seen with a real 60+ month)
-- [ ] Save, share menu, copy link, address on the image (D-25): built, needs a try on a real device
+- [ ] Save, share menu, copy link, address on the image (D-25): built; saving works, sharing needs a try on a phone
 - [ ] Confirm the story margins with a test story (D-36)
 
 Done when: the owner would post it.
