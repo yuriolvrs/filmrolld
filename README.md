@@ -2,7 +2,9 @@
 
 Turns a month of your Letterboxd diary into an image you can post. Not affiliated with Letterboxd.
 
-Status: planning. No code yet.
+Status: in development. See the roadmap.
+
+Run it locally with `npm run dev` (needs `TMDB_API_KEY` in `.env`) and test with `npm test`.
 
 | Document | What is in it |
 |---|---|

@@ -11,7 +11,6 @@ Browser
 Server functions (Cloudflare Pages Functions, pages.dev)
   /api/feed      username -> latest diary entries from the RSS feed
   /api/film      title + year or TMDB id -> poster, runtime, genres
-  /api/poster    poster image passthrough, only if needed
   /api/headline  version 2
 ```
 
@@ -20,7 +19,9 @@ No database in version 1. No build step unless one is needed.
 ## Choices
 
 - Plain HTML, CSS and JavaScript. One page.
-- One small library to read ZIP files. Nothing else without a reason.
+- No libraries. The ZIP is unpacked by `site/lib/zip.js` using the browser's built-in decompression (D-30).
+- `site/app.js` is the page and its controls, `site/recap.js` draws, saves and shares the image, `site/motion.js` holds the animation.
+- The app is in `site/`, server functions in `functions/`. Run it locally with `npm run dev`, test with `npm test`.
 - Images are drawn on a canvas in the browser, so there is no rendering server.
 - All layouts take the same list of films and draw it. Splitting into several images is shared, not repeated per layout.
 - Tests use Node's built-in test runner.
@@ -38,7 +39,7 @@ Each diary entry becomes:
 - Fields seen: `letterboxd:filmTitle`, `filmYear`, `watchedDate`, `memberRating`, `memberLike`, `rewatch`, `tmdb:movieId`. Poster and review text are inside `description`.
 - Holds at most 10 films and 10 lists. List items have no `watchedDate` and are skipped.
 - Unrated films have no `memberRating`.
-- Poster images on `a.ltrbxd.com` sent no `Access-Control-Allow-Origin` header, so a canvas cannot export them directly. Use TMDB posters if they allow it, otherwise `/api/poster`.
+- Poster images on `a.ltrbxd.com` sent no `Access-Control-Allow-Origin` header, so a canvas cannot export them. TMDB's poster images send `*` and a canvas with them exports (checked 2026-12-26), so TMDB posters are used and no passthrough is needed.
 - Fetching worked from a home computer. Not yet tested from Cloudflare.
 
 ### Export ZIP
@@ -65,7 +66,6 @@ The ZIP is read in the browser. Only titles and years leave the device, for post
 ## Security
 
 - Usernames are validated against a strict pattern before they are put in a URL.
-- `/api/poster` accepts only the known image hosts.
 - Film titles and review text are untrusted. They are drawn as text, never inserted as HTML.
 - API keys stay in Cloudflare environment variables, never in the repo or the browser.
-- Lookup endpoints are rate limited.
+- Lookup endpoints must be rate limited before release. Not done yet.

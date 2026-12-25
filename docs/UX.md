@@ -1,6 +1,6 @@
 # UX and design rules
 
-The visual identity is not chosen yet. It gets designed with the `impeccable` skill at the start of the interface work, shown to the owner as options, and then recorded in `DESIGN.md`.
+The website's look is recorded in [DESIGN.md](../DESIGN.md) (D-31). The image layouts are designed separately, with the `impeccable` skill.
 
 ## Flow
 
@@ -35,6 +35,7 @@ These make a site look generated without thought:
 
 ## Copy
 
+- Don't assume a phone. People use other devices too, so write "browser", "Downloads folder" or "device".
 - Say what a control does in the words the user would use: "Upload export", "Save image".
 - No slogans, hype or exclamation marks.
 - No em dashes, no "not just X but Y", no lists of three for rhythm.

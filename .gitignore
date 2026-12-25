@@ -4,3 +4,5 @@
 .wrangler/
 .dev.vars
 node_modules/
+# mockups hold real diary posters
+.impeccable/mocks/

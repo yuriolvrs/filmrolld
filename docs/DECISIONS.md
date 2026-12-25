@@ -31,6 +31,17 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-27 | Nine version 1 layouts: the five in D-10 plus four ticket looks: black tickets (E), cinema tickets (F), printed tickets (G), cinema hall (H). Replaces D-10 (2026-12-26) | Owner liked all four in `mockups/tickets/index.html` and chose to add them |
 | D-28 | No layout uses fonts common in AI-generated design (2026-12-26) | Owner's instruction |
 | D-29 | Private GitHub repo `yuriolvrs/filmrolld`, connected to Cloudflare Pages so each push deploys. Made public later, only after the owner asks. Updates D-17 (2026-12-26) | Deploys server code without a terminal |
+| D-30 | The export ZIP is read with a short piece of our own code and the browser's built-in decompression, with no library (2026-12-26) | Less to load and nothing to keep updated |
+| D-31 | The website looks like a plain, well made dark film app with a green accent ("The usual"). This covers the website only: each image layout keeps its own design (2026-12-26) | Owner's pick from three mockups |
+| D-32 | Users can choose each film's poster from TMDB's English and textless posters. The choice lasts until the page is closed, because nothing is stored (D-14) (2026-12-26) | Owner's request |
+| D-33 | Website fonts: Limelight for the name only, Libre Franklin for everything else (2026-12-26) | Owner's pick (G1) from two rounds of mockups |
+| D-34 | The first screen shows a made-up January Recap in three layouts with different moods: cinema tickets, poster grid, contact sheet (2026-12-26) | Owner liked showing the result and the range of looks |
+| D-35 | All four grid mockups become layouts, shown as one group: Clean, Big month, Poster wall, Favorite of the month. Owner's order of preference: Big month, Poster wall, Clean, Favorite (2026-12-26) | Owner likes all four |
+| D-36 | Story images keep text and posters clear of the top and bottom, where Instagram puts its own buttons (about 125 px each on 1080x1920) (2026-12-26) | Owner found 250 px too cramped. Instagram publishes no figure for ordinary stories; to be checked with a test story |
+| D-37 | In Favorite of the month the user picks the film, and can add their review, edit it, and have it cut off if long (2026-12-26) | Ties happen; owner's request |
+| D-38 | Showing the username and the ratings on the image is optional, both on to start. The favorite's review is off until the user turns it on (2026-12-26) | Owner asked for an optional username; a review can be personal |
+| D-39 | The favorite is marked in gold, on the image and in its picker. Green stays for stars, ticks and Save (2026-12-26) | Owner compared both; gold reads as "favorite" |
+| D-40 | The results page is one scroll: image and layouts, favorite, image options, then films as a row of titled posters with the picked film's details below. Adding or changing a film opens a sheet from the bottom. Short animations, off for reduced motion (2026-12-26) | Owner chose it from mockups |
 
 ## Why D-20
 

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmrolld</title>
+<!-- Website look: see DESIGN.md. The downloaded images have their own designs. -->
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Limelight&family=League+Gothic&family=Asap+Condensed:wght@500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #1b2026; --gap: #07090b; --control: #242b33; --line: #39424d; --edge: #5d6a78; --text: #e8ecf0; --muted: #aab4bf; --accent: #35d17c; --favorite: #f2b632; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 'Libre Franklin', system-ui, sans-serif; }
+  h1, .logo { font: 400 3rem/1.1 'Limelight', serif; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; font-weight: 800; margin: 1.25rem 0 .5rem; text-wrap: balance; }
+  a { color: var(--accent); }
+  input, select, button, textarea { font: inherit; color: var(--text); accent-color: var(--accent); }
+  select, button, textarea, input:not([type=checkbox], [type=radio], [type=file]) { min-height: 44px; background: var(--control); border: 1px solid var(--edge); border-radius: 6px; }
+  select, input, textarea { padding: 0 .6rem; }
+  textarea { padding: .5rem .6rem; }
+  option { background: var(--control); }
+  button { padding: 0 1rem; cursor: pointer; }
+  summary { min-height: 44px; cursor: pointer; align-content: center; }
+  input[type=checkbox] { width: 22px; height: 22px; margin: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: #08210f; }
+
+  /* First visit: one centred column. */
+  main { max-width: 32rem; margin: 0 auto; padding: 2rem 1.25rem 0; }
+  .intro { font-size: 1.2rem; margin: 0; text-wrap: balance; }
+  footer { max-width: 32rem; margin: 2rem auto 0; padding: 0 1.25rem 1.5rem; color: var(--muted); font-size: .875rem; }
+  #status:empty { margin: 0; }
+  .upload { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; font-weight: 700; font-size: 1.1rem; background: var(--control); border: 2px solid var(--accent); border-radius: 8px; }
+  .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .upload:hover { background: #303945; }
+  .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #source p, #source li { color: var(--muted); }
+  #source label { color: var(--text); }
+  #user { width: 100%; margin: .25rem 0 .5rem; }
+  #byname button { width: 100%; }
+  .or { display: flex; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; font-weight: 600; }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
+
+  /* Films loaded: each section is a block, with a dark gap between. */
+  .loaded { background: var(--gap); }
+  .loaded main { max-width: 34rem; padding: 0; }
+  .loaded main > :not(#results) { display: none; }
+  .block { background: var(--bg); margin-bottom: 12px; padding: 0 0 12px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 4px 16px; }
+  .bar .logo { font-size: 1.5rem; margin: 0; }
+  .quiet { background: none; border: 0; padding: 0; color: var(--muted); font-size: .875rem; text-decoration: underline; }
+  #month { display: block; margin: 0 auto; border: 0; background: none; font-weight: 800; font-size: 1.25rem; text-align: center; }
+  #notice, #posters, #image-status { padding: 0 16px; margin: 4px 0; color: var(--muted); text-align: center; font-size: .875rem; }
+  #notice:empty, #posters:empty, #image-status:empty { margin: 0; }
+  #retry { display: block; margin: 4px auto; }
+  #preview { display: flex; gap: 12px; overflow-x: auto; padding: 8px 16px; }
+  #preview canvas { display: block; flex: none; width: auto; height: auto; max-width: 100%; max-height: 60vh; margin: 0 auto; box-shadow: 0 12px 36px #0009; }
+  #thumbs { display: flex; justify-content: center; gap: 8px; border: 0; margin: 0; padding: 4px 8px 0; }
+  #thumbs label { position: relative; width: 80px; text-align: center; font-size: .75rem; color: var(--muted); cursor: pointer; }
+  #thumbs canvas { display: block; width: 42px; height: auto; margin: 0 auto 4px; outline: 1px solid var(--line); }
+  #thumbs input, .seg input { position: absolute; opacity: 0; }
+  #thumbs input:checked ~ canvas { outline: 2px solid var(--accent); }
+  #thumbs input:checked ~ span { color: var(--text); }
+  #thumbs input:focus-visible ~ canvas, .seg input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 3px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 12px 16px 4px; }
+  .head h2 { margin: 0; }
+  .hint { margin: 0; padding: 0 16px 8px; color: var(--muted); font-size: .875rem; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; margin: 0 16px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row > :first-child { color: var(--muted); }
+  .row select, .row input[type=date] { border: 0; background: none; font-weight: 600; text-align: right; }
+  label.row { cursor: pointer; }
+  .seg { display: flex; gap: 18px; border: 0; margin: 0; padding: 0; }
+  .seg label { position: relative; cursor: pointer; }
+  .seg span { display: block; line-height: 40px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .seg input:checked + span { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+  .wide { display: block; margin: 6px 16px 0; }
+  .wide textarea { display: block; width: 100%; }
+
+  /* A row of posters you swipe through. */
+  .rail { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: thin; }
+  .rail button { flex: none; width: 84px; padding: 0; border: 0; background: none; font-size: .75rem; line-height: 1.2; color: var(--accent); align-self: flex-start; }
+  .rail img, .rail .card { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
+  .rail .card { display: grid; place-items: center; background: var(--control); border: 1px solid var(--edge); color: var(--text); padding: 4px; overflow: hidden; overflow-wrap: anywhere; }
+  .rail b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.4em; margin-top: 4px; color: var(--text); font-weight: 600; }
+  .rail small { display: block; font-size: .75rem; }
+  .rail button.out img, .rail button.out .card { opacity: .25; }
+  .rail button.out small { color: var(--muted); }
+  #fav-rail [aria-pressed=true] :is(img, .card) { outline: 3px solid var(--favorite); outline-offset: -3px; }
+  #film-rail [aria-pressed=true] :is(img, .card), .posters [aria-pressed=true] img { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* The picked film's details, with a pointer up to its poster. */
+  #editor { position: relative; margin: 8px 12px 0; }
+  #editor::before { content: ""; position: absolute; left: var(--x, 40px); top: -7px; width: 14px; height: 14px; background: var(--control); rotate: 45deg; translate: -50% 0; }
+  #editor.off::before { display: none; }
+  .panel { background: var(--control); border-radius: 8px; padding-bottom: 4px; }
+  .panel .row { margin: 0 12px; }
+  .panel .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px 0; font-weight: 700; }
+  .panel .top button { flex: none; font-size: .8125rem; }
+  .panel .quiet { display: block; min-height: 34px; font-weight: 400; font-size: .8125rem; }
+  .panel .label { margin: 0; padding: 8px 12px 4px; color: var(--muted); font-size: .8125rem; }
+  .posters { padding: 4px 12px 8px; }
+  .posters button { width: 56px; }
+  .results { list-style: none; margin: 0; padding: 0; }
+  .results button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 4px 0; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+  .results img { width: 32px; }
+
+  dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 34rem; max-height: 85vh; margin: 0 auto; padding: 16px; background: var(--bg); color: var(--text); border: 0; border-top: 1px solid var(--edge); border-radius: 12px 12px 0 0; }
+  dialog::backdrop { background: #000b; }
+  dialog h2 { margin: 0 0 10px; }
+  dialog input { width: 100%; }
+  dialog > form:last-child button { width: 100%; margin-top: 12px; }
+
+  .foot { position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 16px 14px; }
+  .foot div { display: flex; gap: 10px; }
+  #save { flex: 1; min-height: 50px; font-weight: 700; background: var(--accent); border-color: var(--accent); color: #08210f; }
+  #save:hover { background: #5ee09a; }
+  button:hover:not(#save, .quiet, .rail button) { filter: brightness(1.15); }
+
+  @media (min-width: 64rem) {
+    .loaded main { max-width: 70rem; }
+    .loaded #results:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 28rem; column-gap: 12px; align-items: start; }
+    .look { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 0; }
+    #preview canvas { max-height: calc(100vh - 17rem); }
+    #sections { grid-column: 2; grid-row: 1; }
+    .foot { grid-column: 2; grid-row: 2; }
+  }
+
+  /* First-visit example: three made-up recaps. Sizes in cqw so they scale with each picture. */
+  .sample { margin: 1.5rem 0 0; }
+  .stage { display: flex; justify-content: center; align-items: flex-start; }
+  .shot { flex: 0 1 236px; min-width: 0; }
+  .shot:nth-child(1) { rotate: -4deg; margin: 26px -10px 0 0; }
+  .shot:nth-child(2) { z-index: 1; }
+  .shot:nth-child(3) { rotate: 4deg; margin: 26px 0 0 -10px; }
+  .shot p, .sample figcaption { text-align: center; margin: .6rem 0 0; font-size: .875rem; }
+  .shot p { font-weight: 600; }
+  .sample figcaption { color: var(--muted); }
+  .sample .img { container-type: inline-size; aspect-ratio: 9 / 16; display: flex; flex-direction: column; padding: 6%; overflow: hidden; border-radius: 10px; background: var(--panel); box-shadow: 0 18px 40px #0008; line-height: 1.2; }
+  .sample .img b { font-size: 9.5cqw; white-space: nowrap; }
+  .sample .img small { font-size: 4.8cqw; }
+  .sample .img .url { margin-top: auto; text-align: center; }
+  .sample img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+  .sample em { display: block; font-style: normal; font-size: 4.4cqw; }
+  .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3cqw 2.5cqw; margin: auto 0; text-align: center; }
+  .g img { border-radius: 3px; }
+  .g em { color: var(--accent); }
+  .sample .v-tix { background: #f2b632; color: #241303; font-family: 'Asap Condensed', sans-serif; }
+  .sample .v-tix b { font: 400 16cqw/1 'League Gothic', sans-serif; text-transform: uppercase; }
+  .v-tix small { font-weight: 700; }
+  .tk { display: flex; flex-direction: column; gap: 2cqw; margin: auto 0; }
+  .tk > div { display: flex; align-items: center; gap: 2.5cqw; padding: 1.5cqw 3cqw; }
+  .t0 { background: #b8232f; color: #fff3dc; }
+  .t1 { background: #fff3dc; }
+  .t2 { background: #1d5c63; color: #fff3dc; }
+  .tk img { width: 11cqw; flex: none; }
+  .tk span { flex: 1; min-width: 0; font-size: 4.8cqw; font-weight: 700; text-transform: uppercase; }
+  .tk u { text-decoration: none; font: 400 9cqw 'League Gothic', sans-serif; border-left: 1px dashed; padding-left: 2cqw; }
+  .sample .v-sheet { background: #050505; color: #ece7dc; font-family: 'Courier Prime', monospace; border-radius: 0; }
+  .sample .v-sheet b { font-size: 9cqw; text-transform: uppercase; }
+  .v-sheet small { color: #ff8a3d; }
+  .strips { display: flex; flex-direction: column; gap: 3cqw; margin: auto -3cqw; }
+  .strip4 { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5cqw; padding: 3.5cqw 1cqw; background: #221d18; }
+  .strip4::before, .strip4::after { content: ""; position: absolute; left: 0; right: 0; top: 1cqw; height: 1.7cqw; background: repeating-linear-gradient(90deg, #000 0 1.7cqw, #0000 1.7cqw 3.8cqw); }
+  .strip4::after { top: auto; bottom: 1cqw; }
+  .strip4 span { position: relative; }
+  .strip4 img { filter: sepia(.25); }
+  .strip4 i { position: absolute; left: 1px; bottom: 0; font-style: normal; font-size: 3cqw; color: #ffb37a; text-shadow: 0 0 2px #000; }
+  .strip4 .ring::after { content: ""; position: absolute; inset: -2cqw; border: 2px solid #ff5a36; border-radius: 48%; rotate: -6deg; }
+  @media (min-width: 64rem) {
+    body:not(.loaded) main { display: grid; max-width: 78rem; grid-template-columns: 23rem minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 2rem; }
+    body:not(.loaded) main > * { grid-column: 1; }
+    body:not(.loaded) .sample { grid-column: 2; grid-row: 1 / 5; margin: 1rem 0 0; }
+    body:not(.loaded) footer { max-width: 78rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: up .24s cubic-bezier(.2, .7, .2, 1); }
+    @keyframes up { from { translate: 0 40px; opacity: 0; } }
+    #editor::before { transition: left .22s cubic-bezier(.2, .7, .2, 1); }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Filmrolld</h1>
+
+  <p class="intro">Turn a month of your Letterboxd diary into an image you can post.</p>
+
+  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: cinema tickets, poster grid and contact sheet">
+    <div class="stage" aria-hidden="true">
+      <div class="shot"><div class="img v-tix"><b>January Recap</b><small>16 films · admit one</small><div class="tk"><div class="t0"><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><span>Project Hail Mary<em>★★★★</em></span><u>01</u></div><div class="t1"><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><span>Spider-Man: Brand New Day<em>★★★★½</em></span><u>02</u></div><div class="t2"><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><span>Obsession<em>★★★</em></span><u>03</u></div><div class="t0"><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><span>The Odyssey<em>★★★★★</em></span><u>04</u></div><div class="t1"><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><span>Michael<em>★★★½</em></span><u>05</u></div><div class="t2"><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><span>Backrooms<em>★★★★</em></span><u>06</u></div><div class="t0"><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><span>Disclosure Day<em>★★½</em></span><u>07</u></div></div><small class="url">filmrolld.pages.dev</small></div><p>Cinema tickets</p></div>
+      <div class="shot"><div class="img v-grid"><b>January Recap</b><small>16 films, average 3.8</small><div class="g"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><em>★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><em>★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><em>★★★★★</em></span></div><small class="url">filmrolld.pages.dev</small></div><p>Poster grid</p></div>
+      <div class="shot"><div class="img v-sheet"><b>January Recap</b><small>roll 01 · 16 frames</small><div class="strips"><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><i>1A</i></span><span class="ring"><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><i>2A</i></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><i>3A</i></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><i>4A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><i>5A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><i>6A</i></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><i>7A</i></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><i>8A</i></span></div><div class="strip4"><span class="ring"><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><i>9A</i></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><i>10A</i></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><i>11A</i></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><i>12A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><i>13A</i></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><i>14A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><i>15A</i></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><i>16A</i></span></div></div><small class="url">filmrolld.pages.dev</small></div><p>Contact sheet</p></div>
+    </div>
+    <figcaption aria-hidden="true">One month, several looks. Pick yours.</figcaption>
+  </figure>
+
+  <section id="source" aria-labelledby="get">
+    <h2 id="get">Get your films</h2>
+    <label class="upload">Upload export (ZIP)<input type="file" id="zip" accept=".zip,application/zip"></label>
+    <details id="help" open>
+      <summary>How to get your export</summary>
+      <ol>
+        <li>Open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Letterboxd data settings</a>.</li>
+        <li>Sign in.</li>
+        <li>Choose "Export your data".</li>
+        <li>Come back and press "Upload export".</li>
+        <li>Pick the ZIP. Don't unzip it.</li>
+      </ol>
+    </details>
+    <p>The file is read on your device. Only film titles and years are sent out, to find posters.</p>
+    <p class="or">or</p>
+    <form id="byname">
+      <p><label>Use your Letterboxd username instead <input id="user" required pattern="[A-Za-z0-9_]{1,30}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <button>Get latest films</button></p>
+      <p>A username only gets your latest 10 diary entries. You can add more films after.</p>
+    </form>
+  </section>
+
+  <p id="status" role="status"></p>
+
+  <div id="results" hidden>
+    <div class="look block">
+      <div class="bar"><span class="logo">Filmrolld</span><button type="button" class="quiet" id="restart">Start over</button></div>
+      <select id="month" aria-label="Month"></select>
+      <p id="notice"></p>
+      <p id="posters" role="status"></p>
+      <button type="button" id="retry" hidden>Try posters again</button>
+      <div id="image">
+        <div id="preview"></div>
+        <fieldset id="thumbs" aria-label="Layout"><label><input type="radio" name="layout" value="big" checked><canvas aria-hidden="true"></canvas><span>Big month</span></label><label><input type="radio" name="layout" value="wall"><canvas aria-hidden="true"></canvas><span>Poster wall</span></label><label><input type="radio" name="layout" value="clean"><canvas aria-hidden="true"></canvas><span>Clean</span></label><label><input type="radio" name="layout" value="fav"><canvas aria-hidden="true"></canvas><span>Favorite</span></label></fieldset>
+      </div>
+    </div>
+
+    <div id="sections">
+      <section class="block" id="fav-section" aria-labelledby="fav-title" hidden>
+        <div class="head"><h2 id="fav-title">Favorite of the month</h2></div>
+        <p class="hint">Swipe and tap to pick your favorite.</p>
+        <div class="rail" id="fav-rail"></div>
+        <label class="row"><span>Show my review</span><input type="checkbox" id="showReview"></label>
+        <label class="wide" id="review-box" hidden><textarea id="review" rows="3" aria-label="Review" placeholder="No review for this film. Type one to show it."></textarea></label>
+      </section>
+
+      <section class="block" aria-labelledby="image-title">
+        <div class="head"><h2 id="image-title">Image</h2></div>
+        <div class="row"><span id="size-label">Size</span><fieldset class="seg" aria-labelledby="size-label"><label><input type="radio" name="size" value="story" checked><span>Story</span></label><label><input type="radio" name="size" value="post"><span>Post</span></label></fieldset></div>
+        <div class="row"><span id="theme-label">Theme</span><fieldset class="seg" aria-labelledby="theme-label"><label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label></fieldset></div>
+        <label class="row"><span>Show username</span><input type="checkbox" id="showName" checked></label>
+        <label class="row"><span>Show ratings</span><input type="checkbox" id="showRatings" checked></label>
+        <div class="row"><span>Site link</span><button type="button" class="quiet" id="copy">Copy link</button></div>
+      </section>
+
+      <section class="block" aria-labelledby="films-title">
+        <div class="head"><h2 id="films-title">Films</h2><button type="button" id="add">+ Add a film</button></div>
+        <label class="row"><span>Reviewed only</span><input type="checkbox" id="reviewed"></label>
+        <p class="hint" id="film-hint">Swipe and tap a film to edit it below.</p>
+        <div class="rail" id="film-rail"></div>
+        <div id="editor"></div>
+      </section>
+    </div>
+
+    <div class="foot">
+      <p id="image-status" role="status"></p>
+      <div><button type="button" id="save">Save image</button><button type="button" id="share" hidden>Share</button></div>
+    </div>
+  </div>
+</main>
+<footer>
+  <p>Not affiliated with Letterboxd. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</footer>
+
+<dialog id="search-dialog" aria-labelledby="search-title">
+  <h2 id="search-title"></h2>
+  <div id="search-box"></div>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

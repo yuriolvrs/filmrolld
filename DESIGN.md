@@ -1,0 +1,26 @@
+# Website look
+
+Chosen by the owner on 2026-12-26 (D-31). This covers the website only. Each downloadable image layout has its own design, decided separately.
+
+The idea is a plain dark film app, done cleanly, so posters and the finished image stand out.
+
+| Role | Colour |
+|---|---|
+| Page | `#1b2026` |
+| Gap between sections | `#07090b` |
+| Controls | `#242b33` |
+| Control borders | `#5d6a78` |
+| Text | `#e8ecf0` |
+| Secondary text | `#aab4bf` |
+| Accent: focus ring, ticks, links, rating stars, Save button | `#35d17c` |
+| Favorite marker only (D-39) | `#f2b632` |
+
+- Fonts: Limelight for the name only. Libre Franklin 400, 600, 700 and 800 for everything else (D-33). The example pictures use their own layout fonts.
+- Controls: 8px corners, at least 44px tall, standard browser behaviour.
+- Posters: 4px corners.
+- Results page (D-40): sections are blocks with a dark gap between. Narrow screens stack them; wide screens keep the image on the left and the sections on the right. Save stays at the bottom of the screen.
+- Size and Theme are text choices with a green underline on the selected one.
+- Save is the only filled button.
+- First visit: the name, one sentence, the upload button outlined in green, the export steps open, then the username option. A made-up January Recap in three layouts sits beside them on wide screens and above them on narrow ones (D-34). Once films load, only the results page shows.
+
+The mockup it came from is `.impeccable/mocks/decision/canon.html`, kept out of git.

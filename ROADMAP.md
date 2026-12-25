@@ -4,10 +4,10 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: planning documents written. No code yet.
-- Next: stage 0.
+- Now: the new results page (D-40) is built on top of the four grid layouts and works in a local preview. Saving and sharing are not yet tried on a real device. Pushed on 2026-12-26 with the Cloudflare output directory set to `site`.
+- Next: owner tries the new page, then try saving and sharing on a phone, post the story ruler, then the contact sheet.
 - Target: friends can try it by 2026-12-30.
-- Waiting on the owner: claiming `filmrolld.pages.dev`, then a TMDB API key.
+- Waiting on the owner: trying the live site on a phone.
 
 ## Stage 0: prove the data
 
@@ -15,26 +15,36 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 - [x] Owner provides an export ZIP (keep it out of git)
 - [x] Confirm the CSV columns
 - [x] Owner decides D-23 (hosting: Cloudflare Pages)
-- [ ] Get a TMDB key, read the terms, check posters can be drawn on a canvas and exported
+- [x] Get a TMDB key, read the terms, check posters can be drawn on a canvas and exported
 - [ ] Deploy a test function and confirm the feed can be fetched from the host
 
 Done when: we know both input paths work, or what has to change.
 
 ## Stage 1: films in
 
-- [ ] Parse the ZIP and the feed into one film list, with tests
-- [ ] Match films to posters
-- [ ] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
-- [ ] Export and upload tutorial
+- [x] Parse the ZIP and the feed into one film list, with tests
+- [x] Match films to posters
+- [x] Choose a different poster for a film (D-32)
+- [x] First-visit screen: upload first, with the export steps open (owner to review)
+- [x] Example on the first screen: a made-up January Recap in three layouts (D-34)
+- [ ] Replace those example sketches with real output once the layouts exist
+- [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
+- [ ] Export and upload tutorial (written; the steps still need checking on a real phone)
 
 Done when: the owner's current month lists correctly.
 
 ## Stage 2: first image
 
-- [ ] Choose the visual identity with the owner, record it in `DESIGN.md`
-- [ ] Poster grid and contact sheet, both sizes, dark and light
-- [ ] Split into numbered images past about 60
-- [ ] Save, share menu, copy link, address on the image (D-25)
+- [x] Choose the website's look with the owner, record it in `DESIGN.md` (D-31)
+- [x] Grid: four layouts chosen as one group (D-35)
+- [x] Grid: owner approves the revised mockups (story safe areas, favorite picker and review)
+- [x] Results page redesigned and built (D-40), gold favorite (D-39)
+- [ ] Agree the look of the contact sheet image (owner: make it obvious that it is a recap of a month)
+- [x] Grid layouts in both sizes, dark and light, with username and ratings optional
+- [ ] Contact sheet, both sizes, dark and light
+- [x] Split into numbered images past about 60 (grid; layout tested, not seen with a real 60+ month)
+- [ ] Save, share menu, copy link, address on the image (D-25): built, needs a try on a real device
+- [ ] Confirm the story margins with a test story (D-36)
 
 Done when: the owner would post it.
 
@@ -50,6 +60,10 @@ Done when: the owner would post it.
 
 - [ ] All states and error messages
 - [x] Pick the name: Filmrolld
+- [ ] Rate limit the lookup functions
+- [ ] Serve the website font from the site itself, not from Google
+- [ ] Light option for the website, if wanted
+- [x] Switch the Cloudflare output directory to `site` (owner, in the dashboard)
 - [ ] Attribution and "not affiliated" text
 - [ ] Full test plan, `impeccable` audit
 - [ ] Deploy, visit counts

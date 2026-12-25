@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { place, pages, wrap } from '../site/lib/grid.js';
+
+test('posters stay inside the box and never overlap', () => {
+  const boxes = [{ x: 10, y: 100, w: 340, h: 460 }, { x: 92, y: 8, w: 260, h: 434 }, { x: 10, y: 80, w: 340, h: 220 }];
+  for (const box of boxes) for (const favorite of [false, true]) for (const n of [1, 2, 3, 16, 32, 60]) {
+    const cells = place(box, n, { favorite, label: favorite ? 0 : 14 });
+    assert.equal(cells.length, n);
+    for (const [i, a] of cells.entries()) {
+      assert.ok(a.w > 0 && a.h > 0);
+      assert.ok(a.x >= box.x - 0.01 && a.y >= box.y - 0.01 && a.x + a.w <= box.x + box.w + 0.01 && a.y + a.h <= box.y + box.h + 0.01, `${n} films leave the box`);
+      for (const b of cells.slice(i + 1))
+        assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} films overlap`);
+    }
+  }
+});
+
+test('long months split into images and drop nothing', () => {
+  const films = Array.from({ length: 130 }, (_, i) => i);
+  assert.deepEqual(pages(films).map(p => p.length), [60, 60, 10]);
+  assert.deepEqual(pages(films).flat(), films);
+});
+
+test('a long review is cut with an ellipsis', () => {
+  const measure = text => text.length;
+  assert.deepEqual(wrap(measure, 'one two three four five', 9, 2), ['one two', 'three…']);
+  assert.deepEqual(wrap(measure, 'short', 9, 2), ['short']);
+  assert.deepEqual(wrap(measure, '', 9, 2), []);
+});

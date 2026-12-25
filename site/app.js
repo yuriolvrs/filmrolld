@@ -1,0 +1,352 @@
+import { filmsFromExport, monthFilms, monthOf, defaultMonth, filmKey } from './lib/films.js';
+import { readZip } from './lib/zip.js';
+import { starText } from './lib/grid.js';
+import { showRecap } from './recap.js';
+import { fade } from './motion.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const stars = r => starText(r) || 'No rating';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const monthName = m => new Date(`${m}-15`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
+const named = film => film.year ? `${film.title} (${film.year})` : film.title;
+const poster = (size, path) => `https://image.tmdb.org/t/p/${size}${path}`;
+const plain = text => new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+
+let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite? }
+const posters = new Map(); // film key -> lookup promise
+
+async function api(path) {
+  const res = await fetch(path);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error ?? 'server'), { code: body.error });
+  return body;
+}
+
+function lookup(film) {
+  const key = film.tmdbId ? `id:${film.tmdbId}` : filmKey(film);
+  if (!posters.has(key)) {
+    const query = film.tmdbId ? { id: film.tmdbId } : { title: film.title, year: film.year ?? '' };
+    const request = api(`api/film?${new URLSearchParams(query)}`).then(r => r.film);
+    request.catch(() => posters.delete(key));
+    posters.set(key, request);
+  }
+  return posters.get(key);
+}
+
+// Six lookups at a time, so a long month does not fire them all at once.
+let running = 0;
+const waiting = [];
+async function queued(task) {
+  if (running >= 6) await new Promise(go => waiting.push(go));
+  else running++;
+  try { return await task(); }
+  finally { const next = waiting.shift(); if (next) next(); else running--; }
+}
+
+async function findPosters(films) {
+  const missing = films.filter(f => f.posterUrl === undefined);
+  await Promise.all(missing.map(f => queued(async () => {
+    try {
+      const match = await lookup(f);
+      f.tmdbId ??= match?.tmdbId;
+      f.tv = match?.tv;
+      f.posterUrl = match?.posterUrl ?? null;
+      draw();
+    } catch { /* stays undefined, so it can be retried */ }
+  })));
+}
+
+const shown = () => monthFilms(state.films, $('month').value, $('reviewed').checked);
+const reviewOf = film => film.blurb ?? plain(film.reviewText ?? '');
+// Highest rated, preferring one with a review.
+const best = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Boolean(b.reviewText) - Boolean(a.reviewText))[0];
+
+function notice() {
+  const month = $('month').value;
+  if (state.source === 'feed') {
+    const full = state.films.length >= 10 && state.films[0].watchedDate >= `${month}-01`;
+    return `A username only gets your latest 10 diary entries.${full ? ' This month may be incomplete.' : ''} You can add films below, or upload your export to get everything.`;
+  }
+  if (state.exported && state.exported.startsWith(month) && month < monthOf(new Date()))
+    return `This export was made on ${state.exported}. Anything you logged after that is missing.`;
+  return '';
+}
+
+// A row of posters. Buttons are kept between redraws, so scrolling and focus stay put.
+function rail(box, cache, films, tap, paint) {
+  const nodes = films.map(film => {
+    if (!cache.has(film)) {
+      const button = el('button', { type: 'button' }, el('span'), el('b'), el('small'));
+      button.onclick = () => tap(film);
+      cache.set(film, button);
+    }
+    const button = cache.get(film);
+    const [art, name, note] = button.children;
+    if (art.dataset.src !== (film.posterUrl ?? film.title)) {
+      art.dataset.src = film.posterUrl ?? film.title;
+      art.replaceChildren(film.posterUrl
+        ? el('img', { crossOrigin: 'anonymous', src: film.posterUrl, alt: '', loading: 'lazy' })
+        : el('span', { className: 'card' }, film.title));
+    }
+    name.textContent = film.title;
+    paint(film, button, note);
+    return button;
+  });
+  if (nodes.length !== box.children.length || nodes.some((n, i) => box.children[i] !== n)) {
+    const left = box.scrollLeft;
+    box.replaceChildren(...nodes);
+    box.scrollLeft = left;
+  }
+}
+
+const choicesFor = new Map(); // TMDB film -> promise of its poster paths
+function posterPaths(film) {
+  const key = `${film.tmdbId}|${film.tv ? 1 : 0}`;
+  if (!choicesFor.has(key)) {
+    const request = api(`api/film?${new URLSearchParams({ posters: film.tmdbId, tv: film.tv ? 1 : 0 })}`).then(r => r.posters);
+    request.catch(() => choicesFor.delete(key));
+    choicesFor.set(key, request);
+  }
+  return choicesFor.get(key);
+}
+
+// A title search, used to add a film and to replace a wrong match.
+function search(initial, choose) {
+  const input = el('input', { type: 'search', value: initial, placeholder: 'Film title', enterKeyHint: 'search' });
+  input.setAttribute('aria-label', 'Film title');
+  const status = el('p', { className: 'hint' });
+  status.setAttribute('role', 'status');
+  const list = el('ul', { className: 'results' });
+  let timer = 0, asked = 0;
+  async function find() {
+    const q = input.value.trim(), mine = ++asked;
+    list.replaceChildren();
+    status.textContent = q ? 'Searching…' : '';
+    if (!q) return;
+    try {
+      const { films } = await api(`api/film?${new URLSearchParams({ q })}`);
+      if (mine !== asked) return;
+      status.textContent = films.length ? '' : 'No films found. Try another spelling.';
+      list.replaceChildren(...films.map(match => {
+        const button = el('button', { type: 'button' },
+          match.posterUrl ? el('img', { crossOrigin: 'anonymous', src: match.posterUrl, alt: '' }) : '', named(match));
+        button.onclick = () => choose(match);
+        return el('li', {}, button);
+      }));
+    } catch {
+      if (mine === asked) status.textContent = "Couldn't search. Check your connection and try again.";
+    }
+  }
+  input.oninput = () => { clearTimeout(timer); timer = setTimeout(find, 350); };
+  input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); find(); } };
+  if (initial) find();
+  return { node: el('div', {}, input, status, list), input };
+}
+
+function openSearch(title, initial, choose) {
+  const { node, input } = search(initial, match => { $('search-dialog').close(); choose(match); });
+  $('search-title').textContent = title;
+  $('search-box').replaceChildren(node);
+  $('search-dialog').showModal();
+  input.focus();
+  input.select();
+}
+
+const fromMatch = m => ({ title: m.title, year: m.year, tmdbId: m.tmdbId, tv: m.tv, posterUrl: m.posterUrl });
+
+// The details of one film: poster, rating, date, rewatch, wrong match, leave out.
+function panel(film) {
+  const title = el('div');
+  const change = el('button', { type: 'button', className: 'quiet', textContent: 'Wrong film? Change it' });
+  const out = el('button', { type: 'button' });
+  change.onclick = () => openSearch('Change film', film.title, match => {
+    Object.assign(film, fromMatch(match));
+    refresh();
+  });
+  out.onclick = () => { film.excluded = !film.excluded; draw(); };
+
+  const choices = el('div', { className: 'rail posters' });
+  const note = el('p', { className: 'label' }, 'Poster');
+  if (film.tmdbId) posterPaths(film).then(paths => {
+    choices.replaceChildren(...paths.map((path, i) => {
+      const button = el('button', { type: 'button' }, el('img', { src: poster('w154', path), alt: '', loading: 'lazy' }));
+      button.dataset.url = poster('w342', path);
+      button.setAttribute('aria-label', `Poster ${i + 1} of ${paths.length}`);
+      button.onclick = () => {
+        // Every watch of the film gets the same poster.
+        const key = filmKey(film);
+        for (const f of state.films) if (filmKey(f) === key) Object.assign(f, { posterUrl: poster('w342', path), tmdbId: film.tmdbId, tv: film.tv });
+        draw();
+      };
+      return button;
+    }));
+    if (!paths.length) note.textContent = 'No other posters for this film.';
+    sync();
+  }).catch(() => { note.textContent = "Couldn't load posters. Check your connection and tap the film again."; editing = null; });
+  else note.textContent = '';
+
+  const rating = el('select');
+  rating.append(new Option('No rating', ''), ...Array.from({ length: 10 }, (_, i) => (10 - i) / 2).map(r => new Option(starText(r), r)));
+  rating.onchange = () => { film.rating = Number(rating.value) || null; draw(); };
+  const date = el('input', { type: 'date', required: true });
+  date.onchange = () => {
+    if (!date.value) return;
+    film.watchedDate = date.value;
+    months();
+    draw();
+  };
+  const rewatch = el('input', { type: 'checkbox' });
+  rewatch.onchange = () => { film.rewatch = rewatch.checked; draw(); };
+  const row = (label, control) => el('label', { className: 'row' }, el('span', {}, label), control);
+
+  const node = el('div', { className: 'panel' },
+    el('div', { className: 'top' }, el('div', {}, title, change), out),
+    note, choices, row('Rating', rating), row('Watched on', date), row('Rewatch', rewatch));
+  function sync() {
+    title.textContent = named(film);
+    out.textContent = film.excluded ? 'Put back' : 'Leave out';
+    rating.value = film.rating ?? '';
+    date.value = film.watchedDate;
+    rewatch.checked = Boolean(film.rewatch);
+    for (const b of choices.children) b.setAttribute('aria-pressed', b.dataset.url === film.posterUrl);
+  }
+  return { node, sync, film, tmdbId: film.tmdbId };
+}
+
+let editing = null;
+const filmButtons = new Map(), favoriteButtons = new Map();
+
+function point() {
+  const button = $('film-rail').querySelector('[aria-pressed=true]'), box = $('editor');
+  if (!button || !box.offsetWidth) return;
+  const b = button.getBoundingClientRect(), o = box.getBoundingClientRect(), at = b.left + b.width / 2 - o.left;
+  box.style.setProperty('--x', `${at}px`);
+  box.classList.toggle('off', at < 24 || at > o.width - 24);
+}
+$('film-rail').onscroll = point;
+addEventListener('resize', point);
+
+function draw() {
+  if (!state) return;
+  const films = shown(), included = films.filter(f => !f.excluded);
+  if (!films.includes(state.picked)) state.picked = films[0];
+
+  rail($('film-rail'), filmButtons, films, film => { state.picked = film; draw(); }, (film, button, note) => {
+    button.className = film.excluded ? 'out' : '';
+    button.setAttribute('aria-pressed', film === state.picked);
+    note.textContent = film.excluded ? 'Left out' : stars(film.rating) + (film.rewatch ? ' ↻' : '');
+  });
+  $('film-hint').hidden = !films.length;
+  if (!state.picked) { editing = null; $('editor').replaceChildren(); }
+  else if (editing?.film !== state.picked || editing.tmdbId !== state.picked.tmdbId) {
+    editing = panel(state.picked);
+    $('editor').replaceChildren(editing.node);
+    fade(editing.node);
+  }
+  $('editor').hidden = !state.picked;
+  editing?.sync();
+  requestAnimationFrame(point);
+
+  const isFavorite = document.querySelector('input[name=layout]:checked').value === 'fav';
+  const favorite = included.includes(state.favorite) ? state.favorite : best(included);
+  $('fav-section').hidden = !isFavorite || !included.length;
+  rail($('fav-rail'), favoriteButtons, included, film => { state.favorite = film; draw(); }, (film, button, note) => {
+    button.setAttribute('aria-pressed', film === favorite);
+    note.textContent = stars(film.rating);
+  });
+  $('review-box').hidden = !$('showReview').checked;
+  const review = favorite ? reviewOf(favorite) : '';
+  if (document.activeElement !== $('review')) $('review').value = review;
+
+  $('notice').textContent = films.length ? notice()
+    : `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`;
+  showRecap({ films: included, month: $('month').value, username: state.username, favorite: isFavorite ? favorite : null, review });
+  state.current = favorite;
+}
+
+function months() {
+  const chosen = $('month').value || defaultMonth();
+  const all = new Set([defaultMonth(), chosen, ...state.films.map(f => f.watchedDate.slice(0, 7))]);
+  $('month').replaceChildren(...[...all].sort().reverse().map(m =>
+    new Option(monthName(m) + (m === monthOf(new Date()) ? ' so far' : ''), m)));
+  $('month').value = chosen;
+}
+
+let run = 0;
+async function refresh() {
+  const mine = ++run;
+  draw();
+  $('retry').hidden = true;
+  $('posters').textContent = shown().some(f => f.posterUrl === undefined) ? 'Finding posters…' : '';
+  await findPosters(shown());
+  if (mine !== run) return;
+  const failed = shown().filter(f => f.posterUrl === undefined).length;
+  $('posters').textContent = failed ? `${plural(failed, 'poster')} couldn't load. Check your connection and try again.` : '';
+  $('retry').hidden = !failed;
+}
+
+function load(next) {
+  state = next;
+  document.body.classList.add('loaded');
+  $('month').value = '';
+  $('status').textContent = '';
+  $('results').hidden = false;
+  months();
+  scrollTo(0, 0);
+  refresh();
+}
+
+$('zip').onchange = async () => {
+  const file = $('zip').files[0];
+  if (!file) return;
+  $('status').textContent = 'Reading your export…';
+  try {
+    const files = await readZip(await file.arrayBuffer(), ['diary.csv', 'reviews.csv', 'profile.csv']);
+    load({ ...filmsFromExport(files), source: 'zip', exported: file.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] });
+  } catch {
+    $('status').textContent = "That file isn't a Letterboxd export. Pick the ZIP you downloaded from Letterboxd, without unzipping it.";
+  }
+  $('zip').value = '';
+};
+
+const feedErrors = {
+  'unknown-user': 'Letterboxd has no public diary under that username. Check the spelling.',
+  'bad-username': 'Usernames use only letters, numbers and underscores.',
+};
+
+$('byname').onsubmit = async event => {
+  event.preventDefault();
+  const username = $('user').value.trim();
+  $('status').textContent = 'Getting your films…';
+  try {
+    const { films } = await api(`api/feed?${new URLSearchParams({ user: username })}`);
+    load({ films, username, source: 'feed' });
+  } catch (error) {
+    $('status').textContent = feedErrors[error.code]
+      ?? (navigator.onLine ? "Couldn't reach Letterboxd. Try again, or upload your export." : "You're offline. Reconnect and try again.");
+  }
+};
+
+$('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
+for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
+$('review').oninput = () => { state.current.blurb = $('review').value; draw(); };
+
+// Nothing is stored (D-14), so starting over is a reload.
+$('restart').onclick = () => { if (confirm('Start over? Your changes will be lost.')) location.reload(); };
+
+$('add').onclick = () => openSearch('Add a film', '', match => {
+  const month = $('month').value, today = new Date();
+  // Today if the month is running, otherwise its last day.
+  const day = month === monthOf(today) ? today.getDate() : new Date(month.slice(0, 4), month.slice(5), 0).getDate();
+  const film = { ...fromMatch(match), watchedDate: `${month}-${String(day).padStart(2, '0')}`, rating: null, rewatch: false, reviewText: null };
+  state.films.push(film);
+  state.picked = film;
+  $('reviewed').checked = false; // or the new film, which has no review, would be hidden
+  refresh();
+  $('film-rail').scrollLeft = $('film-rail').scrollWidth;
+});
