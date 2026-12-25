@@ -42,6 +42,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-38 | Showing the username and the ratings on the image is optional, both on to start. The favorite's review is off until the user turns it on (2026-12-26) | Owner asked for an optional username; a review can be personal |
 | D-39 | The favorite is marked in gold, on the image and in its picker. Green stays for stars, ticks and Save (2026-12-26) | Owner compared both; gold reads as "favorite" |
 | D-40 | The results page is one scroll: image and layouts, favorite, image options, then films as a row of titled posters with the picked film's details below. Adding or changing a film opens a sheet from the bottom. Short animations, off for reduced motion (2026-12-26) | Owner chose it from mockups |
+| D-41 | Every layout titles the image "December 2026 Recap", month and year together (2026-12-26) | Owner's instruction |
+| D-42 | Layouts are offered in groups. Grid holds Big month, Poster wall, Clean and Favorite of the month; Cinema tickets is its own group with its own variants, on coloured paper with shuffled colours. Group names to be settled later (2026-12-26) | Owner's instruction |
+| D-43 | The cinema tickets are Ticket roll, Stub collection, Loyalty card and Golden ticket. The loyalty card carries a handwritten name and month and always has at least three empty slots. Ticket colours are random per month, with a Shuffle button. The layout picker switches between Grid and Cinema tickets (2026-12-26) | Owner approved the mockups |
 
 ## Why D-20
 

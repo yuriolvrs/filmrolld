@@ -1,9 +1,11 @@
 // Draws the image and the layout thumbnails, and saves or shares them.
 import { LAYOUTS, SIZES, SCALE, FONTS, pages, drawGrid } from './lib/grid.js';
+import { TICKETS, drawTickets } from './lib/tickets.js';
 import { stats } from './lib/films.js';
 import { fade } from './motion.js';
 
 const $ = id => document.getElementById(id);
+const names = { ...LAYOUTS, ...TICKETS };
 const picked = name => document.querySelector(`input[name=${name}]:checked`).value;
 const loaded = new Map(); // poster URL -> promise of an image, or null if it will not load
 
@@ -19,7 +21,7 @@ function image(url) {
   return loaded.get(url);
 }
 
-let current = null; // { films, month, username, favorite, review }
+let current = null; // { films, month, username, favorite, review, shuffle }
 let frame = 0, run = 0, look = '';
 
 export function showRecap(data) {
@@ -30,7 +32,7 @@ export function showRecap(data) {
 
 async function render() {
   const mine = ++run;
-  const { films, month, username, favorite, review } = current;
+  const { films, month, username, favorite, review, shuffle } = current;
   $('image').hidden = !films.length;
   $('save').disabled = $('share').disabled = !films.length;
   if (!films.length) return;
@@ -48,7 +50,7 @@ async function render() {
   const draw = (canvas, of, i, scale) => {
     canvas.width = 360 * scale;
     canvas.height = SIZES[size] * scale;
-    drawGrid(canvas.getContext('2d'), {
+    (of in TICKETS ? drawTickets : drawGrid)(canvas.getContext('2d'), {
       scale, layout: of, size, theme,
       month: date.toLocaleDateString('en', { month: 'long' }), year: date.getFullYear(),
       films: chunks[i], page: i + 1, pageCount: chunks.length,
@@ -58,6 +60,7 @@ async function render() {
       username: $('showName').checked ? username : null,
       ratings: $('showRatings').checked,
       favorite, review: $('showReview').checked ? review : '',
+      seed: Number(month.replace('-', '')) + shuffle,
     }, images);
     return canvas;
   };
@@ -65,12 +68,12 @@ async function render() {
   const canvases = chunks.map((chunk, i) => {
     const canvas = draw(document.createElement('canvas'), layout, i, SCALE);
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `${LAYOUTS[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.map(f => f.title).join(', ')}`);
+    canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.map(f => f.title).join(', ')}`);
     return canvas;
   });
   $('preview').replaceChildren(...canvases);
   for (const input of document.querySelectorAll('#thumbs input')) draw(input.nextElementSibling, input.value, 0, 0.25);
-  const next = [layout, size, theme, month].join();
+  const next = [layout, size, theme, month, shuffle].join();
   if (next !== look) canvases.forEach(fade);
   look = next;
   $('save').textContent = canvases.length > 1 ? `Save ${canvases.length} images` : 'Save image';

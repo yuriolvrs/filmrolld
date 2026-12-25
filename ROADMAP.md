@@ -4,8 +4,8 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
-- Next: try sharing on a phone and check the story margins, then the contact sheet.
+- Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The four cinema ticket layouts (D-42) are built and pushed to the live site. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
+- Next: the owner describes the look and behaviour they have in mind for the layout groups, and we pick names for the groups and each layout (first thing). Then try sharing on a phone and check the story margins.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: trying the live site on a phone.
 
@@ -53,7 +53,8 @@ Done when: the owner would post it.
 - [ ] Calendar
 - [ ] Film strips
 - [ ] Video store shelf
-- [ ] Ticket looks: cinema hall, cinema tickets, then black and printed tickets
+- [x] Cinema tickets group: ticket roll, stub collection, loyalty card, golden ticket (D-42, D-43)
+- [ ] Ticket looks still left: cinema hall, black and printed tickets
 - [ ] Optional hours and top genre
 
 ## Stage 4: release version 1

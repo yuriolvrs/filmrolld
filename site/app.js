@@ -252,7 +252,9 @@ function draw() {
   editing?.sync();
   requestAnimationFrame(point);
 
-  const isFavorite = document.querySelector('input[name=layout]:checked').value === 'fav';
+  const layout = document.querySelector('input[name=layout]:checked').value;
+  const isFavorite = layout === 'fav' || layout === 'golden';
+  $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
   $('fav-section').hidden = !isFavorite || !included.length;
   rail($('fav-rail'), favoriteButtons, included, film => { state.favorite = film; draw(); }, (film, button, note) => {
@@ -265,7 +267,7 @@ function draw() {
 
   $('notice').textContent = films.length ? notice()
     : `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`;
-  showRecap({ films: included, month: $('month').value, username: state.username, favorite: isFavorite ? favorite : null, review });
+  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }
 
@@ -293,6 +295,8 @@ async function refresh() {
 function load(next) {
   state = next;
   document.body.classList.add('loaded');
+  // Under the whole page it would push the pinned image and Save button up at the end of a scroll.
+  $('sections').append(document.querySelector('footer'));
   $('month').value = '';
   $('status').textContent = '';
   $('results').hidden = false;
@@ -334,6 +338,18 @@ $('byname').onsubmit = async event => {
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
 for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
+// Each group remembers the layout last picked in it.
+const lastLayout = { grid: 'big', tickets: 'roll' };
+for (const input of document.querySelectorAll('input[name=group]')) input.onchange = () => {
+  for (const label of document.querySelectorAll('#thumbs label')) label.hidden = label.dataset.group !== input.value;
+  document.querySelector(`input[name=layout][value=${lastLayout[input.value]}]`).checked = true;
+  draw();
+};
+for (const input of document.querySelectorAll('input[name=layout]')) input.onchange = () => {
+  lastLayout[input.closest('label').dataset.group] = input.value;
+  draw();
+};
+$('shuffle').onclick = () => { state.shuffle = (state.shuffle ?? 0) + 1; draw(); };
 $('review').oninput = () => { state.current.blurb = $('review').value; draw(); };
 
 // Nothing is stored (D-14), so starting over is a reload.

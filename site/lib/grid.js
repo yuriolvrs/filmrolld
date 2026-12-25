@@ -1,4 +1,4 @@
-// The four grid images (D-35). Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
+// The four grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
 export const LAYOUTS = { big: 'Big month', wall: 'Poster wall', clean: 'Clean', fav: 'Favorite of the month' };
 export const SIZES = { story: 640, post: 450 };
 export const SCALE = 3;
@@ -53,7 +53,8 @@ const themes = {
 };
 const sans = "'Libre Franklin', system-ui, sans-serif";
 const tall = "'League Gothic', 'Oswald', sans-serif";
-export const FONTS = [`400 20px ${sans}`, `600 20px ${sans}`, `800 20px ${sans}`, `400 20px ${tall}`];
+export const FONTS = [`400 20px ${sans}`, `600 20px ${sans}`, `800 20px ${sans}`, `400 20px ${tall}`,
+  "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'", "700 20px 'Caveat'"];
 
 // Text that shrinks to fit maxWidth.
 function write(ctx, text, x, y, { size, weight = 400, family = sans, color, align = 'left', max = 340, spacing = 0 }) {
@@ -85,7 +86,8 @@ export function wrap(measure, text, width, lines) {
   return out.filter(Boolean);
 }
 
-function poster(ctx, film, img, { x, y, w, h }, radius) {
+// focus: which part of a trimmed poster to keep, 0 the top and 0.5 the middle.
+export function poster(ctx, film, img, { x, y, w, h }, radius, focus = 0.5) {
   ctx.save();
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, radius);
@@ -94,7 +96,7 @@ function poster(ctx, film, img, { x, y, w, h }, radius) {
   if (img) {
     const scale = Math.max(w / img.width, h / img.height);
     const sw = w / scale, sh = h / scale;
-    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) * focus, sw, sh, x, y, w, h);
   } else {
     ctx.fillStyle = '#242b33';
     ctx.fillRect(x, y, w, h);
@@ -119,7 +121,7 @@ export function drawGrid(ctx, m, images) {
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, 360, H);
 
-  const title = `${m.month} Recap`;
+  const title = `${m.month} ${m.year} Recap`;
   const numbers = [m.count, m.ratings && m.average && `average ${m.average}`].filter(Boolean).join(' · ');
   const part = m.pageCount > 1 ? `${m.page}/${m.pageCount}` : '';
   const address = 'filmrolld.pages.dev';
@@ -137,10 +139,13 @@ export function drawGrid(ctx, m, images) {
   // split equally above and below.
   const MARGIN = story ? 8 : 14, GAP = 12;
   const first = top + MARGIN, last = bottom - MARGIN;
-  const bigSize = story ? 92 : 54;
+  // Big month: the whole title on one line, as large as the width allows.
+  const big = [title, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' ').toUpperCase();
+  let bigSize = story ? 92 : 54;
+  do ctx.font = `400 ${bigSize}px ${tall}`; while (ctx.measureText(big).width > 340 && --bigSize > 6);
   let head, tail, review = [];
   if (m.layout === 'big') {
-    head = cap(bigSize, 400, tall) + 20 + GAP;
+    head = cap(bigSize, 400, tall) + GAP;
     tail = GAP + (story ? 47 : 20) + 19;
   } else if (wall) {
     head = cap(34, 400, tall) + GAP;
@@ -181,8 +186,8 @@ export function drawGrid(ctx, m, images) {
     const col = { color: c.fg, max: 72 };
     let y = y1 + cap(16, 800);
     write(ctx, m.month, left, y, { ...col, size: 16, weight: 800 });
+    write(ctx, String(m.year), left, y += 18, { ...col, size: 16, weight: 800 });
     write(ctx, 'Recap', left, y += 18, { ...col, size: 16, weight: 800 });
-    write(ctx, String(m.year), left, y += 20, { ...col, size: 16, color: c.mute });
     y += 6;
     for (const line of [m.count, m.ratings && m.average && `average ${m.average}`, part].filter(Boolean))
       write(ctx, line, left, y += 16, { ...col, size: 11, color: c.mute });
@@ -193,16 +198,14 @@ export function drawGrid(ctx, m, images) {
     let y = y2; // bottom of what has been drawn so far
     if (m.layout === 'big') {
       const base = start + cap(bigSize, 400, tall);
-      write(ctx, m.month.toUpperCase(), 180, base, { size: bigSize, family: tall, color: c.fg, align: 'center' });
-      write(ctx, `${m.year} RECAP${part && ` ${part}`}`, 180, base + 20, { size: 11, weight: 600, color: c.star, align: 'center', spacing: 4 });
+      write(ctx, big, 180, base, { size: bigSize, family: tall, color: c.fg, align: 'center' });
     } else if (wall) {
       const base = start + cap(34, 400, tall);
-      write(ctx, title.toUpperCase(), L, base, { size: 34, family: tall, color: c.fg, max: 190 });
-      write(ctx, [numbers, part].filter(Boolean).join(' · '), R, base, { size: 12, color: c.mute, align: 'right', max: 140 });
+      const taken = write(ctx, [numbers, part].filter(Boolean).join(' · '), R, base, { size: 12, color: c.mute, align: 'right', max: 130 });
+      write(ctx, title.toUpperCase(), L, base, { size: 34, family: tall, color: c.fg, max: R - L - taken - 10 });
     } else {
       const base = start + cap(28, 800);
-      const yearWidth = write(ctx, String(m.year), R, base, { size: 22, color: c.mute, align: 'right' });
-      write(ctx, title, L, base, { size: 28, weight: 800, color: c.fg, max: R - L - yearWidth - 10, spacing: -0.5 });
+      write(ctx, title, L, base, { size: 28, weight: 800, color: c.fg, max: R - L, spacing: -0.5 });
       write(ctx, [numbers, part].filter(Boolean).join(' · '), L, base + 19, { size: 13, color: c.mute, max: R - L });
     }
     if (favorite) {
