@@ -4,8 +4,8 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: the new results page (D-40) is built on top of the four grid layouts and works in a local preview. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone. Pushed on 2026-12-26 with the Cloudflare output directory set to `site`.
-- Next: owner tries the new page, then try saving and sharing on a phone, post the story ruler, then the contact sheet.
+- Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
+- Next: try sharing on a phone and check the story margins, then the contact sheet.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: trying the live site on a phone.
 
