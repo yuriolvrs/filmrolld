@@ -69,6 +69,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-65 | Each layout group has its own fonts: Diary uses Libre Franklin, Box office League Gothic with Asap Condensed, Modern tickets Barlow Condensed, Cinema Limelight with Anton, Video store Righteous with Saira Condensed, and VT323 for its numbers line, username and link (2026-12-26) | Owner's request. Limelight was for the site's name only (D-33); it now also heads the Cinema images |
 | D-66 | The Box office group is renamed Paper tickets (changes the name in D-46) | Owner's choice (2026-12-26) |
 | D-67 | The ticket counter's three screens are picked like the Favorites: up to three, in the order tapped. Until then, the three highest rated | Owner: the picker allowed only one (2026-12-26) |
+| D-68 | The first screen's examples are Ticket roll, Favorites and Store rack. Long months stay at 60 films per image | Owner's choice (2026-12-26) |
 
 ## Why D-20
 

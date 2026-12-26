@@ -139,9 +139,9 @@ const sampleRatings = [4, 4.5, 3, 5, 3.5, 4, 2.5, 4.5, 5, 3, 4, 3.5, 4.5, 2, 4, 
 async function sample() {
   const films = sampleTitles.map((title, i) => ({ title, rating: sampleRatings[i], watchedDate: `2026-01-${String(i * 2 + 1).padStart(2, '0')}` }));
   const images = new Map(await Promise.all(films.map(async (f, i) => [f, await image(`https://image.tmdb.org/t/p/w342/${samplePosters[i]}`)])));
-  await fonts('roll', 'row', 'card');
+  await fonts('roll', 'row', 'rack');
   for (const [id, draw, layout, size, username] of [['sample-roll', drawTickets, 'roll', 'story', null],
-    ['sample-favorites', drawGrid, 'row', 'post', null], ['sample-card', drawTickets, 'card', 'story', 'You']]) {
+    ['sample-favorites', drawGrid, 'row', 'post', null], ['sample-rack', drawTickets, 'rack', 'story', null]]) {
     draw($(id).getContext('2d'), { scale: 2, layout, size, theme: 'dark', month: 'January', year: 2026, films,
       faves: [films[3], films[8], films[15], films[1]], review: '', count: '16 films', average: '3.9', fiveStars: 3,
       username, ratings: true, page: 1, pageCount: 1, seed: 7 }, images);
