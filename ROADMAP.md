@@ -59,7 +59,7 @@ Done when: the owner would post it.
 
 ## Stage 4: release version 1
 
-- [ ] All states and error messages
+- [x] All states and error messages
 - [x] Pick the name: Filmrolld
 - [x] Rate limit the lookup functions (D-48)
 - [ ] Serve the website font from the site itself, not from Google

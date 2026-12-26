@@ -48,6 +48,8 @@ async function queued(task) {
   finally { const next = waiting.shift(); if (next) next(); else running--; }
 }
 
+let slowed = false; // the lookup refused us for going too fast (D-48)
+
 async function findPosters(films) {
   const missing = films.filter(f => f.posterUrl === undefined);
   await Promise.all(missing.map(f => queued(async () => {
@@ -58,7 +60,7 @@ async function findPosters(films) {
       f.genre = match?.genre;
       f.posterUrl = match?.posterUrl ?? null;
       draw();
-    } catch { /* stays undefined, so it can be retried */ }
+    } catch (error) { slowed ||= error.code === 'slow-down'; } // stays undefined, so it can be retried
   })));
 }
 
@@ -290,8 +292,9 @@ function draw() {
   const review = favorite ? reviewOf(favorite) : '';
   if (document.activeElement !== $('review')) $('review').value = review;
 
-  $('notice').textContent = films.length ? notice()
-    : `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`;
+  $('notice').textContent = !films.length ? `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`
+    : !included.length ? 'Every film is left out. Put one back to make your image.'
+    : notice();
   showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }
@@ -310,10 +313,12 @@ async function refresh() {
   draw();
   $('retry').hidden = true;
   $('posters').textContent = shown().some(f => f.posterUrl === undefined) ? 'Finding posters…' : '';
+  slowed = false;
   await findPosters(shown());
   if (mine !== run) return;
   const failed = shown().filter(f => f.posterUrl === undefined).length;
-  $('posters').textContent = failed ? `${plural(failed, 'poster')} couldn't load. Check your connection and try again.` : '';
+  const why = slowed ? 'Too many tries in a row. Wait a minute, then try again.' : 'Check your connection and try again.';
+  $('posters').textContent = failed ? `${plural(failed, 'poster')} couldn't load. ${why}` : '';
   $('retry').hidden = !failed;
 }
 
@@ -330,15 +335,22 @@ function load(next) {
   refresh();
 }
 
+// A message goes right under what caused it, or it lands below the screen on a phone.
+const tell = (after, text) => {
+  after.after($('status'));
+  $('status').textContent = text;
+};
+
 $('zip').onchange = async () => {
   const file = $('zip').files[0];
   if (!file) return;
-  $('status').textContent = 'Reading your export…';
+  const upload = $('zip').parentElement;
+  tell(upload, 'Reading your export…');
   try {
     const files = await readZip(await file.arrayBuffer(), ['diary.csv', 'reviews.csv', 'profile.csv']);
     load({ ...filmsFromExport(files), source: 'zip', exported: file.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] });
   } catch {
-    $('status').textContent = "That file isn't a Letterboxd export. Pick the ZIP you downloaded from Letterboxd, without unzipping it.";
+    tell(upload, "That file isn't a Letterboxd export. Pick the ZIP you downloaded from Letterboxd, without unzipping it.");
   }
   $('zip').value = '';
 };
@@ -352,13 +364,14 @@ const feedErrors = {
 $('byname').onsubmit = async event => {
   event.preventDefault();
   const username = $('user').value.trim();
-  $('status').textContent = 'Getting your films…';
+  const field = $('byname').firstElementChild;
+  tell(field, 'Getting your films…');
   try {
     const { films } = await api(`api/feed?${new URLSearchParams({ user: username })}`);
     load({ films, username, source: 'feed' });
   } catch (error) {
-    $('status').textContent = feedErrors[error.code]
-      ?? (navigator.onLine ? "Couldn't reach Letterboxd. Try again, or upload your export." : "You're offline. Reconnect and try again.");
+    tell(field, feedErrors[error.code]
+      ?? (navigator.onLine ? "Couldn't reach Letterboxd. Try again, or upload your export." : "You're offline. Reconnect and try again."));
   }
 };
 

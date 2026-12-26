@@ -29,12 +29,13 @@
   .intro { font-size: 1.2rem; margin: 0; text-wrap: balance; }
   footer { max-width: 32rem; margin: 2rem auto 0; padding: 0 1.25rem 1.5rem; color: var(--muted); font-size: .875rem; }
   #status:empty { margin: 0; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .upload { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; font-weight: 700; font-size: 1.1rem; background: var(--control); border: 2px solid var(--accent); border-radius: 8px; }
   .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .upload:hover { background: #303945; }
   .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   #source p, #source li { color: var(--muted); }
-  #source label { color: var(--text); }
+  #source label, #source #status { color: var(--text); }
   #user { width: 100%; margin: .25rem 0 .5rem; }
   #byname button { width: 100%; }
   .or { display: flex; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; font-weight: 600; }
@@ -107,7 +108,7 @@
   .panel .row { margin: 0 12px; }
   .panel .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px 0; font-weight: 700; }
   .panel .top button { flex: none; font-size: .8125rem; }
-  .panel .quiet { display: block; min-height: 34px; font-weight: 400; font-size: .8125rem; }
+  .panel .quiet { display: block; min-height: 44px; font-weight: 400; font-size: .8125rem; }
   .panel .label { margin: 0; padding: 8px 12px 4px; color: var(--muted); font-size: .8125rem; }
   .posters { padding: 4px 12px 8px; }
   .posters button { width: 56px; }
@@ -193,7 +194,7 @@
     <p>The file is read on your device. Only film titles and years are sent out, to find posters.</p>
     <p class="or">or</p>
     <form id="byname">
-      <p><label>Use your Letterboxd username instead <input id="user" required pattern="[A-Za-z0-9_]{1,30}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <p><label>Use your Letterboxd username instead <input id="user" required pattern="[A-Za-z0-9_]{1,30}" title="Letters, numbers and underscores only" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <button>Get latest films</button></p>
       <p>A username only gets your latest 10 diary entries. You can add more films after.</p>
     </form>
@@ -203,7 +204,7 @@
 
   <div id="results" hidden>
     <div class="look block">
-      <div class="bar"><span class="logo">Filmrolld</span><button type="button" class="quiet" id="restart">Start over</button></div>
+      <div class="bar"><h1 class="logo">Filmrolld</h1><button type="button" class="quiet" id="restart">Start over</button></div>
       <select id="month" aria-label="Month"></select>
       <p id="notice"></p>
       <p id="posters" role="status"></p>
