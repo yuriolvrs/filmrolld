@@ -5,9 +5,9 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
-- Next: the remaining layouts. Also open for release: the test plan (the design audit is done).
+- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). The year recap (D-24) is agreed and starts 2026-12-31, after the month version.
 - Target: friends can try it by 2026-12-30.
-- Waiting on the owner: nothing.
+- Waiting on the owner: nothing now. For the year recap: a Cloudflare sign-in for the model test, and where its button goes.
 
 A refresh now keeps the uploaded films until the tab is closed (D-72); live. The first screen also takes a dragged ZIP and has a clearer username field; neither is tried on a phone. A Show titles switch on most layouts and the ticket counter overlap fix are live, not yet tried on a phone.
 
@@ -85,6 +85,19 @@ Done when: the owner would post it.
 
 - [ ] README with screenshots, the model comparison and measured results
 
+## Year recap (version 1)
+
+Plan and page list: `docs/YEAR-RECAP.md`. Nothing is built yet; mockups only.
+
+- [x] Owner picks the pages (D-24, D-75)
+- [ ] Owner decides how people reach it from the month page
+- [ ] Compare two or three free models on the owner's reviews, pick one (D-16)
+- [ ] Year numbers and film details
+- [ ] The 13 pages without AI
+- [ ] The 5 share images
+- [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
+- [ ] Owner checks on a phone, release
+
 ## Later, only if easy
 
 - [ ] Rating tiers (owner likes the tier list look)
@@ -92,4 +105,3 @@ Done when: the owner would post it.
 - [ ] Front page, with the AI headline
 - [ ] Constellation (lowest priority)
 - [ ] Headline tones
-- [ ] Whole-year recap, if D-24 is approved: mosaic as its first image, carousel

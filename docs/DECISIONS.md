@@ -76,6 +76,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-72 | A refresh keeps the films, edits and choices in the person's own browser until the tab is closed or Start over is pressed. Nothing is stored on our side (changes D-14 and D-32) | Owner: refreshing lost the uploaded export (2026-12-26) |
 | D-73 | Show titles is offered wherever a title sits beside a poster, and each layout remembers its own choice. It starts off on Poster pass, Punched poster, Logged and Favorites, on elsewhere. Past 30 films, Favorites titles only the picks. Black tickets and White tickets are renamed Black upright and White upright | Owner's request (2026-12-26) |
 | D-74 | A layout group's picture is three of its layouts fanned out. Tapping the open group closes it and keeps the picked layout | Owner picked mockup G2 (2026-12-26) |
+| D-24 | Version 1 of the year recap: 18 story-sized pages and 5 share images, made from the ZIP. Pages and build plan in `docs/YEAR-RECAP.md`. A film's latest rating is the only one counted. A new release goes by its cinema date (2026-12-27) | Owner chose the pages from mockups |
+| D-75 | The year recap's first version has AI pages. Changes D-15 for the recap; the monthly AI headline stays version 2, and D-16 still applies. If the model test runs long, the recap comes out after New Year (2026-12-27) | Owner's choice |
+| D-76 | A line quoted from a review is copied word for word, with "…" on any side where the review goes on (2026-12-27) | Owner's instruction |
 
 ## Why D-20
 
@@ -91,9 +94,3 @@ Checked on 2026-12-26:
 
 - The [terms of use](https://letterboxd.com/legal/terms-of-use/) forbid robots, scrapers and other automated extraction except where the terms authorize it.
 - The [API page](https://letterboxd.com/api-beta/) says access is not being granted for personal projects, visualization projects or LLM-related use. It names the export and the RSS feed as the ways to get your data.
-
-## Open
-
-### D-24: Whole-year recap
-
-Asked about on 2026-12-26, not yet decided. Shows highlights (top rated, most rewatched, films per month), not every film. Needs the ZIP. Recommendation: build after the monthly layouts.
