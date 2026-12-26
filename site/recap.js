@@ -113,22 +113,27 @@ $('share').onclick = async () => {
   }
 };
 
-// First screen: a real Golden ticket for a made-up January, on the posters of the grid example.
+// First screen: three real recaps of a made-up January.
 const sampleTitles = ['Project Hail Mary', 'Spider-Man: Brand New Day', 'Obsession', 'The Odyssey', 'Michael', 'Backrooms',
   'Disclosure Day', 'The Super Mario Galaxy Movie', 'Resident Evil', 'Toy Story 5', "Lee Cronin's The Mummy",
   'Mortal Kombat II', 'Supergirl', 'The End of Oak Street', 'War Machine', 'The Devil Wears Prada 2'];
+const samplePosters = ['kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg', 'bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg', 'bRwnj8WEKBCvmfeUNOukJPwB43K.jpg',
+  '5rhTDKUhPYvpdQIijFIs5VoWsON.jpg', 'dueFqKLvjftnELZaGYwY7xinfaI.jpg', 'rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg',
+  'AnJ8IQJI23hNpYXVNaythu061Ru.jpg', 'eJGWx219ZcEMVQJhAgMiqo8tYY.jpg', 'gAgWJhUSQWCgtKR8170nMkYlBda.jpg',
+  'sfQtVlIHljToOwYjhe21KPGzZWK.jpg', 'oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg', 'hwRdDFIhaEmpRgoki805YvyyjZf.jpg',
+  'uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg', '7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg', 'rFhKkXhk7ClU03jQ5rHIApJDwev.jpg',
+  'fCAURTUx3YfsJ8k9I0UamjSILiR.jpg'];
 const sampleRatings = [4, 4.5, 3, 5, 3.5, 4, 2.5, 4.5, 5, 3, 4, 3.5, 4.5, 2, 4, 5];
 
 async function sample() {
   const films = sampleTitles.map((title, i) => ({ title, rating: sampleRatings[i], watchedDate: `2026-01-${String(i * 2 + 1).padStart(2, '0')}` }));
-  // A different size from the grid's, so the browser does not reuse its copy, which a canvas cannot read back.
-  const posters = [...document.querySelectorAll('.v-grid img')].map(img => image(img.src.replace('/w154/', '/w342/')));
-  const images = new Map((await Promise.all(posters)).map((img, i) => [films[i], img]));
+  const images = new Map(await Promise.all(films.map(async (f, i) => [f, await image(`https://image.tmdb.org/t/p/w342/${samplePosters[i]}`)])));
   await Promise.all(FONTS.map(font => document.fonts.load(font))).catch(() => {});
-  const canvas = $('sample-ticket');
-  canvas.width = 720;
-  canvas.height = SIZES.story * 2;
-  drawTickets(canvas.getContext('2d'), { scale: 2, layout: 'golden', size: 'story', theme: 'dark', month: 'January', year: 2026,
-    films, favorite: films[3], review: '', count: '16 films', average: '3.9', username: null, ratings: true, page: 1, pageCount: 1, seed: 7 }, images);
+  for (const [id, draw, layout, size, username] of [['sample-roll', drawTickets, 'roll', 'story', null],
+    ['sample-favorites', drawGrid, 'row', 'post', null], ['sample-card', drawTickets, 'card', 'story', 'You']]) {
+    draw($(id).getContext('2d'), { scale: 2, layout, size, theme: 'dark', month: 'January', year: 2026, films,
+      faves: [films[3], films[8], films[15], films[1]], review: '', count: '16 films', average: '3.9', fiveStars: 3,
+      username, ratings: true, page: 1, pageCount: 1, seed: 7 }, images);
+  }
 }
 sample();

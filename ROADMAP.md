@@ -4,10 +4,10 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The four cinema ticket layouts (D-42) are built and pushed to the live site. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
-- Next: try the latest changes on the live site. The first screen still shows a contact sheet, which does not exist yet.
+- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and the Video store loyalty card. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
+- Next: release cleanup (error messages and states, final design and testing pass).
 - Target: friends can try it by 2026-12-30.
-- Waiting on the owner: trying the live site on a phone.
+- Waiting on the owner: nothing.
 
 ## Stage 0: prove the data
 
@@ -27,9 +27,9 @@ Done when: we know both input paths work, or what has to change.
 - [x] Choose a different poster for a film (D-32)
 - [x] First-visit screen: upload first, with the export steps open (owner to review)
 - [x] Example on the first screen: a made-up January Recap in three layouts (D-34)
-- [ ] Replace those example sketches with real output once the layouts exist (tickets one done; poster grid and contact sheet left)
+- [x] Replace those example sketches with real output (D-53)
 - [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
-- [ ] Export and upload tutorial (written; the steps still need checking on a real phone)
+- [x] Export and upload tutorial (owner checked the steps on a phone)
 
 Done when: the owner's current month lists correctly.
 
@@ -44,7 +44,7 @@ Done when: the owner's current month lists correctly.
 - [ ] Contact sheet, both sizes, dark and light
 - [x] Split into numbered images past about 60 (grid; layout tested, not seen with a real 60+ month)
 - [ ] Save, share menu, address on the image (D-25, D-50): saving works; sharing works on iPad Safari, not on Android Firefox, which cannot share images from a website (the app says to save instead). Android Chrome not tried
-- [ ] Confirm the story margins with a test story (D-36)
+- [x] Confirm the story margins with a test story (D-36)
 
 Done when: the owner would post it.
 
@@ -65,7 +65,7 @@ Done when: the owner would post it.
 - [ ] Serve the website font from the site itself, not from Google
 - [ ] Light option for the website, if wanted
 - [x] Switch the Cloudflare output directory to `site` (owner, in the dashboard)
-- [ ] Attribution and "not affiliated" text
+- [x] Attribution and "not affiliated" text (D-54)
 - [ ] Full test plan, `impeccable` audit
 - [ ] Deploy, visit counts
 - [ ] Public GitHub repo, when the owner says so

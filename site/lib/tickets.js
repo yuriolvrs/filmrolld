@@ -5,7 +5,7 @@ export const TICKETS = { roll: 'Ticket roll', stubs: 'Stub collection', card: 'L
 
 const themes = {
   dark: { bg: '#161418', fg: '#f6f3ee' },
-  light: { bg: '#f4f1ea', fg: '#1c1013' },
+  light: { bg: '#efe9da', fg: '#1c1013' },
 };
 const stock = ['#f26d63', '#e8a8d6', '#f4c95d', '#8fd0c4'];
 // The loyalty card belongs to the video store, not the box office (D-47).
@@ -102,6 +102,7 @@ function roll(ctx, m, images, box) {
     ctx.translate(540, y + h / 2);
     ctx.rotate((row % 2 ? 1 : -1) * 0.5 * Math.PI / 180);
     ctx.translate(-540, -(y + h / 2));
+    ctx.save();
     bitten(ctx, x, y, w, h, [[x, y], [x + w, y], [x, y + h], [x + w, y + h]], r);
     ctx.fillStyle = paper[i];
     ctx.fillRect(x, y, w, h);
@@ -109,7 +110,7 @@ function roll(ctx, m, images, box) {
     ctx.fillRect(x + w - end, y, end, h);
     ctx.fillRect(x + r, y + 4, pw + 6, ph + 6);
     poster(ctx, film, images.get(film), { x: x + r + 3, y: y + 7, w: pw, h: ph }, 0);
-    if (i % cols) dashes(ctx, x + 1, y, x + 1, y + h, `${INK}aa`, 4); // the tear line
+    if (i % cols) dashes(ctx, x + 1, y + r, x + 1, y + h - r, `${INK}aa`, 4); // the tear line, between the notches
     dashes(ctx, x + w - end, y, x + w - end, y + h, INK, 4);
     const sub = Math.max(14, Math.min(28, h * 0.23));
     const t = fitTitle(ctx, film.title, width, h - sub - 14, Math.max(20, Math.min(34, h * 0.28)));
@@ -120,6 +121,14 @@ function roll(ctx, m, images, box) {
     if (m.ratings) text(ctx, starText(film.rating), left + width, base, { size: sub, color: INK, align: 'right' });
     turned(ctx, x + w - end / 2, y + h / 2, -90, () =>
       text(ctx, 'ADMIT ONE', x + w - end / 2, y + h / 2 + 7, { size: Math.min(22, h * 0.17), family: tall, weight: 400, color: INK, align: 'center', max: h * 0.6 }));
+    ctx.restore();
+    // Two half bites leave a hairline where they meet; paint the whole bite again.
+    if (i % cols) for (const at of [y, y + h]) {
+      ctx.fillStyle = themes[m.theme].bg;
+      ctx.beginPath();
+      ctx.arc(x, at, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   });
 }

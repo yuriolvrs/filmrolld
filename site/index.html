@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filmrolld</title>
 <!-- Website look: see DESIGN.md. The downloaded images have their own designs. -->
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Limelight&family=League+Gothic&family=Asap+Condensed:wght@500;700&family=Courier+Prime:wght@400;700&family=Caveat:wght@700&family=Righteous&family=Saira+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Limelight&family=League+Gothic&family=Asap+Condensed:wght@500;700&family=Caveat:wght@700&family=Righteous&family=Saira+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #1b2026; --gap: #07090b; --control: #242b33; --line: #39424d; --edge: #5d6a78; --text: #e8ecf0; --muted: #aab4bf; --accent: #35d17c; --favorite: #f2b632; --panel: #14181c; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -139,37 +139,14 @@
   /* First-visit example: three made-up recaps. Sizes in cqw so they scale with each picture. */
   .sample { margin: 1.5rem 0 0; }
   .stage { display: flex; justify-content: center; align-items: flex-start; }
-  .shot { flex: 0 1 236px; min-width: 0; }
+  .shot { flex: 0 1 220px; min-width: 0; }
   .shot:nth-child(1) { rotate: -4deg; margin: 26px -10px 0 0; }
-  .shot:nth-child(2) { z-index: 1; align-self: center; }
+  .shot:nth-child(2) { z-index: 1; align-self: center; flex-basis: 300px; }
   .shot:nth-child(3) { rotate: 4deg; margin: 26px 0 0 -10px; }
   .shot p, .sample figcaption { text-align: center; margin: .6rem 0 0; font-size: .875rem; }
   .shot p { font-weight: 600; }
   .sample figcaption { color: var(--muted); }
-  .sample .img { container-type: inline-size; aspect-ratio: 9 / 16; display: flex; flex-direction: column; padding: 6%; overflow: hidden; border-radius: 10px; background: var(--panel); box-shadow: 0 18px 40px #0008; line-height: 1.2; }
-  .sample .img b { font-size: 8.6cqw; white-space: nowrap; }
-  .sample .img small { font-size: 4.8cqw; }
-  .sample .img .url { margin-top: auto; text-align: center; }
-  .sample img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
-  .sample em { display: block; font-style: normal; font-size: 4.4cqw; }
-  .g { display: flex; flex-wrap: wrap; justify-content: center; gap: 3cqw 2cqw; margin: auto 0; text-align: center; }
-  .g span { width: calc((100% - 10cqw) / 6); }
-  .sample .g em { font-size: 2.7cqw; }
-  .sample .img.v-grid { aspect-ratio: 4 / 5; }
-  .g img { border-radius: 3px; }
-  .g em { color: var(--accent); }
-  .sample canvas.img { display: block; width: 100%; padding: 0; }
-  .sample .v-sheet { background: #050505; color: #ece7dc; font-family: 'Courier Prime', monospace; border-radius: 0; }
-  .sample .v-sheet b { font-size: 7.6cqw; text-transform: uppercase; }
-  .v-sheet small { color: #ff8a3d; }
-  .strips { display: flex; flex-direction: column; gap: 3cqw; margin: auto -3cqw; }
-  .strip4 { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5cqw; padding: 3.5cqw 1cqw; background: #221d18; }
-  .strip4::before, .strip4::after { content: ""; position: absolute; left: 0; right: 0; top: 1cqw; height: 1.7cqw; background: repeating-linear-gradient(90deg, #000 0 1.7cqw, #0000 1.7cqw 3.8cqw); }
-  .strip4::after { top: auto; bottom: 1cqw; }
-  .strip4 span { position: relative; }
-  .strip4 img { filter: sepia(.25); }
-  .strip4 i { position: absolute; left: 1px; bottom: 0; font-style: normal; font-size: 3cqw; color: #ffb37a; text-shadow: 0 0 2px #000; }
-  .strip4 .ring::after { content: ""; position: absolute; inset: -2cqw; border: 2px solid #ff5a36; border-radius: 48%; rotate: -6deg; }
+  .sample canvas { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--panel); box-shadow: 0 18px 40px #0008; }
   @media (min-width: 64rem) {
     body:not(.loaded) main { display: grid; max-width: 78rem; grid-template-columns: 23rem minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 2rem; }
     body:not(.loaded) main > * { grid-column: 1; }
@@ -191,11 +168,11 @@
 
   <p class="intro">Turn a month of your Letterboxd diary into an image you can post.</p>
 
-  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: golden ticket, poster grid and contact sheet">
+  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: ticket roll, favorites and loyalty card">
     <div class="stage" aria-hidden="true">
-      <div class="shot"><canvas class="img" id="sample-ticket"></canvas><p>Golden ticket</p></div>
-      <div class="shot"><div class="img v-grid"><b>January 2026 Recap</b><small>16 films, average 3.9</small><div class="g"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><em>★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><em>★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><em>★★★★★</em></span></div><small class="url">filmrolld.pages.dev</small></div><p>Poster grid</p></div>
-      <div class="shot"><div class="img v-sheet"><b>January 2026 Recap</b><small>roll 01 · 16 frames</small><div class="strips"><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><i>1A</i></span><span class="ring"><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><i>2A</i></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><i>3A</i></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><i>4A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><i>5A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><i>6A</i></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><i>7A</i></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><i>8A</i></span></div><div class="strip4"><span class="ring"><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><i>9A</i></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><i>10A</i></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><i>11A</i></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><i>12A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><i>13A</i></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><i>14A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><i>15A</i></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><i>16A</i></span></div></div><small class="url">filmrolld.pages.dev</small></div><p>Contact sheet</p></div>
+      <div class="shot"><canvas id="sample-roll" width="720" height="1280"></canvas><p>Ticket roll</p></div>
+      <div class="shot"><canvas id="sample-favorites" width="720" height="900"></canvas><p>Favorites</p></div>
+      <div class="shot"><canvas id="sample-card" width="720" height="1280"></canvas><p>Loyalty card</p></div>
     </div>
     <figcaption aria-hidden="true">One month, several looks. Pick yours.</figcaption>
   </figure>
@@ -275,7 +252,8 @@
   </div>
 </main>
 <footer>
-  <p>Not affiliated with Letterboxd. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  <p>Not affiliated with Letterboxd. This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+  <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" height="14"></a>
 </footer>
 
 <dialog id="search-dialog" aria-labelledby="search-title">

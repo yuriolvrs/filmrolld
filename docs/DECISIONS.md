@@ -54,6 +54,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-50 | The copy link button is removed; the address stays printed on the image (replaces that part of D-25). The loyalty card has its own lettering, Righteous and Saira Condensed. On Diary images the address is green and heavier (2026-12-27) | Owner: the button was not needed, the card looked like Box office, and the address was easy to miss |
 | D-51 | Light Diary images are soft gray (#dfe3e7) with darker small text, not white with light gray (2026-12-27) | Owner: gray on white was hard to read and white too bright |
 | D-52 | Diary layouts run Logged, Favorites, Top pick, Headline, Poster wall. Logged is the first one shown (2026-12-27) | Owner's order |
+| D-53 | The first screen shows three real images of a made-up January: ticket roll, Favorites (bigger, in the middle) and loyalty card (2026-12-27) | Owner: replace the old sketches |
+| D-54 | The footer carries TMDB's logo and the notice wording from its API terms | The terms require both |
+| D-55 | Light Box office images are palest kraft (#efe9da), with no ticket shadows (2026-12-27) | Owner: white clashed with the cream ticket ends, and shadows looked cheap |
 
 ## Why D-20
 
