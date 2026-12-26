@@ -3,7 +3,7 @@
 import { wrap, poster } from './grid.js';
 import { tall, sans, say, squeezed, short, box, round, stars, header, footer, best } from './cinema.js';
 
-export const MODERN_LAYOUTS = { wide: 'Black wide', black: 'Black tickets', white: 'White tickets', wallet: 'Wallet' };
+export const MODERN_LAYOUTS = { wide: 'Black wide', black: 'Black tickets', white: 'White tickets', wallet: 'Wallet', pass: 'Poster pass', punched: 'Punched poster' };
 const barlow = "'Barlow Condensed', 'Libre Franklin', sans-serif";
 export const MODERN_FACE = { tall: barlow, tallWeight: 700, sans: barlow, weight: 600, title: 1 };
 
@@ -137,7 +137,56 @@ function wallet(ctx, m, images, frame) {
   barcode(ctx, left, y + open - (story ? 52 : 34), width, story ? 34 : 22, 3, '#111');
 }
 
+// The poster is the ticket, with the diary on a torn-off stub.
+function pass(ctx, m, images, frame) {
+  const { bg, area } = page(ctx, m, frame);
+  tickets(ctx, m.films, area, 52, 150, 10, (film, i) => {
+    round(ctx, 0, 0, 52, 150, 3, '#17191f');
+    poster(ctx, film, images.get(film), { x: 0, y: 0, w: 52, h: 114 }, 0);
+    notch(ctx, 0, 114, 3, bg);
+    notch(ctx, 52, 114, 3, bg);
+    tear(ctx, 5, 114, 47, 114, '#fff9');
+    round(ctx, 4, 117, 44, 30, 3, '#f6dede');
+    barcode(ctx, 9, 120, 34, 10, i, '#111');
+    const [month, date] = day(m, film).split(' ');
+    const facts = [[month, date], ...(m.ratings ? [['STARS', film.rating ? String(film.rating) : '-']] : []), ['NO.', String(i + 1)]];
+    facts.forEach(([label, value], n) => {
+      const x = 4 + 44 * (n + 0.5) / facts.length;
+      say(ctx, label, x, 136.8, 4.6, '#444');
+      say(ctx, value, x, 144.6, 8, '#111', { family: tall });
+    });
+  });
+}
+
+// A black ticket with punched ends around the poster. Titles go on it only when asked for.
+function punched(ctx, m, images, frame) {
+  const { bg, area } = page(ctx, m, frame);
+  tickets(ctx, m.films, area, 52, 114, 10, (film, i) => {
+    box(ctx, 0, 0, 52, 114, '#050506');
+    poster(ctx, film, images.get(film), { x: 3, y: 6, w: 46, h: 80 }, 0);
+    if (m.titles) {
+      const shade = ctx.createLinearGradient(0, 52, 0, 86);
+      shade.addColorStop(0, '#0000');
+      shade.addColorStop(1, '#000f');
+      box(ctx, 3, 52, 46, 34, shade);
+      const lines = title(ctx, film.title.toUpperCase(), 43, 7);
+      lines.forEach((line, n) => say(ctx, line, 26, 83 - (lines.length - 1 - n) * 7.5, 7, '#fff', { family: tall, max: 43 }));
+    }
+    notch(ctx, 0, 89, 4, bg);
+    notch(ctx, 52, 89, 4, bg);
+    tear(ctx, 6, 89, 46, 89, '#fff9');
+    for (let x = 52 / 12; x < 52; x += 52 / 6) {
+      notch(ctx, x, 0, 2.6, bg);
+      notch(ctx, x, 114, 2.6, bg);
+    }
+    barcode(ctx, 6, 93, 40, 11, i, '#fff');
+    say(ctx, [day(m, film), stars(m, film)].filter(Boolean).join('  '), 26, 109.5, 6, '#fff', { max: 44 });
+  });
+}
+
 export const MODERN_DRAW = {
+  pass,
+  punched,
   wide,
   black: upright(['#050506', '#fff', '#9aa0ac', '#fff6']),
   white: upright(['#fff', '#10131a', '#6b7383', '#aab2c0']),

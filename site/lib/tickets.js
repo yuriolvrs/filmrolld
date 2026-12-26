@@ -5,7 +5,7 @@ import { CINEMA_LAYOUTS, drawCinema } from './cinema.js';
 import { MODERN_LAYOUTS, MODERN_DRAW, MODERN_FACE } from './modern.js';
 
 export const TICKETS = {
-  roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket',
+  roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket', printed: 'Printed tickets', upright: 'Upright stubs',
   card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS, ...MODERN_LAYOUTS,
 };
 const inStore = layout => layout === 'card' || layout in STORE_DRAW;
@@ -316,7 +316,131 @@ function gold(ctx, m, images, film, { x, y, w, h }) {
   ctx.restore();
 }
 
-const DRAW = { roll, stubs, card, golden, ...STORE_DRAW };
+// Lays out tickets of one shape as large as they fit, centred, and draws each in its own w x h units.
+function laid(ctx, films, box, w, h, maxCols, gap, draw) {
+  const n = films.length;
+  let fitted = { k: 0 };
+  for (let cols = 1; cols <= maxCols; cols++) {
+    const rows = Math.ceil(n / cols);
+    const k = Math.min((box.w - gap * (cols - 1)) / cols / w, (box.h - gap * (rows - 1)) / rows / h);
+    if (k > fitted.k) fitted = { k, cols, rows };
+  }
+  const { k, cols, rows } = fitted, top = box.y + (box.h - rows * h * k - (rows - 1) * gap) / 2;
+  films.forEach((film, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
+    ctx.save();
+    ctx.translate(540 - (inRow * (w * k + gap) - gap) / 2 + (i % cols) * (w * k + gap), top + row * (h * k + gap));
+    ctx.scale(k, k);
+    draw(film, i, cols);
+    ctx.restore();
+  });
+}
+// A poster printed in black on the stock. Blend modes, because Safari has no canvas filter.
+function inked(ctx, film, img, at, paper) {
+  const fill = (mode, color) => {
+    ctx.globalCompositeOperation = mode;
+    ctx.fillStyle = color;
+    ctx.fillRect(at.x, at.y, at.w, at.h);
+  };
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(at.x, at.y, at.w, at.h);
+  ctx.clip();
+  fill('source-over', '#fff');
+  ctx.globalCompositeOperation = 'luminosity';
+  poster(ctx, film, img, at, 0);
+  fill('screen', '#505050'); // lifted, or dark posters print as a black block
+  fill('multiply', paper);
+  ctx.restore();
+}
+// One line, squeezed a little if need be; a long title takes two smaller ones.
+function printedTitle(ctx, value, x, y, width, size) {
+  const title = value.toUpperCase(), measure = t => ctx.measureText(t).width;
+  font(ctx, size, tall, 400);
+  const one = measure(title) <= width * 1.22, small = size * 0.8;
+  if (!one) font(ctx, small, tall, 400);
+  const lines = one ? [title] : wrap(measure, title, width, 2);
+  lines.forEach((line, at) => text(ctx, line, x, y + (at - (lines.length - 1) / 2) * small * 0.96,
+    { size: one ? size : small, family: tall, weight: 400, color: PRINT, align: 'center', max: width }));
+  return lines.length;
+}
+
+// Old printed stock with the poster in black ink, each ticket a little crooked. Laid out in 168x54 units.
+const printStock = ['#4f9a72', '#e79aa4', '#5f9fc4', '#f09a37', '#f1cf45', '#d9564a'];
+const PRINT = '#15120f';
+// The outline of an old admission ticket, each corner scooped out; inset draws the frame that follows it.
+function scooped(ctx, inset, r) {
+  const a = Math.asin(inset / r), dx = Math.sqrt(r * r - inset * inset), PI = Math.PI;
+  ctx.beginPath();
+  ctx.moveTo(-84 + dx, -27 + inset);
+  ctx.arc(84, -27, r, PI - a, PI / 2 + a, true);
+  ctx.arc(84, 27, r, -PI / 2 - a, -PI + a, true);
+  ctx.arc(-84, 27, r, -a, -PI / 2 + a, true);
+  ctx.arc(-84, -27, r, PI / 2 - a, a, true);
+  ctx.closePath();
+}
+function printed(ctx, m, images, box) {
+  const month = m.month.slice(0, 3).toUpperCase();
+  laid(ctx, m.films, box, 168, 54, 4, m.films.length > 24 ? 10 : 16, (film, i) => {
+    const paper = printStock[(i + m.seed) % 6];
+    ctx.translate(84, 27);
+    ctx.rotate(((i % 3) - 1) * 0.018);
+    ctx.fillStyle = paper;
+    scooped(ctx, 0, 9);
+    ctx.fill();
+    ctx.strokeStyle = PRINT;
+    ctx.lineWidth = 1;
+    scooped(ctx, 4.5, 12.5);
+    ctx.stroke();
+    // A stub at each end, numbered sideways. The number is decoration.
+    const serial = String(4101 + i).padStart(6, '0');
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 67, -22.5);
+      ctx.lineTo(side * 67, 22.5);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(side * 73.5, 0);
+      ctx.rotate(side * Math.PI / 2);
+      text(ctx, serial, 0, 3, { size: 8.5, family: tall, weight: 400, color: PRINT, align: 'center', max: 30 });
+      ctx.restore();
+    }
+    inked(ctx, film, images.get(film), { x: -63, y: -19, w: 25, h: 38 }, paper);
+    const two = printedTitle(ctx, film.title, 15, -8, 96, 14) > 1;
+    text(ctx, `${month} ${film.day} · SEAT F${i + 4}`, 15, two ? 10 : 7, { size: 7.5, weight: 600, color: PRINT, align: 'center', max: 96 });
+    if (m.ratings) text(ctx, starText(film.rating), 15, 19, { size: 9, color: PRINT, align: 'center' });
+  });
+}
+
+// Upright, with a tear-off stub for the day. Laid out in 80x113 units.
+function upright(ctx, m, images, box) {
+  const month = m.month.slice(0, 3).toUpperCase(), n = m.films.length;
+  let paper;
+  laid(ctx, m.films, box, 80, 113, 10, n > 24 ? 9 : 12, (film, i, cols) => {
+    paper ??= colours(n, cols, m.seed);
+    ctx.save();
+    bitten(ctx, 0, 0, 80, 113, [[0, 89], [80, 89]], 5);
+    ctx.fillStyle = paper[i];
+    ctx.fillRect(0, 0, 80, 113);
+    ctx.strokeStyle = PRINT;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(4, 4, 72, 80);
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(5, 89);
+    ctx.lineTo(75, 89);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    inked(ctx, film, images.get(film), { x: 20, y: 8, w: 40, h: 52 }, paper[i]);
+    printedTitle(ctx, film.title, 40, 75, 66, 11);
+    text(ctx, film.day, 8, 108, { size: 19, family: tall, weight: 400, color: PRINT });
+    text(ctx, month, 72, 100, { size: 9, color: PRINT, align: 'right' });
+    if (m.ratings) text(ctx, starText(film.rating), 72, 109, { size: 8, color: PRINT, align: 'right', max: 46 });
+    ctx.restore();
+  });
+}
+
+const DRAW = { roll, stubs, card, golden, printed, upright, ...STORE_DRAW };
 
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {

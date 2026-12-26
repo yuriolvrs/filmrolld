@@ -70,6 +70,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-66 | The Box office group is renamed Paper tickets (changes the name in D-46) | Owner's choice (2026-12-26) |
 | D-67 | The ticket counter's three screens are picked like the Favorites: up to three, in the order tapped. Until then, the three highest rated | Owner: the picker allowed only one (2026-12-26) |
 | D-68 | The first screen's examples are Ticket roll, Favorites and Store rack. Long months stay at 60 films per image | Owner's choice (2026-12-26) |
+| D-69 | Printed tickets are built in Paper tickets: coloured stock, black-ink posters, a little crooked, shaped like an old admission ticket with scooped corners and a numbered stub at each end. The seat and ticket numbers are decoration, and Shuffle changes the colours | The approved sketch, then the owner's reference photo for the shape (2026-12-26) |
+| D-70 | Paper tickets also has Upright stubs: coloured stock, black-ink posters and a tear-off stub with the day. Shuffle changes the colours | Owner picked sketch S1 (2026-12-26) |
+| D-71 | Modern tickets also has Poster pass (the date, stars and number on a light stub) and Punched poster (a black ticket with punched ends). Show titles, off by default, adds titles to Punched poster | Owner picked sketches V2 and V4 (2026-12-26) |
 
 ## Why D-20
 

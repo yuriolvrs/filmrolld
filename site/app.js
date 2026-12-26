@@ -275,7 +275,8 @@ function draw() {
 
   const layout = document.querySelector('input[name=layout]:checked').value;
   const isFavorite = ['fav', 'golden', 'pick', 'vending', 'wallet'].includes(layout);
-  $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
+  $('titles-row').hidden = layout !== 'punched';
+  $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden', 'printed', 'upright'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
   // Favorites takes up to four and the ticket counter's screens three, in the order tapped.
@@ -386,7 +387,7 @@ $('byname').onsubmit = async event => {
 };
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
-for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
+for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview, #showTitles')) input.onchange = draw;
 // Tapping a group opens it on the layout last picked there.
 const lastLayout = new Map();
 for (const group of document.querySelectorAll('.group')) {

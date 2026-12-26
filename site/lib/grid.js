@@ -62,9 +62,9 @@ const LETTERING = ["400 20px 'Anton'", "700 20px 'Orbitron'", "400 20px 'Chewy'"
 const MODERN = ["600 20px 'Barlow Condensed'", "700 20px 'Barlow Condensed'"];
 const CINEMA = ["400 20px 'Limelight'", "400 20px 'Anton'"];
 const extra = {
-  roll: OFFICE, stubs: OFFICE, golden: OFFICE, rack: STORE, aisles: STORE,
+  roll: OFFICE, stubs: OFFICE, golden: OFFICE, printed: OFFICE, upright: OFFICE, rack: STORE, aisles: STORE,
   lobby: CINEMA, marquee: CINEMA, counter: CINEMA, vending: CINEMA,
-  wide: MODERN, black: MODERN, white: MODERN, wallet: MODERN,
+  wide: MODERN, black: MODERN, white: MODERN, wallet: MODERN, pass: MODERN, punched: MODERN,
   card: [...STORE, "700 20px 'Caveat'"], tapes: [...STORE, ...LETTERING],
   receipt: STORE, pick: [...STORE, "400 20px 'Patrick Hand'"],
 };

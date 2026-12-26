@@ -64,6 +64,7 @@ async function render() {
       fiveStars: films.filter(f => f.rating === 5).length,
       username: $('showName').checked ? username : null,
       ratings: $('showRatings').checked,
+      titles: $('showTitles').checked,
       favorite, review: $('showReview').checked ? review : '', faves, screens,
       seed: Number(month.replace('-', '')) + shuffle,
     }, images);
