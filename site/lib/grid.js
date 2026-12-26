@@ -70,15 +70,15 @@ const extra = {
 };
 export const fontsFor = layout => [...UI, ...extra[layout] ?? []];
 
-// Text that shrinks to fit maxWidth.
+// Text that shrinks to fit maxWidth, and is squeezed if the smallest size is still too wide.
 function write(ctx, text, x, y, { size, weight = 400, family = sans, color, align = 'left', max = 340, spacing = 0 }) {
   ctx.letterSpacing = `${spacing}px`;
   do ctx.font = `${weight} ${size}px ${family}`; while (ctx.measureText(text).width > max && --size > 6);
   ctx.fillStyle = color;
   ctx.textAlign = align;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x, y, max);
   ctx.letterSpacing = '0px';
-  return ctx.measureText(text).width;
+  return Math.min(ctx.measureText(text).width, max);
 }
 
 // Up to `lines` lines, ending with … when the text is longer.
@@ -147,8 +147,12 @@ export function drawGrid(ctx, m, images) {
   // Under each poster: the stars, and the title when asked for, in two lines that shrink as the month grows.
   const lists = m.layout === 'clean' || m.layout === 'row';
   const rated = lists && m.ratings ? 14 : 0;
-  const type = lists && m.titles ? (films.length > 30 ? 6 : films.length > 12 ? 8 : 10) : 0;
-  const label = rated + (type ? type * 2 + 6 : 0);
+  // Past 30 films, Favorites titles only its picks, so the rest keep their size.
+  const picksOnly = m.layout === 'row' && films.length > 30;
+  const type = lists && m.titles ? (films.length <= 12 ? 10 : films.length <= 30 || picksOnly ? 8 : 6) : 0;
+  const under = rated + (type ? type * 2 + 6 : 0);
+  const label = picksOnly ? rated : under;
+  const labelOf = i => (i < faves.length ? under : label);
   const wall = m.layout === 'wall', gap = wall ? 0 : 4;
   // Height of capital letters, so the space above a title is measured from the ink.
   const cap = (size, weight, family = sans) => {
@@ -196,7 +200,7 @@ export function drawGrid(ctx, m, images) {
   let cells;
   if (faves.length) {
     const rest = films.length - faves.length;
-    const w = !story && rest > 16 ? 66 : 82, h = w * 1.5 + label;
+    const w = !story && rest > 16 ? 66 : 82, h = w * 1.5 + under;
     let used = 0;
     if (rest) {
       const grid = fit(box.w, box.h - HEAD - h - SPLIT, rest, { gap, label });
@@ -283,14 +287,14 @@ export function drawGrid(ctx, m, images) {
   }
 
   cells.forEach((cell, i) => {
-    const film = films[i], art = { ...cell, h: cell.h - (favorite && i === 0 ? 0 : label) };
+    const film = films[i], art = { ...cell, h: cell.h - (favorite && i === 0 ? 0 : labelOf(i)) };
     poster(ctx, film, images.get(film), art, wall ? 0 : 3);
     if ((favorite && i === 0) || i < faves.length) {
       ctx.strokeStyle = c.favorite;
       ctx.lineWidth = 2;
       ctx.strokeRect(art.x + 1, art.y + 1, art.w - 2, art.h - 2);
     }
-    if (type) {
+    if (type && (!picksOnly || i < faves.length)) {
       ctx.font = `600 ${type}px ${sans}`;
       wrap(t => ctx.measureText(t).width, film.title, art.w, 2).forEach((line, n) =>
         write(ctx, line, art.x + art.w / 2, art.y + art.h + rated + type + 1 + n * (type + 1), { size: type, weight: 600, color: c.fg, align: 'center', max: art.w }));
@@ -299,7 +303,7 @@ export function drawGrid(ctx, m, images) {
     if (!stars) return;
     const size = Math.max(6, Math.min(13, art.w / 6));
     const mid = art.x + art.w / 2;
-    if (label) {
+    if (labelOf(i)) {
       write(ctx, stars, mid, art.y + art.h + 11, { size: Math.min(size, 11), color: c.star, align: 'center', max: art.w });
     } else {
       const shade = ctx.createLinearGradient(0, art.y + art.h - size - 12, 0, art.y + art.h);

@@ -95,7 +95,7 @@ async function render() {
   });
   $('preview').replaceChildren(...canvases);
   // Thumbnails wait for a pause, so typing a review or posters arriving do not redraw them each time.
-  // Only the ones on screen are drawn: the open group, and each group's cover (its first layout).
+  // Only the ones on screen are drawn: the open group, and each group's cover (three of its layouts).
   clearTimeout(later);
   later = setTimeout(async () => {
     const thumbs = [...document.querySelectorAll('#thumbs .group.open input')].map(input => [input.nextElementSibling, input.value]);

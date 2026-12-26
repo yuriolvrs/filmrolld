@@ -203,9 +203,10 @@ function panel(film) {
   const rating = el('select');
   rating.append(new Option('No rating', ''), ...Array.from({ length: 10 }, (_, i) => (10 - i) / 2).map(r => new Option(starText(r), r)));
   rating.onchange = () => { film.rating = Number(rating.value) || null; draw(); };
-  const date = el('input', { type: 'date', required: true });
+  const date = el('input', { type: 'date', required: true, min: '1888-01-01' });
   date.onchange = () => {
-    if (!date.value) return;
+    // Typing a year arrives digit by digit (0002, 0020, ...), so wait for a whole one.
+    if (date.value < date.min) return;
     film.watchedDate = date.value;
     months();
     draw();
@@ -371,6 +372,12 @@ const feedErrors = {
   'unknown-user': 'Letterboxd has no public diary under that username. Check the spelling.',
   'bad-username': 'Usernames use only letters, numbers and underscores.',
   'slow-down': 'Too many tries in a row. Wait a minute, then try again.',
+};
+
+// Phone keyboards add a space after a suggested word, and people type the @.
+$('user').oninput = () => {
+  const clean = $('user').value.replace(/^@|\s/g, '');
+  if (clean !== $('user').value) $('user').value = clean;
 };
 
 $('byname').onsubmit = async event => {

@@ -63,6 +63,16 @@ test('layouts with a titles switch draw titles only when it is on', () => {
   }
 });
 
+test('Favorites titles only its picks once a month passes 30 films', () => {
+  const films = Array.from({ length: 40 }, (_, i) => ({ title: `Heat ${i}`, watchedDate: '2026-11-07' }));
+  const titled = new Set();
+  const spy = new Proxy(fake(), { get: (t, k) => (k === 'fillText' ? value => { if (/^Heat/.test(value)) titled.add(value); } : t[k]) });
+  drawGrid(spy, { layout: 'row', size: 'story', theme: 'dark', month: 'November', year: 2026, films, faves: films.slice(0, 4),
+    count: '40 films', average: '', username: null, ratings: false, titles: true, page: 1, pageCount: 1 },
+  new Map(films.map(f => [f, { width: 2, height: 3 }])));
+  assert.equal(titled.size, 4);
+});
+
 test('late fees count the days after the month ends; tapes letter by genre', () => {
   assert.equal(daysLate(2026, 10, new Date(2026, 11, 3, 23)), 3);
   assert.equal(daysLate(2026, 11, new Date(2026, 11, 26)), 0);
