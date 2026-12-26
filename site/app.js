@@ -4,6 +4,7 @@ import { starText } from './lib/grid.js';
 import { showRecap } from './recap.js';
 import { fade } from './motion.js';
 import { pack, unpack } from './lib/keep.js';
+import { TITLED } from './lib/tickets.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -276,9 +277,10 @@ function draw() {
 
   const layout = document.querySelector('input[name=layout]:checked').value;
   const isFavorite = ['fav', 'golden', 'pick', 'vending', 'wallet'].includes(layout);
-  $('titles-row').hidden = layout !== 'punched';
+  $('titles-row').hidden = !(layout in TITLED);
+  $('showTitles').checked = state.titles?.[layout] ?? TITLED[layout] ?? false;
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden', 'printed', 'upright'].includes(layout);
-  $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
+  $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colors';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
   // Favorites takes up to four and the ticket counter's screens three, in the order tapped.
   const many = picks[layout];
@@ -307,7 +309,7 @@ function draw() {
     : !included.length ? 'Every film is left out. Put one back to make your image.'
     : notice();
   if ($('notice').textContent !== said) $('notice').textContent = said;
-  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, screens, shuffle: state.shuffle ?? 0 });
+  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, screens, titles: state.titles, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }
 
@@ -406,7 +408,7 @@ addEventListener('drop', event => {
 });
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
-for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview, #showTitles')) input.onchange = draw;
+for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
 // Tapping a group opens it on the layout last picked there.
 const lastLayout = new Map();
 for (const group of document.querySelectorAll('.group')) {
@@ -422,6 +424,11 @@ for (const group of document.querySelectorAll('.group')) {
   };
   for (const input of group.querySelectorAll('input')) input.onchange = () => { lastLayout.set(group, input); draw(); };
 }
+// Each layout remembers its own choice.
+$('showTitles').onchange = () => {
+  (state.titles ??= {})[document.querySelector('input[name=layout]:checked').value] = $('showTitles').checked;
+  draw();
+};
 $('shuffle').onclick = () => { state.shuffle = (state.shuffle ?? 0) + 1; draw(); };
 $('review').oninput = () => { state.current.blurb = $('review').value; draw(); };
 
@@ -447,7 +454,7 @@ $('add').onclick = () => openSearch('Add a film', '', match => {
 
 // A refresh keeps the films, edits and choices until the tab is closed. Nothing leaves the browser (D-72).
 const KEPT = 'filmrolld';
-const boxes = ['reviewed', 'showName', 'showRatings', 'showReview', 'showTitles'];
+const boxes = ['reviewed', 'showName', 'showRatings', 'showReview'];
 const radios = ['layout', 'size', 'theme'];
 
 function keep() {

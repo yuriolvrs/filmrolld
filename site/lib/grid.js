@@ -144,7 +144,11 @@ export function drawGrid(ctx, m, images) {
   const faves = m.layout === 'row' ? (m.faves ?? []).filter(f => m.films.includes(f)) : [];
   const films = favorite ? [m.favorite, ...m.films.filter(f => f !== m.favorite)]
     : [...faves, ...m.films.filter(f => !faves.includes(f))];
-  const label = (m.layout === 'clean' || m.layout === 'row') && m.ratings ? 14 : 0;
+  // Under each poster: the stars, and the title when asked for, in two lines that shrink as the month grows.
+  const lists = m.layout === 'clean' || m.layout === 'row';
+  const rated = lists && m.ratings ? 14 : 0;
+  const type = lists && m.titles ? (films.length > 30 ? 6 : films.length > 12 ? 8 : 10) : 0;
+  const label = rated + (type ? type * 2 + 6 : 0);
   const wall = m.layout === 'wall', gap = wall ? 0 : 4;
   // Height of capital letters, so the space above a title is measured from the ink.
   const cap = (size, weight, family = sans) => {
@@ -285,6 +289,11 @@ export function drawGrid(ctx, m, images) {
       ctx.strokeStyle = c.favorite;
       ctx.lineWidth = 2;
       ctx.strokeRect(art.x + 1, art.y + 1, art.w - 2, art.h - 2);
+    }
+    if (type) {
+      ctx.font = `600 ${type}px ${sans}`;
+      wrap(t => ctx.measureText(t).width, film.title, art.w, 2).forEach((line, n) =>
+        write(ctx, line, art.x + art.w / 2, art.y + art.h + rated + type + 1 + n * (type + 1), { size: type, weight: 600, color: c.fg, align: 'center', max: art.w }));
     }
     const stars = m.ratings ? starText(film.rating) : '';
     if (!stars) return;

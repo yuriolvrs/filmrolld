@@ -196,7 +196,10 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
   if (screen) {
     const top = B - screen - 29, show = m.screens?.length ? m.screens : best(m).slice(0, 3), band = story ? 24 : 18;
     show.forEach((film, k) => {
-      const x = 180 - (show.length * 114 - 10) / 2 + k * 114, ph = screen - band - (story ? 33 : 19), pw = Math.min(96, ph * 0.67);
+      // Room under the poster for the title and the stars, so neither touches it.
+      const titled = m.titles !== false, rated = story && stars(m, film);
+      const under = titled ? (story ? 39 : 24) : (rated ? 24 : 13);
+      const x = 180 - (show.length * 114 - 10) / 2 + k * 114, ph = screen - band - under, pw = Math.min(96, ph * 0.67);
       round(ctx, x, top, 104, screen, 5, '#08080a');
       box(ctx, x + 4, top + 4, 96, screen - 8, '#dfe7fb');
       box(ctx, x + 4, top + 4, 96, band, '#c0262c');
@@ -204,8 +207,8 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
       box(ctx, x + 12, top + (story ? 9 : 6), 80, band - (story ? 10 : 4), '#fff');
       say(ctx, 'NOW SHOWING', x + 52, top + band - 3, story ? 12 : 9, '#111', { family: tall, max: 76 });
       poster(ctx, film, images.get(film), { x: x + 52 - pw / 2, y: top + band + 7, w: pw, h: ph }, 0);
-      squeezed(ctx, film.title.toUpperCase(), x + 52, top + screen - (story ? 17 : 6), 92, story ? 11 : 9, '#14255e', { align: 'center' });
-      if (story && stars(m, film)) say(ctx, stars(m, film), x + 52, top + screen - 7, 8.5, '#c0262c');
+      if (titled) squeezed(ctx, film.title.toUpperCase(), x + 52, top + screen - (story ? 17 : 6), 92, story ? 11 : 9, '#14255e', { align: 'center' });
+      if (rated) say(ctx, stars(m, film), x + 52, top + screen - 7, 8.5, '#c0262c');
     });
   }
   box(ctx, 0, B - 21, 360, H - B + 21, blend(ctx, 0, B - 21, 0, H, '#2a2320', '#0f0c0b'));

@@ -3,7 +3,7 @@
 import { wrap, poster } from './grid.js';
 import { tall, sans, say, squeezed, short, box, round, stars, header, footer, best } from './cinema.js';
 
-export const MODERN_LAYOUTS = { wide: 'Black wide', black: 'Black tickets', white: 'White tickets', wallet: 'Wallet', pass: 'Poster pass', punched: 'Punched poster' };
+export const MODERN_LAYOUTS = { pass: 'Poster pass', punched: 'Punched poster', wide: 'Black wide', black: 'Black upright', white: 'White upright', wallet: 'Wallet' };
 const barlow = "'Barlow Condensed', 'Libre Franklin', sans-serif";
 export const MODERN_FACE = { tall: barlow, tallWeight: 700, sans: barlow, weight: 600, title: 1 };
 
@@ -67,17 +67,20 @@ function page(ctx, m, { H, T, B, light }, colors = backgrounds[light ? 'light' :
 // Sideways black tickets with the whole poster and the day on the stub.
 function wide(ctx, m, images, frame) {
   const { bg, area } = page(ctx, m, frame);
-  tickets(ctx, m.films, area, 168, 54, 4, (film, i) => {
-    box(ctx, 0, 0, 168, 54, '#050506');
+  const titled = m.titles !== false, w = titled ? 168 : 122, cut = w - 30;
+  tickets(ctx, m.films, area, w, 54, titled ? 4 : 5, (film, i) => {
+    box(ctx, 0, 0, w, 54, '#050506');
     poster(ctx, film, images.get(film), { x: 4, y: 4, w: 31, h: 46 }, 0);
-    const lines = title(ctx, film.title, 93, 12);
-    lines.forEach((line, n) => say(ctx, line, 41, (lines.length > 1 ? 18 : 23) + n * 12, 12, '#fff', { align: 'left', max: 93 }));
-    if (stars(m, film)) say(ctx, stars(m, film), 41, 44, 9, '#fff', { align: 'left' });
-    tear(ctx, 138, 3, 138, 51, '#fff8');
-    notch(ctx, 138, 0, 4, bg);
-    notch(ctx, 138, 54, 4, bg);
-    say(ctx, String(Number(film.watchedDate.slice(8, 10))), 153, 20, 17, '#fff', { family: tall });
-    barcode(ctx, 145, 26, 22, 16, i, '#fff', true);
+    if (titled) {
+      const lines = title(ctx, film.title, 93, 12);
+      lines.forEach((line, n) => say(ctx, line, 41, (lines.length > 1 ? 18 : 23) + n * 12, 12, '#fff', { align: 'left', max: 93 }));
+      if (stars(m, film)) say(ctx, stars(m, film), 41, 44, 9, '#fff', { align: 'left' });
+    } else if (stars(m, film)) say(ctx, stars(m, film), (35 + cut) / 2, 31, 12, '#fff', { max: cut - 41 });
+    tear(ctx, cut, 3, cut, 51, '#fff8');
+    notch(ctx, cut, 0, 4, bg);
+    notch(ctx, cut, 54, 4, bg);
+    say(ctx, String(Number(film.watchedDate.slice(8, 10))), cut + 15, 20, 17, '#fff', { family: tall });
+    barcode(ctx, cut + 7, 26, 22, 16, i, '#fff', true);
   });
 }
 
@@ -96,17 +99,21 @@ function title(ctx, value, width, size) {
 // Upright tickets; black and white are the same ticket in two stocks.
 const upright = ([card, ink, date, dash]) => (ctx, m, images, frame) => {
   const { bg, area } = page(ctx, m, frame);
-  tickets(ctx, m.films, area, 80, 113, 10, (film, i) => {
-    round(ctx, 0, 0, 80, 113, 4, card);
-    poster(ctx, film, images.get(film), { x: 18, y: 4, w: 44, h: 66 }, 0);
-    const lines = title(ctx, film.title.toUpperCase(), 76, 10);
-    lines.forEach((line, n) => say(ctx, line, 40, (lines.length > 1 ? 79 : 83) + n * 9.5, 10, ink, { max: 76 }));
+  // Without titles the poster takes their space, on a slightly narrower ticket.
+  const titled = m.titles !== false, w = titled ? 80 : 72;
+  tickets(ctx, m.films, area, w, 113, 10, (film, i) => {
+    round(ctx, 0, 0, w, 113, 4, card);
+    poster(ctx, film, images.get(film), titled ? { x: 18, y: 4, w: 44, h: 66 } : { x: 8, y: 4, w: 56, h: 84 }, 0);
+    if (titled) {
+      const lines = title(ctx, film.title.toUpperCase(), 76, 10);
+      lines.forEach((line, n) => say(ctx, line, 40, (lines.length > 1 ? 79 : 83) + n * 9.5, 10, ink, { max: 76 }));
+    }
     notch(ctx, 0, 92, 4, bg);
-    notch(ctx, 80, 92, 4, bg);
-    tear(ctx, 6, 92, 74, 92, dash);
-    if (stars(m, film)) say(ctx, stars(m, film), 7, 100, 8, ink, { align: 'left', max: 44 });
-    say(ctx, day(m, film), 73, 100, 9, date, { align: 'right' });
-    barcode(ctx, 7, 103, 66, 7, i, ink);
+    notch(ctx, w, 92, 4, bg);
+    tear(ctx, 6, 92, w - 6, 92, dash);
+    if (stars(m, film)) say(ctx, stars(m, film), 7, 100, 8, ink, { align: 'left', max: w - 40 });
+    say(ctx, day(m, film), w - 7, 100, 9, date, { align: 'right' });
+    barcode(ctx, 7, 103, w - 14, 7, i, ink);
   });
 };
 
@@ -137,12 +144,23 @@ function wallet(ctx, m, images, frame) {
   barcode(ctx, left, y + open - (story ? 52 : 34), width, story ? 34 : 22, 3, '#111');
 }
 
+// A title over the foot of a poster that ends at `bottom`, on a shade so it reads.
+function posterTitle(ctx, film, x, width, bottom) {
+  const shade = ctx.createLinearGradient(0, bottom - 34, 0, bottom);
+  shade.addColorStop(0, '#0000');
+  shade.addColorStop(1, '#000f');
+  box(ctx, x, bottom - 34, width, 34, shade);
+  const lines = title(ctx, film.title.toUpperCase(), width - 3, 7);
+  lines.forEach((line, n) => say(ctx, line, 26, bottom - 3 - (lines.length - 1 - n) * 7.5, 7, '#fff', { family: tall, max: width - 3 }));
+}
+
 // The poster is the ticket, with the diary on a torn-off stub.
 function pass(ctx, m, images, frame) {
   const { bg, area } = page(ctx, m, frame);
   tickets(ctx, m.films, area, 52, 150, 10, (film, i) => {
     round(ctx, 0, 0, 52, 150, 3, '#17191f');
     poster(ctx, film, images.get(film), { x: 0, y: 0, w: 52, h: 114 }, 0);
+    if (m.titles) posterTitle(ctx, film, 0, 52, 114);
     notch(ctx, 0, 114, 3, bg);
     notch(ctx, 52, 114, 3, bg);
     tear(ctx, 5, 114, 47, 114, '#fff9');
@@ -164,14 +182,7 @@ function punched(ctx, m, images, frame) {
   tickets(ctx, m.films, area, 52, 114, 10, (film, i) => {
     box(ctx, 0, 0, 52, 114, '#050506');
     poster(ctx, film, images.get(film), { x: 3, y: 6, w: 46, h: 80 }, 0);
-    if (m.titles) {
-      const shade = ctx.createLinearGradient(0, 52, 0, 86);
-      shade.addColorStop(0, '#0000');
-      shade.addColorStop(1, '#000f');
-      box(ctx, 3, 52, 46, 34, shade);
-      const lines = title(ctx, film.title.toUpperCase(), 43, 7);
-      lines.forEach((line, n) => say(ctx, line, 26, 83 - (lines.length - 1 - n) * 7.5, 7, '#fff', { family: tall, max: 43 }));
-    }
+    if (m.titles) posterTitle(ctx, film, 3, 46, 86);
     notch(ctx, 0, 89, 4, bg);
     notch(ctx, 52, 89, 4, bg);
     tear(ctx, 6, 89, 46, 89, '#fff9');

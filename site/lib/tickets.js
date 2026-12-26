@@ -8,6 +8,11 @@ export const TICKETS = {
   roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket', printed: 'Printed tickets', upright: 'Upright stubs',
   card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS, ...MODERN_LAYOUTS,
 };
+// Layouts whose titles can be switched, and whether they start on.
+export const TITLED = {
+  roll: true, stubs: true, printed: true, upright: true, card: true, rack: true, aisles: true, counter: true,
+  wide: true, black: true, white: true, pass: false, punched: false, clean: false, row: false,
+};
 const inStore = layout => layout === 'card' || layout in STORE_DRAW;
 
 const themes = {
@@ -122,12 +127,18 @@ function roll(ctx, m, images, box) {
     if (i % cols) dashes(ctx, x + 1, y + r, x + 1, y + h - r, `${INK}aa`, 4); // the tear line, between the notches
     dashes(ctx, x + w - end, y, x + w - end, y + h, INK, 4);
     const sub = Math.max(14, Math.min(28, h * 0.23));
-    const t = fitTitle(ctx, film.title, width, h - sub - 14, Math.max(20, Math.min(34, h * 0.28)));
-    const y0 = y + (h - titleHeight(t) - sub - 4) / 2;
-    drawTitle(ctx, t, left, y0, width, INK);
-    const base = y0 + titleHeight(t) + sub;
-    text(ctx, film.day, left, base, { size: sub, color: INK });
-    if (m.ratings) text(ctx, starText(film.rating), left + width, base, { size: sub, color: INK, align: 'right' });
+    if (m.titles === false) {
+      const big = Math.min(46, h * 0.36), mid = left + width / 2;
+      text(ctx, film.day, mid, y + h * (m.ratings ? 0.47 : 0.62), { size: big, family: tall, weight: 400, color: INK, align: 'center' });
+      if (m.ratings) text(ctx, starText(film.rating), mid, y + h * 0.77, { size: sub, color: INK, align: 'center', max: width });
+    } else {
+      const t = fitTitle(ctx, film.title, width, h - sub - 14, Math.max(20, Math.min(34, h * 0.28)));
+      const y0 = y + (h - titleHeight(t) - sub - 4) / 2;
+      drawTitle(ctx, t, left, y0, width, INK);
+      const base = y0 + titleHeight(t) + sub;
+      text(ctx, film.day, left, base, { size: sub, color: INK });
+      if (m.ratings) text(ctx, starText(film.rating), left + width, base, { size: sub, color: INK, align: 'right' });
+    }
     turned(ctx, x + w - end / 2, y + h / 2, -90, () =>
       text(ctx, 'ADMIT ONE', x + w - end / 2, y + h / 2 + 7, { size: Math.min(22, h * 0.17), family: tall, weight: 400, color: INK, align: 'center', max: h * 0.6 }));
     ctx.restore();
@@ -145,12 +156,13 @@ function roll(ctx, m, images, box) {
 // The stubs you kept, taped up slightly crooked.
 function stubs(ctx, m, images, box) {
   const n = m.films.length;
+  const titled = m.titles !== false;
   let best = { w: 0 };
   for (let cols = 2; cols <= 10; cols++) {
-    const rows = Math.ceil(n / cols), cw = box.w / cols, ch = box.h / rows, w = Math.min(cw * 0.93, ch * 0.96 / 2.02);
+    const rows = Math.ceil(n / cols), cw = box.w / cols, ch = box.h / rows, w = Math.min(cw * 0.93, ch * 0.96 / (titled ? 2.02 : 1.72));
     if (w > best.w) best = { w, cols, rows, cw, ch };
   }
-  const { cols, rows, cw, ch, w } = best, ph = Math.round((w - 16) * 1.34), h = ph + Math.round(w * 0.64);
+  const { cols, rows, cw, ch, w } = best, ph = Math.round((w - 16) * 1.34), h = ph + Math.round(w * (titled ? 0.64 : 0.34));
   const paper = colours(n, cols, m.seed), size = Math.max(16, Math.min(30, w / 7)), y0 = box.y + (box.h - rows * ch) / 2;
   m.films.forEach((film, i) => {
     const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
@@ -167,10 +179,10 @@ function stubs(ctx, m, images, box) {
       ctx.shadowColor = '#0000';
       poster(ctx, film, images.get(film), { x: x + 8, y: y + 8, w: w - 16, h: ph }, 0);
       dashes(ctx, x, y + ph + 14, x + w, y + ph + 14, `${INK}88`);
-      const low = h - ph - 18, sub = size * 0.82, t = fitTitle(ctx, film.title, w - 14, low - sub - 6, size);
-      const top = y + ph + 18 + (low - titleHeight(t) - sub - 4) / 2;
-      drawTitle(ctx, t, x + w / 2, top, w - 14, INK, 'center');
-      text(ctx, [film.day, m.ratings && starText(film.rating)].filter(Boolean).join(' · '), x + w / 2, top + titleHeight(t) + sub,
+      const low = h - ph - 18, sub = size * 0.82, t = titled && fitTitle(ctx, film.title, w - 14, low - sub - 6, size);
+      const tall = t ? titleHeight(t) : 0, top = y + ph + 18 + (low - tall - sub - 4) / 2;
+      if (t) drawTitle(ctx, t, x + w / 2, top, w - 14, INK, 'center');
+      text(ctx, [film.day, m.ratings && starText(film.rating)].filter(Boolean).join(' · '), x + w / 2, top + tall + sub,
         { size: sub, color: INK, align: 'center', max: w - 10 });
       ctx.restore();
       turned(ctx, x + w / 2, y, jitter(m.seed, i, 9.7) * 8, () => { ctx.fillStyle = '#b9bdc488'; ctx.fillRect(x + w / 2 - 30, y - 12, 60, 24); });
@@ -185,7 +197,7 @@ function card(ctx, m, images, box) {
   let best = { d: 0 };
   for (let cols = 3; cols <= 10; cols++) {
     const rows = Math.ceil((n + 3) / cols), cw = W / cols, ch = H / rows;
-    const label = Math.min(82, Math.max(44, ch * 0.4)), d = Math.min(cw - 14, ch - label);
+    const label = m.titles === false ? (m.ratings ? 36 : 10) : Math.min(82, Math.max(44, ch * 0.4)), d = Math.min(cw - 14, ch - label);
     if (d > best.d) best = { d, cols, rows, cw, ch, label };
   }
   const { d, cols, rows, cw, ch, label } = best, used = d + label, y0 = box.y + 170 + (H - rows * ch) / 2;
@@ -235,9 +247,9 @@ function card(ctx, m, images, box) {
     });
     ctx.restore();
     const size = Math.max(16, Math.min(28, cw / 7)), sub = size * 0.85;
-    const t = fitTitle(ctx, film.title, cw - 8, label - sub - 10, size);
-    drawTitle(ctx, t, x, y + d / 2 + 8, cw - 8, CARD_INK, 'center');
-    if (m.ratings) text(ctx, starText(film.rating), x, y + d / 2 + 8 + titleHeight(t) + sub, { size: sub, color: '#a8231f', align: 'center', max: cw - 4 });
+    const t = m.titles !== false && fitTitle(ctx, film.title, cw - 8, label - sub - 10, size);
+    if (t) drawTitle(ctx, t, x, y + d / 2 + 8, cw - 8, CARD_INK, 'center');
+    if (m.ratings) text(ctx, starText(film.rating), x, y + d / 2 + 8 + (t ? titleHeight(t) : 0) + sub, { size: sub, color: '#a8231f', align: 'center', max: cw - 4 });
   }
 }
 
@@ -406,6 +418,11 @@ function printed(ctx, m, images, box) {
       ctx.restore();
     }
     inked(ctx, film, images.get(film), { x: -63, y: -19, w: 25, h: 38 }, paper);
+    if (m.titles === false) {
+      text(ctx, `${month} ${film.day}`, 15, m.ratings ? -1 : 6, { size: 18, family: tall, weight: 400, color: PRINT, align: 'center' });
+      if (m.ratings) text(ctx, starText(film.rating), 15, 15, { size: 11, color: PRINT, align: 'center' });
+      return;
+    }
     const two = printedTitle(ctx, film.title, 15, -8, 96, 14) > 1;
     text(ctx, `${month} ${film.day} · SEAT F${i + 4}`, 15, two ? 10 : 7, { size: 7.5, weight: 600, color: PRINT, align: 'center', max: 96 });
     if (m.ratings) text(ctx, starText(film.rating), 15, 19, { size: 9, color: PRINT, align: 'center' });
@@ -431,8 +448,9 @@ function upright(ctx, m, images, box) {
     ctx.lineTo(75, 89);
     ctx.stroke();
     ctx.setLineDash([]);
-    inked(ctx, film, images.get(film), { x: 20, y: 8, w: 40, h: 52 }, paper[i]);
-    printedTitle(ctx, film.title, 40, 75, 66, 11);
+    const titled = m.titles !== false;
+    inked(ctx, film, images.get(film), titled ? { x: 20, y: 8, w: 40, h: 52 } : { x: 16, y: 8, w: 48, h: 72 }, paper[i]);
+    if (titled) printedTitle(ctx, film.title, 40, 75, 66, 11);
     text(ctx, film.day, 8, 108, { size: 19, family: tall, weight: 400, color: PRINT });
     text(ctx, month, 72, 100, { size: 9, color: PRINT, align: 'right' });
     if (m.ratings) text(ctx, starText(film.rating), 72, 109, { size: 8, color: PRINT, align: 'right', max: 46 });

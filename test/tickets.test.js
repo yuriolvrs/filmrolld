@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawTickets, TICKETS, colours } from '../site/lib/tickets.js';
+import { drawTickets, TICKETS, TITLED, colours } from '../site/lib/tickets.js';
 import { daysLate, lettersFor } from '../site/lib/store.js';
 import { best } from '../site/lib/cinema.js';
 import { drawGrid, fontsFor, LAYOUTS } from '../site/lib/grid.js';
@@ -43,6 +43,23 @@ test('every font a layout draws with is one it asks to have loaded', () => {
     (layout in TICKETS ? drawTickets : drawGrid)(spy, { layout, size, theme: 'dark', month: 'November', year: 2026, films, favorite: films[0], faves: films.slice(0, 4),
       review: 'Loved it.', count: '10 films', average: '4.5', fiveStars: 0, username: 'someone', ratings: true, page: 1, pageCount: 1, seed: 3 }, new Map());
     for (const family of used) assert.ok(fontsFor(layout).some(f => f.includes(`'${family}'`)), `${layout} draws with ${family}`);
+  }
+});
+
+test('layouts with a titles switch draw titles only when it is on', () => {
+  const films = [{ title: 'Heat', rating: 4.5, watchedDate: '2026-11-07' }, { title: 'Heat', watchedDate: '2026-11-08' }];
+  const count = (layout, titles) => {
+    let drawn = 0;
+    const spy = new Proxy(fake(), { get: (t, k) => (k === 'fillText' ? value => { drawn += /heat/i.test(value); } : t[k]) });
+    (layout in TICKETS ? drawTickets : drawGrid)(spy, { layout, size: 'story', theme: 'dark', month: 'November', year: 2026, films, review: '',
+      count: '2 films', average: '4.5', username: null, ratings: true, titles, page: 1, pageCount: 1, seed: 3 },
+    new Map(films.map(f => [f, { width: 2, height: 3 }]))); // with posters, or their stand-ins write the title
+    return drawn;
+  };
+  for (const layout of Object.keys(TITLED)) {
+    assert.ok(count(layout, true) > count(layout, false), `${layout} loses titles when off`);
+    // Shelf cases keep the title on their spine, and the counter board stays a list of films.
+    if (!['rack', 'aisles', 'counter'].includes(layout)) assert.equal(count(layout, false), 0, layout);
   }
 });
 

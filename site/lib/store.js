@@ -108,7 +108,7 @@ function rack(ctx, m, images, at) {
     films.forEach((film, i) => {
       const x = x0 + i * slot + (slot - w) / 2, y = floor - h;
       dvd(ctx, film, images.get(film), x, y, w, h);
-      paragraph(ctx, film.title, x0 + i * slot + slot / 2, floor + 32, slot - 10, Math.min(23, w * 0.16), 1, { color: '#fff', align: 'center' });
+      if (m.titles !== false) paragraph(ctx, film.title, x0 + i * slot + slot / 2, floor + 32, slot - 10, Math.min(23, w * 0.16), 1, { color: '#fff', align: 'center' });
       if (!m.ratings || !film.rating) return;
       const s = Math.max(30, w * 0.34);
       ctx.save();
@@ -347,7 +347,7 @@ function aisles(ctx, m, images, at) {
       films.forEach((film, i) => dvd(ctx, film, images.get(film), x0 + i * (w + 12), floor - h, w, h));
       box(ctx, 84, floor, 912, 7, '#ffffff');
       box(ctx, 84, floor + 7, 912, strip - 7, g.color);
-      if (w >= 70) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 27, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
+      if (w >= 70 && m.titles !== false) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 27, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
     }
     for (const x of [40, 996]) {
       box(ctx, x, uy - 8, 44, uh + 20, g.color);

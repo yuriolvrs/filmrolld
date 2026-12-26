@@ -9,7 +9,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing.
 
-A refresh now keeps the uploaded films until the tab is closed (D-72); live. The first screen also takes a dragged ZIP and has a clearer username field; neither is tried on a phone.
+A refresh now keeps the uploaded films until the tab is closed (D-72); live. The first screen also takes a dragged ZIP and has a clearer username field; neither is tried on a phone. A Show titles switch on most layouts and the ticket counter overlap fix are live, not yet tried on a phone.
 
 ## Stage 0: prove the data
 
