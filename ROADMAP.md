@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The four cinema ticket layouts (D-42) are built and pushed to the live site. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
-- Next: the owner describes the look and behaviour they have in mind for the layout groups, and we pick names for the groups and each layout (first thing). Then try sharing on a phone and check the story margins.
+- Next: try sharing on a phone and check the story margins. Then an idea for Diary: a layout where the user picks four favorites of the month (check the naming is safe).
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: trying the live site on a phone.
 
@@ -27,7 +27,7 @@ Done when: we know both input paths work, or what has to change.
 - [x] Choose a different poster for a film (D-32)
 - [x] First-visit screen: upload first, with the export steps open (owner to review)
 - [x] Example on the first screen: a made-up January Recap in three layouts (D-34)
-- [ ] Replace those example sketches with real output once the layouts exist
+- [ ] Replace those example sketches with real output once the layouts exist (tickets one done; poster grid and contact sheet left)
 - [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
 - [ ] Export and upload tutorial (written; the steps still need checking on a real phone)
 

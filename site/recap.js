@@ -73,6 +73,8 @@ async function render() {
   });
   $('preview').replaceChildren(...canvases);
   for (const input of document.querySelectorAll('#thumbs input')) draw(input.nextElementSibling, input.value, 0, 0.25);
+  // A group's cover is its first layout.
+  for (const group of document.querySelectorAll('#thumbs .group')) draw(group.querySelector('.cover canvas'), group.querySelector('input').value, 0, 0.25);
   const next = [layout, size, theme, month, shuffle].join();
   if (next !== look) canvases.forEach(fade);
   look = next;
@@ -118,3 +120,23 @@ $('copy').onclick = async () => {
     say("Couldn't copy. The link is filmrolld.pages.dev");
   }
 };
+
+// First screen: a real Golden ticket for a made-up January, on the posters of the grid example.
+const sampleTitles = ['Project Hail Mary', 'Spider-Man: Brand New Day', 'Obsession', 'The Odyssey', 'Michael', 'Backrooms',
+  'Disclosure Day', 'The Super Mario Galaxy Movie', 'Resident Evil', 'Toy Story 5', "Lee Cronin's The Mummy",
+  'Mortal Kombat II', 'Supergirl', 'The End of Oak Street', 'War Machine', 'The Devil Wears Prada 2'];
+const sampleRatings = [4, 4.5, 3, 5, 3.5, 4, 2.5, 4.5, 5, 3, 4, 3.5, 4.5, 2, 4, 5];
+
+async function sample() {
+  const films = sampleTitles.map((title, i) => ({ title, rating: sampleRatings[i], watchedDate: `2026-01-${String(i * 2 + 1).padStart(2, '0')}` }));
+  // A different size from the grid's, so the browser does not reuse its copy, which a canvas cannot read back.
+  const posters = [...document.querySelectorAll('.v-grid img')].map(img => image(img.src.replace('/w154/', '/w342/')));
+  const images = new Map((await Promise.all(posters)).map((img, i) => [films[i], img]));
+  await Promise.all(FONTS.map(font => document.fonts.load(font))).catch(() => {});
+  const canvas = $('sample-ticket');
+  canvas.width = 720;
+  canvas.height = SIZES.story * 2;
+  drawTickets(canvas.getContext('2d'), { scale: 2, layout: 'golden', size: 'story', theme: 'dark', month: 'January', year: 2026,
+    films, favorite: films[3], review: '', count: '16 films', average: '3.9', username: null, ratings: true, page: 1, pageCount: 1, seed: 7 }, images);
+}
+sample();

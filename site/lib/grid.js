@@ -1,5 +1,5 @@
 // The four grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
-export const LAYOUTS = { big: 'Big month', wall: 'Poster wall', clean: 'Clean', fav: 'Favorite of the month' };
+export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick' };
 export const SIZES = { story: 640, post: 450 };
 export const SCALE = 3;
 export const PER_IMAGE = 60; // D-12

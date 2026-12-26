@@ -79,15 +79,20 @@ function turned(ctx, cx, cy, degrees, draw) {
   ctx.restore();
 }
 
-// Films torn off a roll, joined top to bottom.
+// Strips off a roll: tickets joined side to side, read left to right.
 function roll(ctx, m, images, box) {
-  const n = m.films.length, cols = n > 20 ? 3 : 2, per = Math.ceil(n / cols), g = cols === 3 ? 20 : 36;
-  const w = (box.w - g * (cols - 1)) / cols, h = Math.floor(Math.min(box.h / per, w * 0.46)), paper = colours(n, 1, m.seed);
-  const top = box.y + (box.h - per * h) / 2, r = Math.max(12, Math.min(24, h * 0.17)), end = cols === 3 ? 38 : 56;
+  const n = m.films.length, cols = n > 20 ? 3 : 2, rows = Math.ceil(n / cols), g = 14;
+  const w = box.w / cols, h = Math.floor(Math.min((box.h - (rows - 1) * g) / rows, w * 0.46)), paper = colours(n, cols, m.seed);
+  const top = box.y + (box.h - rows * h - (rows - 1) * g) / 2, r = Math.max(12, Math.min(24, h * 0.17)), end = cols === 3 ? 38 : 56;
   m.films.forEach((film, i) => {
-    const x = box.x + Math.floor(i / per) * (w + g), y = top + (i % per) * h;
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
+    const x = box.x + (cols - inRow) * w / 2 + (i % cols) * w, y = top + row * (h + g);
     const ph = h - 14, pw = Math.round(ph * 0.66), left = x + r + pw + 12, width = x + w - end - 8 - left;
     ctx.save();
+    // Each strip lies a little crooked, all of it together.
+    ctx.translate(540, y + h / 2);
+    ctx.rotate((row % 2 ? 1 : -1) * 0.5 * Math.PI / 180);
+    ctx.translate(-540, -(y + h / 2));
     bitten(ctx, x, y, w, h, [[x, y], [x + w, y], [x, y + h], [x + w, y + h]], r);
     ctx.fillStyle = paper[i];
     ctx.fillRect(x, y, w, h);
@@ -95,7 +100,7 @@ function roll(ctx, m, images, box) {
     ctx.fillRect(x + w - end, y, end, h);
     ctx.fillRect(x + r, y + 4, pw + 6, ph + 6);
     poster(ctx, film, images.get(film), { x: x + r + 3, y: y + 7, w: pw, h: ph }, 0);
-    dashes(ctx, x, y + 1, x + w, y + 1, `${INK}88`);
+    if (i % cols) dashes(ctx, x + 1, y, x + 1, y + h, `${INK}aa`, 4); // the tear line
     dashes(ctx, x + w - end, y, x + w - end, y + h, INK, 4);
     const sub = Math.max(14, Math.min(28, h * 0.23));
     const t = fitTitle(ctx, film.title, width, h - sub - 14, Math.max(20, Math.min(34, h * 0.28)));

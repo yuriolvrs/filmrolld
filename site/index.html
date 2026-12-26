@@ -56,9 +56,13 @@
   #retry { display: block; margin: 4px auto; }
   #preview { display: flex; gap: 12px; overflow-x: auto; padding: 8px 16px; }
   #preview canvas { display: block; flex: none; width: auto; height: auto; max-width: 100%; max-height: 54vh; margin: 0 auto; box-shadow: 0 12px 36px #0009; }
-  #thumbs { display: flex; justify-content: center; gap: 8px; border: 0; margin: 0; padding: 4px 8px 0; }
-  .group { justify-content: center; margin: 4px 0 0; }
-  #thumbs label { position: relative; width: 80px; text-align: center; font-size: .75rem; color: var(--muted); cursor: pointer; }
+  /* The layout picker: a row of groups. The open one spreads out into its layouts (D-45). */
+  #thumbs { position: relative; display: flex; justify-content: safe center; align-items: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 8px 2px; }
+  .group { flex: none; display: flex; gap: 2px; padding: 6px 2px 4px; border-radius: 10px; }
+  .group.open { background: var(--control); }
+  #thumbs :is(.cover, label) { position: relative; flex: none; width: 76px; padding: 0; border: 0; background: none; text-align: center; font-size: .75rem; line-height: 1.3; color: var(--muted); cursor: pointer; }
+  #thumbs .group.open .cover { color: var(--text); font-weight: 800; border-right: 1px solid var(--edge); border-radius: 0; }
+  .group:not(.open) label { display: none; }
   #thumbs canvas { display: block; width: 42px; height: auto; margin: 0 auto 4px; outline: 1px solid var(--line); }
   #thumbs input, .seg input { position: absolute; opacity: 0; }
   #thumbs input:checked ~ canvas { outline: 2px solid var(--accent); }
@@ -151,17 +155,7 @@
   .sample .img.v-grid { aspect-ratio: 4 / 5; }
   .g img { border-radius: 3px; }
   .g em { color: var(--accent); }
-  .sample .v-tix { background: #f2b632; color: #241303; font-family: 'Asap Condensed', sans-serif; }
-  .sample .v-tix b { font: 400 13cqw/1 'League Gothic', sans-serif; text-transform: uppercase; }
-  .v-tix small { font-weight: 700; }
-  .tk { display: flex; flex-direction: column; gap: 2cqw; margin: auto 0; }
-  .tk > div { display: flex; align-items: center; gap: 2.5cqw; padding: 1.5cqw 3cqw; }
-  .t0 { background: #b8232f; color: #fff3dc; }
-  .t1 { background: #fff3dc; }
-  .t2 { background: #1d5c63; color: #fff3dc; }
-  .tk img { width: 11cqw; flex: none; }
-  .tk span { flex: 1; min-width: 0; font-size: 4.8cqw; font-weight: 700; text-transform: uppercase; }
-  .tk u { text-decoration: none; font: 400 9cqw 'League Gothic', sans-serif; border-left: 1px dashed; padding-left: 2cqw; }
+  .sample canvas.img { display: block; width: 100%; padding: 0; }
   .sample .v-sheet { background: #050505; color: #ece7dc; font-family: 'Courier Prime', monospace; border-radius: 0; }
   .sample .v-sheet b { font-size: 7.6cqw; text-transform: uppercase; }
   .v-sheet small { color: #ff8a3d; }
@@ -180,6 +174,7 @@
     body:not(.loaded) footer { max-width: 78rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
+    #thumbs { scroll-behavior: smooth; }
     dialog[open] { animation: up .24s cubic-bezier(.2, .7, .2, 1); }
     @keyframes up { from { translate: 0 40px; opacity: 0; } }
     #editor::before { transition: left .22s cubic-bezier(.2, .7, .2, 1); }
@@ -193,10 +188,10 @@
 
   <p class="intro">Turn a month of your Letterboxd diary into an image you can post.</p>
 
-  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: cinema tickets, poster grid and contact sheet">
+  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: golden ticket, poster grid and contact sheet">
     <div class="stage" aria-hidden="true">
-      <div class="shot"><div class="img v-tix"><b>January 2026 Recap</b><small>16 films · admit one</small><div class="tk"><div class="t0"><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><span>Project Hail Mary<em>★★★★</em></span><u>01</u></div><div class="t1"><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><span>Spider-Man: Brand New Day<em>★★★★½</em></span><u>02</u></div><div class="t2"><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><span>Obsession<em>★★★</em></span><u>03</u></div><div class="t0"><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><span>The Odyssey<em>★★★★★</em></span><u>04</u></div><div class="t1"><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><span>Michael<em>★★★½</em></span><u>05</u></div><div class="t2"><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><span>Backrooms<em>★★★★</em></span><u>06</u></div><div class="t0"><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><span>Disclosure Day<em>★★½</em></span><u>07</u></div></div><small class="url">filmrolld.pages.dev</small></div><p>Cinema tickets</p></div>
-      <div class="shot"><div class="img v-grid"><b>January 2026 Recap</b><small>16 films, average 3.8</small><div class="g"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><em>★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><em>★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><em>★★★★★</em></span></div><small class="url">filmrolld.pages.dev</small></div><p>Poster grid</p></div>
+      <div class="shot"><canvas class="img" id="sample-ticket"></canvas><p>Golden ticket</p></div>
+      <div class="shot"><div class="img v-grid"><b>January 2026 Recap</b><small>16 films, average 3.9</small><div class="g"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><em>★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><em>★★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><em>★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><em>★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><em>★★★★½</em></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><em>★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><em>★★★★</em></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><em>★★★★★</em></span></div><small class="url">filmrolld.pages.dev</small></div><p>Poster grid</p></div>
       <div class="shot"><div class="img v-sheet"><b>January 2026 Recap</b><small>roll 01 · 16 frames</small><div class="strips"><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt=""><i>1A</i></span><span class="ring"><img src="https://image.tmdb.org/t/p/w154/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt=""><i>2A</i></span><span><img src="https://image.tmdb.org/t/p/w154/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg" alt=""><i>3A</i></span><span><img src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt=""><i>4A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/dueFqKLvjftnELZaGYwY7xinfaI.jpg" alt=""><i>5A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg" alt=""><i>6A</i></span><span><img src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt=""><i>7A</i></span><span><img src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt=""><i>8A</i></span></div><div class="strip4"><span class="ring"><img src="https://image.tmdb.org/t/p/w154/gAgWJhUSQWCgtKR8170nMkYlBda.jpg" alt=""><i>9A</i></span><span><img src="https://image.tmdb.org/t/p/w154/sfQtVlIHljToOwYjhe21KPGzZWK.jpg" alt=""><i>10A</i></span><span><img src="https://image.tmdb.org/t/p/w154/oIiP1EaBwjK2XNoSDHwpKMUe5Wm.jpg" alt=""><i>11A</i></span><span><img src="https://image.tmdb.org/t/p/w154/hwRdDFIhaEmpRgoki805YvyyjZf.jpg" alt=""><i>12A</i></span></div><div class="strip4"><span><img src="https://image.tmdb.org/t/p/w154/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg" alt=""><i>13A</i></span><span><img src="https://image.tmdb.org/t/p/w154/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg" alt=""><i>14A</i></span><span><img src="https://image.tmdb.org/t/p/w154/rFhKkXhk7ClU03jQ5rHIApJDwev.jpg" alt=""><i>15A</i></span><span><img src="https://image.tmdb.org/t/p/w154/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg" alt=""><i>16A</i></span></div></div><small class="url">filmrolld.pages.dev</small></div><p>Contact sheet</p></div>
     </div>
     <figcaption aria-hidden="true">One month, several looks. Pick yours.</figcaption>
@@ -235,8 +230,11 @@
       <button type="button" id="retry" hidden>Try posters again</button>
       <div id="image">
         <div id="preview"></div>
-        <fieldset class="seg group" aria-label="Layout style"><label><input type="radio" name="group" value="grid" checked><span>Grid</span></label><label><input type="radio" name="group" value="tickets"><span>Cinema tickets</span></label></fieldset>
-        <fieldset id="thumbs" aria-label="Layout"><label data-group="grid"><input type="radio" name="layout" value="big" checked><canvas aria-hidden="true"></canvas><span>Big month</span></label><label data-group="grid"><input type="radio" name="layout" value="wall"><canvas aria-hidden="true"></canvas><span>Poster wall</span></label><label data-group="grid"><input type="radio" name="layout" value="clean"><canvas aria-hidden="true"></canvas><span>Clean</span></label><label data-group="grid"><input type="radio" name="layout" value="fav"><canvas aria-hidden="true"></canvas><span>Favorite</span></label><label data-group="tickets" hidden><input type="radio" name="layout" value="roll"><canvas aria-hidden="true"></canvas><span>Ticket roll</span></label><label data-group="tickets" hidden><input type="radio" name="layout" value="stubs"><canvas aria-hidden="true"></canvas><span>Stub collection</span></label><label data-group="tickets" hidden><input type="radio" name="layout" value="card"><canvas aria-hidden="true"></canvas><span>Loyalty card</span></label><label data-group="tickets" hidden><input type="radio" name="layout" value="golden"><canvas aria-hidden="true"></canvas><span>Golden ticket</span></label></fieldset>
+        <div id="thumbs">
+          <div class="group open" role="group" aria-label="Diary"><button type="button" class="cover" aria-expanded="true"><canvas aria-hidden="true"></canvas><span>Diary</span></button><label><input type="radio" name="layout" value="big" checked><canvas aria-hidden="true"></canvas><span>Headline</span></label><label><input type="radio" name="layout" value="wall"><canvas aria-hidden="true"></canvas><span>Poster wall</span></label><label><input type="radio" name="layout" value="clean"><canvas aria-hidden="true"></canvas><span>Logged</span></label><label><input type="radio" name="layout" value="fav"><canvas aria-hidden="true"></canvas><span>Top pick</span></label></div>
+          <div class="group" role="group" aria-label="Box office"><button type="button" class="cover" aria-expanded="false"><canvas aria-hidden="true"></canvas><span>Box office</span></button><label><input type="radio" name="layout" value="roll"><canvas aria-hidden="true"></canvas><span>Ticket roll</span></label><label><input type="radio" name="layout" value="stubs"><canvas aria-hidden="true"></canvas><span>Stub collection</span></label><label><input type="radio" name="layout" value="golden"><canvas aria-hidden="true"></canvas><span>Golden ticket</span></label></div>
+          <div class="group" role="group" aria-label="Video store"><button type="button" class="cover" aria-expanded="false"><canvas aria-hidden="true"></canvas><span>Video store</span></button><label><input type="radio" name="layout" value="card"><canvas aria-hidden="true"></canvas><span>Loyalty card</span></label></div>
+        </div>
       </div>
     </div>
 

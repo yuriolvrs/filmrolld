@@ -338,17 +338,21 @@ $('byname').onsubmit = async event => {
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
 for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
-// Each group remembers the layout last picked in it.
-const lastLayout = { grid: 'big', tickets: 'roll' };
-for (const input of document.querySelectorAll('input[name=group]')) input.onchange = () => {
-  for (const label of document.querySelectorAll('#thumbs label')) label.hidden = label.dataset.group !== input.value;
-  document.querySelector(`input[name=layout][value=${lastLayout[input.value]}]`).checked = true;
-  draw();
-};
-for (const input of document.querySelectorAll('input[name=layout]')) input.onchange = () => {
-  lastLayout[input.closest('label').dataset.group] = input.value;
-  draw();
-};
+// Tapping a group opens it on the layout last picked there.
+const lastLayout = new Map();
+for (const group of document.querySelectorAll('.group')) {
+  const cover = group.querySelector('.cover');
+  cover.onclick = () => {
+    for (const other of document.querySelectorAll('.group')) {
+      other.classList.toggle('open', other === group);
+      other.querySelector('.cover').setAttribute('aria-expanded', other === group);
+    }
+    (lastLayout.get(group) ?? group.querySelector('input')).checked = true;
+    $('thumbs').scrollLeft = group.offsetLeft - 8;
+    draw();
+  };
+  for (const input of group.querySelectorAll('input')) input.onchange = () => { lastLayout.set(group, input); draw(); };
+}
 $('shuffle').onclick = () => { state.shuffle = (state.shuffle ?? 0) + 1; draw(); };
 $('review').oninput = () => { state.current.blurb = $('review').value; draw(); };
 

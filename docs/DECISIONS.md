@@ -45,6 +45,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-41 | Every layout titles the image "December 2026 Recap", month and year together (2026-12-26) | Owner's instruction |
 | D-42 | Layouts are offered in groups. Grid holds Big month, Poster wall, Clean and Favorite of the month; Cinema tickets is its own group with its own variants, on coloured paper with shuffled colours. Group names to be settled later (2026-12-26) | Owner's instruction |
 | D-43 | The cinema tickets are Ticket roll, Stub collection, Loyalty card and Golden ticket. The loyalty card carries a handwritten name and month and always has at least three empty slots. Ticket colours are random per month, with a Shuffle button. The layout picker switches between Grid and Cinema tickets (2026-12-26) | Owner approved the mockups |
+| D-44 | Grid group is now Diary, with Headline, Poster wall, Logged and Top pick. The loyalty card moves to its own Video store group. Layout and group names must not use the Letterboxd name, logo, dots or "Four Favorites". The first-screen tickets example is a real Golden ticket (2026-12-27) | Owner's choice |
+| D-45 | Layout groups sit in one left-to-right slider. Tapping a group opens its layouts beside it and pushes the others along. Cinema tickets names are still open: Matinee and Shoebox rejected (2026-12-27) | Owner chose this over two rows from the mockups |
+| D-46 | The tickets group is called Box office, with Ticket roll, Stub collection and Golden ticket. Ticket roll tickets join side to side in strips, never top to bottom. The group slider keeps a divider between the group and its layouts (2026-12-27) | Owner's choice |
 
 ## Why D-20
 
