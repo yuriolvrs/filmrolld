@@ -4,11 +4,16 @@ import { SIZES, SCALE, starText, wrap, poster } from './grid.js';
 export const TICKETS = { roll: 'Ticket roll', stubs: 'Stub collection', card: 'Loyalty card', golden: 'Golden ticket' };
 
 const themes = {
-  dark: { bg: '#161418', fg: '#f6f3ee', paper: '#f6ecd2' },
-  light: { bg: '#f4f1ea', fg: '#1c1013', paper: '#f2b632' },
+  dark: { bg: '#161418', fg: '#f6f3ee' },
+  light: { bg: '#f4f1ea', fg: '#1c1013' },
 };
 const stock = ['#f26d63', '#e8a8d6', '#f4c95d', '#8fd0c4'];
-const INK = '#1c1013', CREAM = '#fffaf0', CARD_INK = '#3a1210';
+// The loyalty card belongs to the video store, not the box office (D-47).
+const store = {
+  dark: { bg: '#14225c', fg: '#fff6d8', paper: '#f6ecd2' },
+  light: { bg: '#f3e7c9', fg: '#14225c', paper: '#fffdf6' },
+};
+const INK = '#1c1013', CREAM = '#fffaf0', CARD_INK = '#14225c';
 const sans = "'Asap Condensed', 'Libre Franklin', sans-serif";
 const tall = "'League Gothic', 'Oswald', sans-serif";
 const hand = "'Caveat', cursive";
@@ -153,7 +158,7 @@ function stubs(ctx, m, images, box) {
 
 // A moviegoer card: one stamp per film, always with a few slots still waiting.
 function card(ctx, m, images, box) {
-  const n = m.films.length, paper = themes[m.theme].paper;
+  const n = m.films.length, paper = store[m.theme].paper;
   const W = box.w - 60, H = box.h - 200;
   let best = { d: 0 };
   for (let cols = 3; cols <= 10; cols++) {
@@ -164,12 +169,9 @@ function card(ctx, m, images, box) {
   const { d, cols, rows, cw, ch, label } = best, used = d + label, y0 = box.y + 170 + (H - rows * ch) / 2;
 
   ctx.fillStyle = paper;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, 36);
-  else ctx.rect(box.x, box.y, box.w, box.h);
-  ctx.fill();
+  ctx.fillRect(box.x, box.y, box.w, box.h);
   const left = box.x + 40, right = box.x + box.w - 40;
-  text(ctx, 'MOVIEGOER CARD', left, box.y + 76, { size: 56, family: tall, weight: 400, color: CARD_INK });
+  text(ctx, 'LOYALTY CARD', left, box.y + 76, { size: 56, family: tall, weight: 400, color: CARD_INK });
   ctx.fillStyle = CARD_INK;
   ctx.fillRect(left, box.y + 88, right - left, 4);
   // The two handwritten lines. With the username switched off, its line stays blank.
@@ -191,7 +193,8 @@ function card(ctx, m, images, box) {
       ctx.strokeStyle = `${CARD_INK}66`;
       ctx.arc(x, y, d / 2 - 2, 0, Math.PI * 2);
       ctx.stroke();
-      text(ctx, i + 1, x, y + d * 0.12, { size: d * 0.34, family: tall, weight: 400, color: `${CARD_INK}55`, align: 'center' });
+      const last = i === rows * cols - 1;
+      text(ctx, last ? 'FREE' : i + 1, x, y + d * 0.12, { size: d * 0.34, family: tall, weight: 400, color: last ? CARD_INK : `${CARD_INK}55`, align: 'center', max: d - 12 });
       ctx.restore();
       continue;
     }
@@ -295,12 +298,19 @@ const DRAW = { roll, stubs, card, golden };
 
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {
-  const c = themes[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
+  const c = (m.layout === 'card' ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, 1080, H);
+  // Video store stripes, like an old tape sleeve, above the title and under the footer.
+  if (m.layout === 'card') ['#f2b632', '#ee7b30', '#d8402f'].forEach((color, i) => {
+    const band = Math.round(edge * 0.15);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, band * (i + 1), 1080, band);
+    ctx.fillRect(0, H - band * (4 - i), 1080, band);
+  });
 
   const numbers = [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
   text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });

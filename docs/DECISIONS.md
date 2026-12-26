@@ -48,6 +48,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-44 | Grid group is now Diary, with Headline, Poster wall, Logged and Top pick. The loyalty card moves to its own Video store group. Layout and group names must not use the Letterboxd name, logo, dots or "Four Favorites". The first-screen tickets example is a real Golden ticket (2026-12-27) | Owner's choice |
 | D-45 | Layout groups sit in one left-to-right slider. Tapping a group opens its layouts beside it and pushes the others along. Cinema tickets names are still open: Matinee and Shoebox rejected (2026-12-27) | Owner chose this over two rows from the mockups |
 | D-46 | The tickets group is called Box office, with Ticket roll, Stub collection and Golden ticket. Ticket roll tickets join side to side in strips, never top to bottom. The group slider keeps a divider between the group and its layouts (2026-12-27) | Owner's choice |
+| D-47 | The loyalty card has its own video store look: navy (cream in light) with tape-sleeve stripes, a hard-cornered card titled Loyalty card, and FREE in the last empty slot (2026-12-27) | Owner: it looked too much like Box office |
+| D-48 | Lookups are limited to 200 a minute per visitor, counted in memory. Free, and only a speed bump (2026-12-27) | Protect the free allowances before friends get the link |
+| D-49 | Front row, a Diary layout: up to four favorites in a gold-framed row above all the other films, headed Favorites (Favorite when there is one). The four highest rated start picked (2026-12-27) | Owner picked the Front row mockup and wants any number up to four. "Favorites" avoids Letterboxd's "Four Favorites" |
 
 ## Why D-20
 

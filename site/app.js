@@ -17,7 +17,7 @@ const named = film => film.year ? `${film.title} (${film.year})` : film.title;
 const poster = (size, path) => `https://image.tmdb.org/t/p/${size}${path}`;
 const plain = text => new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
-let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite? }
+let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite?, faves?: { month: films }, front? }
 const posters = new Map(); // film key -> lookup promise
 
 async function api(path) {
@@ -63,8 +63,9 @@ async function findPosters(films) {
 
 const shown = () => monthFilms(state.films, $('month').value, $('reviewed').checked);
 const reviewOf = film => film.blurb ?? plain(film.reviewText ?? '');
-// Highest rated, preferring one with a review.
-const best = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Boolean(b.reviewText) - Boolean(a.reviewText))[0];
+// Highest rated first, preferring ones with a review.
+const ranked = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Boolean(b.reviewText) - Boolean(a.reviewText));
+const best = films => ranked(films)[0];
 
 function notice() {
   const month = $('month').value;
@@ -231,6 +232,18 @@ function point() {
 $('film-rail').onscroll = point;
 addEventListener('resize', point);
 
+// The rail keeps a button's first handler, so this reads the layout and picks at tap time.
+function pickFavorite(film) {
+  if (document.querySelector('input[name=layout]:checked').value !== 'row') state.favorite = film;
+  else {
+    const month = $('month').value, faves = state.front;
+    if (faves.includes(film)) (state.faves ??= {})[month] = faves.filter(f => f !== film);
+    else if (state.front.length < 4) (state.faves ??= {})[month] = [...state.front, film];
+    else { $('fav-hint').textContent = 'Four is the most. Tap one of your picks to remove it first.'; return; }
+  }
+  draw();
+}
+
 function draw() {
   if (!state) return;
   const films = shown(), included = films.filter(f => !f.excluded);
@@ -255,19 +268,30 @@ function draw() {
   const layout = document.querySelector('input[name=layout]:checked').value;
   const isFavorite = layout === 'fav' || layout === 'golden';
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
+  $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
-  $('fav-section').hidden = !isFavorite || !included.length;
-  rail($('fav-rail'), favoriteButtons, included, film => { state.favorite = film; draw(); }, (film, button, note) => {
-    button.setAttribute('aria-pressed', film === favorite);
+  // Front row takes up to four, in the order tapped. Until then, the four highest rated.
+  const isRow = layout === 'row';
+  const month = $('month').value;
+  const faves = (state.faves?.[month] ?? ranked(included).slice(0, 4)).filter(f => included.includes(f));
+  state.front = faves;
+  $('fav-section').hidden = !(isFavorite || isRow) || !included.length;
+  $('fav-title').textContent = isRow ? 'Favorites' : 'Favorite of the month';
+  $('fav-hint').textContent = isRow ? `Pick up to four. ${faves.length} picked.` : 'Swipe and tap to pick your favorite.';
+  $('review-row').hidden = isRow;
+  rail($('fav-rail'), favoriteButtons, included, pickFavorite, (film, button, note) => {
+    const n = isRow ? faves.indexOf(film) + 1 : 0;
+    button.setAttribute('aria-pressed', isRow ? n > 0 : film === favorite);
+    if (n) button.dataset.n = n; else delete button.dataset.n;
     note.textContent = stars(film.rating);
   });
-  $('review-box').hidden = !$('showReview').checked;
+  $('review-box').hidden = isRow || !$('showReview').checked;
   const review = favorite ? reviewOf(favorite) : '';
   if (document.activeElement !== $('review')) $('review').value = review;
 
   $('notice').textContent = films.length ? notice()
     : `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`;
-  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, shuffle: state.shuffle ?? 0 });
+  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }
 
@@ -321,6 +345,7 @@ $('zip').onchange = async () => {
 const feedErrors = {
   'unknown-user': 'Letterboxd has no public diary under that username. Check the spelling.',
   'bad-username': 'Usernames use only letters, numbers and underscores.',
+  'slow-down': 'Too many tries in a row. Wait a minute, then try again.',
 };
 
 $('byname').onsubmit = async event => {

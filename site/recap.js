@@ -21,7 +21,7 @@ function image(url) {
   return loaded.get(url);
 }
 
-let current = null; // { films, month, username, favorite, review, shuffle }
+let current = null; // { films, month, username, favorite, review, faves, shuffle }
 let frame = 0, run = 0, look = '';
 
 export function showRecap(data) {
@@ -32,7 +32,7 @@ export function showRecap(data) {
 
 async function render() {
   const mine = ++run;
-  const { films, month, username, favorite, review, shuffle } = current;
+  const { films, month, username, favorite, review, faves, shuffle } = current;
   $('image').hidden = !films.length;
   $('save').disabled = $('share').disabled = !films.length;
   if (!films.length) return;
@@ -47,25 +47,27 @@ async function render() {
   const date = new Date(`${month}-15`);
   const s = stats(films);
   const chunks = pages(films);
+  // Front row's picks lead the first image, whenever they were watched.
+  const front = pages([...faves, ...films.filter(f => !faves.includes(f))]);
   const draw = (canvas, of, i, scale) => {
     canvas.width = 360 * scale;
     canvas.height = SIZES[size] * scale;
     (of in TICKETS ? drawTickets : drawGrid)(canvas.getContext('2d'), {
       scale, layout: of, size, theme,
       month: date.toLocaleDateString('en', { month: 'long' }), year: date.getFullYear(),
-      films: chunks[i], page: i + 1, pageCount: chunks.length,
+      films: (of === 'row' ? front : chunks)[i], page: i + 1, pageCount: chunks.length,
       count: s.watches === s.films ? `${s.films} ${s.films === 1 ? 'film' : 'films'}` : `${s.watches} watches, ${s.films} films`,
       average: s.average ? s.average.toFixed(1) : '',
       fiveStars: films.filter(f => f.rating === 5).length,
       username: $('showName').checked ? username : null,
       ratings: $('showRatings').checked,
-      favorite, review: $('showReview').checked ? review : '',
+      favorite, review: $('showReview').checked ? review : '', faves,
       seed: Number(month.replace('-', '')) + shuffle,
     }, images);
     return canvas;
   };
 
-  const canvases = chunks.map((chunk, i) => {
+  const canvases = (layout === 'row' ? front : chunks).map((chunk, i) => {
     const canvas = draw(document.createElement('canvas'), layout, i, SCALE);
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.map(f => f.title).join(', ')}`);

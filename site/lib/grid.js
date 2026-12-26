@@ -1,5 +1,5 @@
-// The four grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
-export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick' };
+// The grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
+export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick', row: 'Front row' };
 export const SIZES = { story: 640, post: 450 };
 export const SCALE = 3;
 export const PER_IMAGE = 60; // D-12
@@ -111,7 +111,7 @@ export function poster(ctx, film, img, { x, y, w, h }, radius, focus = 0.5) {
 }
 
 // m: layout, size, theme, month, year, films (this image), count, average, fiveStars, username,
-// ratings, favorite, review, page, pageCount. images: Map film -> loaded image or null.
+// ratings, favorite, review, faves (up to four, Front row), page, pageCount. images: Map film -> loaded image or null.
 export function drawGrid(ctx, m, images) {
   const c = themes[m.theme], H = SIZES[m.size], story = m.size === 'story';
   const top = story ? SAFE : 0, bottom = H - (story ? SAFE : 0);
@@ -126,8 +126,11 @@ export function drawGrid(ctx, m, images) {
   const part = m.pageCount > 1 ? `${m.page}/${m.pageCount}` : '';
   const address = 'filmrolld.pages.dev';
   const favorite = m.layout === 'fav' && m.favorite && m.films.includes(m.favorite);
-  const films = favorite ? [m.favorite, ...m.films.filter(f => f !== m.favorite)] : m.films;
-  const label = m.layout === 'clean' && m.ratings ? 14 : 0;
+  // Front row: up to four picks in their own row, gold-framed, above the rest (D-49).
+  const faves = m.layout === 'row' ? (m.faves ?? []).filter(f => m.films.includes(f)) : [];
+  const films = favorite ? [m.favorite, ...m.films.filter(f => f !== m.favorite)]
+    : [...faves, ...m.films.filter(f => !faves.includes(f))];
+  const label = (m.layout === 'clean' || m.layout === 'row') && m.ratings ? 14 : 0;
   const wall = m.layout === 'wall', gap = wall ? 0 : 4;
   // Height of capital letters, so the space above a title is measured from the ink.
   const cap = (size, weight, family = sans) => {
@@ -171,7 +174,21 @@ export function drawGrid(ctx, m, images) {
     if (side) box = narrow;
   }
 
-  const cells = place(box, films.length, { gap, label, favorite });
+  const HEAD = 17, SPLIT = 17; // the "Favorites" heading, and the line under the row
+  let cells;
+  if (faves.length) {
+    const rest = films.length - faves.length;
+    const w = !story && rest > 16 ? 66 : 82, h = w * 1.5 + label;
+    let used = 0;
+    if (rest) {
+      const grid = fit(box.w, box.h - HEAD - h - SPLIT, rest, { gap, label });
+      used = grid.rows * grid.h + (grid.rows - 1) * gap;
+    }
+    const y = box.y + (box.h - HEAD - h - (rest ? SPLIT + used : 0)) / 2 + HEAD;
+    const x = 180 - (faves.length * (w + gap) - gap) / 2;
+    cells = faves.map((_, i) => ({ x: x + i * (w + gap), y, w, h }));
+    if (rest) cells.push(...place({ x: box.x, y: y + h + SPLIT, w: box.w, h: used }, rest, { gap, label }));
+  } else cells = place(box, films.length, { gap, label, favorite });
   const x1 = Math.min(...cells.map(c => c.x)), x2 = Math.max(...cells.map(c => c.x + c.w));
   const y1 = Math.min(...cells.map(c => c.y)), y2 = Math.max(...cells.map(c => c.y + c.h));
   // Text lines up with the posters' edges, unless the posters run to the image's edge or are few.
@@ -194,7 +211,7 @@ export function drawGrid(ctx, m, images) {
     if (m.username) write(ctx, m.username, left, y2 - 13, { size: 9, color: c.mute, max: 74 });
     write(ctx, address, left, y2, { size: 8.5, color: c.mute, max: 76 });
   } else {
-    const start = y1 - head;
+    const start = y1 - head - (faves.length ? HEAD : 0);
     let y = y2; // bottom of what has been drawn so far
     if (m.layout === 'big') {
       const base = start + cap(bigSize, 400, tall);
@@ -207,6 +224,13 @@ export function drawGrid(ctx, m, images) {
       const base = start + cap(28, 800);
       write(ctx, title, L, base, { size: 28, weight: 800, color: c.fg, max: R - L, spacing: -0.5 });
       write(ctx, [numbers, part].filter(Boolean).join(' · '), L, base + 19, { size: 13, color: c.mute, max: R - L });
+    }
+    if (faves.length) {
+      write(ctx, faves.length > 1 ? 'Favorites' : 'Favorite', L, y1 - 7, { size: 11, weight: 600, color: c.favorite });
+      if (films.length > faves.length) {
+        ctx.fillStyle = c.mute;
+        ctx.fillRect(L, cells[0].y + cells[0].h + SPLIT / 2, R - L, 0.5);
+      }
     }
     if (favorite) {
       y += GAP + 8;
@@ -241,7 +265,7 @@ export function drawGrid(ctx, m, images) {
   cells.forEach((cell, i) => {
     const film = films[i], art = { ...cell, h: cell.h - (favorite && i === 0 ? 0 : label) };
     poster(ctx, film, images.get(film), art, wall ? 0 : 3);
-    if (favorite && i === 0) {
+    if ((favorite && i === 0) || i < faves.length) {
       ctx.strokeStyle = c.favorite;
       ctx.lineWidth = 2;
       ctx.strokeRect(art.x + 1, art.y + 1, art.w - 2, art.h - 2);

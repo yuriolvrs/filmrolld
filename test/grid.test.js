@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { place, pages, wrap } from '../site/lib/grid.js';
+import { place, pages, wrap, drawGrid, SIZES } from '../site/lib/grid.js';
 
 test('posters stay inside the box and never overlap', () => {
   const boxes = [{ x: 10, y: 100, w: 340, h: 460 }, { x: 92, y: 8, w: 260, h: 434 }, { x: 10, y: 80, w: 340, h: 220 }];
@@ -27,4 +27,23 @@ test('a long review is cut with an ellipsis', () => {
   assert.deepEqual(wrap(measure, 'one two three four five', 9, 2), ['one two', 'three…']);
   assert.deepEqual(wrap(measure, 'short', 9, 2), ['short']);
   assert.deepEqual(wrap(measure, '', 9, 2), []);
+});
+
+test('front row keeps every poster on the image, picks included', () => {
+  for (const size of ['story', 'post']) for (const n of [1, 4, 5, 16, 32, 60]) for (const picks of [0, 1, 3, 4]) {
+    const films = Array.from({ length: n }, (_, i) => ({ title: `Film ${i}`, rating: 4 }));
+    const boxes = [];
+    const ctx = new Proxy({}, {
+      get: (target, key) => target[key] ?? (key === 'roundRect' ? (x, y, w, h) => boxes.push({ x, y, w, h })
+        : () => ({ width: 10, actualBoundingBoxAscent: 8, addColorStop() {} })),
+    });
+    drawGrid(ctx, { layout: 'row', size, theme: 'dark', month: 'November', year: 2026, films, faves: films.slice(-picks || n),
+      count: `${n} films`, average: '4.0', fiveStars: 0, ratings: true, page: 1, pageCount: 1 }, new Map());
+    assert.equal(boxes.length, n, `${n} films, ${picks} picks`);
+    for (const [i, a] of boxes.entries()) {
+      assert.ok(a.w > 0 && a.h > 0 && a.x >= 0 && a.x + a.w <= 360 && a.y >= 0 && a.y + a.h <= SIZES[size], `${size} ${n} ${picks} off the image`);
+      for (const b of boxes.slice(i + 1))
+        assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${size} ${n} ${picks} overlap`);
+    }
+  }
 });

@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: the app is live at filmrolld.pages.dev with four grid layouts and the new results page (D-40). The four cinema ticket layouts (D-42) are built and pushed to the live site. The owner confirmed saving works (2026-12-26); sharing is not yet tried on a phone.
-- Next: try sharing on a phone and check the story margins. Then an idea for Diary: a layout where the user picks four favorites of the month (check the naming is safe).
+- Next: the owner checks Front row and the restyled loyalty card on the live site. Still to try on a phone: sharing, story margins, export steps. The first screen still shows a contact sheet, which does not exist yet.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: trying the live site on a phone.
 
@@ -61,7 +61,7 @@ Done when: the owner would post it.
 
 - [ ] All states and error messages
 - [x] Pick the name: Filmrolld
-- [ ] Rate limit the lookup functions
+- [x] Rate limit the lookup functions (D-48)
 - [ ] Serve the website font from the site itself, not from Google
 - [ ] Light option for the website, if wanted
 - [x] Switch the Cloudflare output directory to `site` (owner, in the dashboard)
