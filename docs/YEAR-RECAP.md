@@ -1,8 +1,12 @@
-# Year recap, version 1
+# 2026 Rewind (the year recap), version 1
 
 Agreed with the owner on 2026-12-27 (D-24, D-75, D-76). Nothing is built yet.
 
 The mockups are in `.impeccable/mocks/year/recap.html` on the owner's computer. They are not in git, because they hold data from the export. The page codes below match them.
+
+## Getting there
+
+A card on the results page, shown after the upload, reading "Your 2026 Rewind is ready" (D-77, D-78). With only a username, the card asks for the ZIP.
 
 ## Pages
 
@@ -62,5 +66,4 @@ Total: about 7 to 10 hours. The model steps are the least certain.
 
 ## Not decided
 
-- How people reach the recap from the month page.
 - The order of the AI pages within the recap.

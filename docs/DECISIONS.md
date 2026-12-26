@@ -79,6 +79,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-24 | Version 1 of the year recap: 18 story-sized pages and 5 share images, made from the ZIP. Pages and build plan in `docs/YEAR-RECAP.md`. A film's latest rating is the only one counted. A new release goes by its cinema date (2026-12-27) | Owner chose the pages from mockups |
 | D-75 | The year recap's first version has AI pages. Changes D-15 for the recap; the monthly AI headline stays version 2, and D-16 still applies. If the model test runs long, the recap comes out after New Year (2026-12-27) | Owner's choice |
 | D-76 | A line quoted from a review is copied word for word, with "…" on any side where the review goes on (2026-12-27) | Owner's instruction |
+| D-77 | People reach the year recap from a card on the results page, shown after the upload. With only a username, the card asks for the ZIP (2026-12-27) | Owner picked mockup A |
+| D-78 | The year recap is called 2026 Rewind. The card reads "Your 2026 Rewind is ready" (2026-12-27) | Owner's pick: short, a film word and a familiar kind of recap |
 
 ## Why D-20
 
