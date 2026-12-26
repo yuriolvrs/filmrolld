@@ -24,6 +24,22 @@ function image(url) {
 let current = null; // { films, month, username, favorite, review, faves, screens, shuffle }
 let frame = 0, run = 0, look = '', later = 0;
 
+// A group's cover: three of its layouts fanned out, the second on top. As tall as one thumbnail.
+function fan(canvas, shots) {
+  const ctx = canvas.getContext('2d'), k = 2, ratio = shots[0].height / shots[0].width;
+  canvas.width = 70 * k;
+  canvas.height = Math.round(42 * ratio * k);
+  for (const [at, turn, x] of [[0, -0.2, 24], [2, 0.2, 46], [1, 0, 35]]) {
+    ctx.save();
+    ctx.translate(x * k, canvas.height / 2);
+    ctx.rotate(turn);
+    ctx.shadowColor = '#000a';
+    ctx.shadowBlur = 6 * k;
+    ctx.drawImage(shots[at], -17 * k, -17 * ratio * k, 34 * k, 34 * ratio * k);
+    ctx.restore();
+  }
+}
+
 // Only the fonts these layouts draw with; a failed one falls back.
 const fonts = (...layouts) => Promise.all([...new Set(layouts.flatMap(fontsFor))].map(font => document.fonts.load(font))).catch(() => {});
 
@@ -82,12 +98,13 @@ async function render() {
   // Only the ones on screen are drawn: the open group, and each group's cover (its first layout).
   clearTimeout(later);
   later = setTimeout(async () => {
-    const thumbs = [
-      ...[...document.querySelectorAll('#thumbs .group.open input')].map(input => [input.nextElementSibling, input.value]),
-      ...[...document.querySelectorAll('#thumbs .group')].map(group => [group.querySelector('.cover canvas'), group.querySelector('input').value]),
-    ];
-    await fonts(...thumbs.map(([, of]) => of));
-    if (mine === run) for (const [canvas, of] of thumbs) draw(canvas, of, 0, 0.25);
+    const thumbs = [...document.querySelectorAll('#thumbs .group.open input')].map(input => [input.nextElementSibling, input.value]);
+    const covers = [...document.querySelectorAll('#thumbs .group')].map(group =>
+      [group.querySelector('.cover canvas'), [...group.querySelectorAll('input')].slice(0, 3).map(input => input.value)]);
+    await fonts(...thumbs.map(([, of]) => of), ...covers.flatMap(([, of]) => of));
+    if (mine !== run) return;
+    for (const [canvas, of] of thumbs) draw(canvas, of, 0, 0.25);
+    for (const [canvas, of] of covers) fan(canvas, of.map(layout => draw(document.createElement('canvas'), layout, 0, 0.25)));
   }, 250);
   const next = [layout, size, theme, month, shuffle].join();
   if (next !== look) canvases.forEach(fade);

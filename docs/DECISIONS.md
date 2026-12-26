@@ -75,6 +75,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-71 | Modern tickets also has Poster pass (the date, stars and number on a light stub) and Punched poster (a black ticket with punched ends). Show titles, off by default, adds titles to Punched poster | Owner picked sketches V2 and V4 (2026-12-26) |
 | D-72 | A refresh keeps the films, edits and choices in the person's own browser until the tab is closed or Start over is pressed. Nothing is stored on our side (changes D-14 and D-32) | Owner: refreshing lost the uploaded export (2026-12-26) |
 | D-73 | Show titles is offered wherever a title sits beside a poster, and each layout remembers its own choice. It starts off on Poster pass, Punched poster, Logged and Favorites, on elsewhere. Black tickets and White tickets are renamed Black upright and White upright | Owner's request (2026-12-26) |
+| D-74 | A layout group's picture is three of its layouts fanned out. Tapping the open group closes it and keeps the picked layout | Owner picked mockup G2 (2026-12-26) |
 
 ## Why D-20
 

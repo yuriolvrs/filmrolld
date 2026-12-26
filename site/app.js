@@ -409,15 +409,17 @@ addEventListener('drop', event => {
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
 for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
-// Tapping a group opens it on the layout last picked there.
+// Tapping a group opens it on the layout last picked there; tapping the open one closes it.
 const lastLayout = new Map();
 for (const group of document.querySelectorAll('.group')) {
   const cover = group.querySelector('.cover');
   cover.onclick = () => {
+    const opening = !group.classList.contains('open');
     for (const other of document.querySelectorAll('.group')) {
-      other.classList.toggle('open', other === group);
-      other.querySelector('.cover').setAttribute('aria-expanded', other === group);
+      other.classList.toggle('open', opening && other === group);
+      other.querySelector('.cover').setAttribute('aria-expanded', opening && other === group);
     }
+    if (!opening) return; // the picture stays as it is
     (lastLayout.get(group) ?? group.querySelector('input')).checked = true;
     $('thumbs').scrollLeft = group.offsetLeft - 8;
     draw();
