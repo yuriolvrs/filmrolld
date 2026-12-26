@@ -269,7 +269,7 @@ function draw() {
   requestAnimationFrame(point);
 
   const layout = document.querySelector('input[name=layout]:checked').value;
-  const isFavorite = ['fav', 'golden', 'pick'].includes(layout);
+  const isFavorite = ['fav', 'golden', 'pick', 'counter', 'vending'].includes(layout);
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
@@ -281,14 +281,16 @@ function draw() {
   $('fav-section').hidden = !(isFavorite || isRow) || !included.length;
   $('fav-title').textContent = isRow ? 'Favorites' : 'Favorite of the month';
   $('fav-hint').textContent = isRow ? `Pick up to four. ${faves.length} picked.` : 'Swipe and tap to pick your favorite.';
-  $('review-row').hidden = isRow;
+  // The counter and the vending machine show the favorite without a review.
+  const noReview = isRow || ['counter', 'vending'].includes(layout);
+  $('review-row').hidden = noReview;
   rail($('fav-rail'), favoriteButtons, included, pickFavorite, (film, button, note) => {
     const n = isRow ? faves.indexOf(film) + 1 : 0;
     button.setAttribute('aria-pressed', isRow ? n > 0 : film === favorite);
     if (n) button.dataset.n = n; else delete button.dataset.n;
     note.textContent = stars(film.rating);
   });
-  $('review-box').hidden = isRow || !$('showReview').checked;
+  $('review-box').hidden = noReview || !$('showReview').checked;
   const review = favorite ? reviewOf(favorite) : '';
   if (document.activeElement !== $('review')) $('review').value = review;
 

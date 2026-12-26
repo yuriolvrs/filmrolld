@@ -63,6 +63,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-59 | On Diary images the address is in the text colour (white on dark, near black on light), still heavier. Replaces the green in D-50 (2026-12-27) | Owner's choice |
 | D-60 | Fonts are served from the site itself (`site/fonts`, with their licences), not from Google (2026-12-27) | Fewer outside requests; the owner approved downloading them |
 | D-61 | The website stays dark only; no light version (2026-12-27) | Owner's choice. The images still have both themes |
+| D-62 | Layouts after version 1's first set: a Modern tickets group (black sideways, black upright, white, phone wallet passes; dark and light change only the background), printed tickets join Box office, and the cinema hall is replaced by looks from outside the screening room. Not built yet apart from Cinema (2026-12-26) | Owner's picks from three rounds of mockups |
+| D-63 | Cinema group: Lobby, Marquee (titles only), Ticket counter and Vending machine. Dark and light change what surrounds the object, not the object. The counter and vending machine show the favorite without a review (2026-12-26) | Owner chose all four |
 
 ## Why D-20
 

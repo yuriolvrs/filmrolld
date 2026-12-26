@@ -4,7 +4,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and six Video store layouts. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
+- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and six Video store layouts. Four Cinema layouts are built but not pushed yet. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
 - Next: the remaining layouts. Also open for release: the test plan (the design audit is done).
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing.
@@ -39,9 +39,7 @@ Done when: the owner's current month lists correctly.
 - [x] Grid: four layouts chosen as one group (D-35)
 - [x] Grid: owner approves the revised mockups (story safe areas, favorite picker and review)
 - [x] Results page redesigned and built (D-40), gold favorite (D-39)
-- [ ] Agree the look of the contact sheet image (owner: make it obvious that it is a recap of a month)
 - [x] Grid layouts in both sizes, dark and light, with username and ratings optional
-- [ ] Contact sheet, both sizes, dark and light
 - [x] Split into numbered images past about 60 (grid; layout tested, not seen with a real 60+ month)
 - [ ] Save, share menu, address on the image (D-25, D-50): saving works; sharing works on iPad Safari, not on Android Firefox, which cannot share images from a website (the app says to save instead). Android Chrome not tried
 - [x] Confirm the story margins with a test story (D-36)
@@ -50,11 +48,13 @@ Done when: the owner would post it.
 
 ## Stage 3: the rest of the layouts
 
-- [ ] Calendar
-- [ ] Film strips
+- [ ] Film group: contact sheet, strips across, strips down (make each clearly different)
+- [ ] Calendar, dark and light (own group or a Diary variant: not decided)
 - [x] Video store shelf (Store rack), tape stack, receipt, staff pick and aisles (D-57)
 - [x] Cinema tickets group: ticket roll, stub collection, loyalty card, golden ticket (D-42, D-43)
-- [ ] Ticket looks still left: cinema hall, black and printed tickets
+- [ ] Modern tickets group: black sideways (T1), black upright (T2) and white tickets (T9), two layouts that share one design; dark and light change only the background, phone wallet passes (less screen and seat)
+- [ ] Box office: add printed tickets with black and white posters
+- [x] Cinema group: lobby, marquee, ticket counter, vending machine (D-63); not yet tried on a phone
 - [ ] Optional hours and top genre
 
 ## Stage 4: release version 1
@@ -85,6 +85,9 @@ Done when: the owner would post it.
 
 ## Later, only if easy
 
-- [ ] Rating tiers, constellation, front page, mosaic, carousel dump, bingo, top 9
+- [ ] Rating tiers (owner likes the tier list look)
+- [ ] Top 9, bingo (low priority)
+- [ ] Front page, with the AI headline
+- [ ] Constellation (lowest priority)
 - [ ] Headline tones
-- [ ] Whole-year recap, if D-24 is approved
+- [ ] Whole-year recap, if D-24 is approved: mosaic as its first image, carousel

@@ -1,10 +1,11 @@
 // The cinema ticket images (D-42). Drawn in a 1080-wide space, so sizes are output pixels.
 import { SIZES, SCALE, starText, wrap, poster } from './grid.js';
 import { STORE_DRAW } from './store.js';
+import { CINEMA_LAYOUTS, drawCinema } from './cinema.js';
 
 export const TICKETS = {
   roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket',
-  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles',
+  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS,
 };
 const inStore = layout => layout === 'card' || layout in STORE_DRAW;
 
@@ -316,6 +317,7 @@ const DRAW = { roll, stubs, card, golden, ...STORE_DRAW };
 
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {
+  if (m.layout in CINEMA_LAYOUTS) return drawCinema(ctx, m, images);
   const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);

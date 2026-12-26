@@ -61,6 +61,7 @@ const LETTERING = ["400 20px 'Anton'", "700 20px 'Orbitron'", "400 20px 'Chewy'"
   "700 20px 'Playfair Display'", "700 20px 'Dancing Script'", "400 20px 'Creepster'", "400 20px 'Rye'"];
 const extra = {
   roll: OFFICE, stubs: OFFICE, golden: OFFICE, rack: STORE, aisles: STORE,
+  lobby: OFFICE, marquee: OFFICE, counter: OFFICE, vending: OFFICE,
   card: [...STORE, "700 20px 'Caveat'"], tapes: [...STORE, ...LETTERING],
   receipt: [...STORE, "400 20px 'VT323'"], pick: [...STORE, "400 20px 'Patrick Hand'"],
 };
