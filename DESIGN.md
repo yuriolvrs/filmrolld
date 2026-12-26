@@ -9,7 +9,7 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 | Page | `#1b2026` |
 | Gap between sections | `#07090b` |
 | Controls | `#242b33` |
-| Control borders | `#5d6a78` |
+| Control borders and picker outlines | `#6b7989` |
 | Text | `#e8ecf0` |
 | Secondary text | `#aab4bf` |
 | Accent: focus ring, ticks, links, rating stars, Save button | `#35d17c` |

@@ -61,6 +61,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-57 | The Video store group is, in this order, Store rack, Staff pick, Aisles, Tape stack, Receipt and Loyalty card. Tape colours come from each poster and lettering from the film's first TMDB genre. Receipt late fees are $1 for each day since the month ended. Back of box, TV wall, Return bin and the wooden shelf were dropped (2026-12-27) | Owner's choice from the mockups |
 | D-58 | The name is set in Limelight with a green F, on the website and in the link preview. The tab icon is that F on a dark tile. The link preview shows the name beside three example recaps with "Your month in films, ready to post." (2026-12-27) | Owner's choice from the mockups; a film-strip F was tried and broke up at small sizes |
 | D-59 | On Diary images the address is in the text colour (white on dark, near black on light), still heavier. Replaces the green in D-50 (2026-12-27) | Owner's choice |
+| D-60 | Fonts are served from the site itself (`site/fonts`, with their licences), not from Google (2026-12-27) | Fewer outside requests; the owner approved downloading them |
+| D-61 | The website stays dark only; no light version (2026-12-27) | Owner's choice. The images still have both themes |
 
 ## Why D-20
 

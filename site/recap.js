@@ -73,7 +73,7 @@ async function render() {
   const canvases = (layout === 'row' ? front : chunks).map((chunk, i) => {
     const canvas = draw(document.createElement('canvas'), layout, i, SCALE);
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.map(f => f.title).join(', ')}`);
+    canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.length} ${chunk.length === 1 ? 'film' : 'films'}`);
     return canvas;
   });
   $('preview').replaceChildren(...canvases);

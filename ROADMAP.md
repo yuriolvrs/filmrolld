@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and six Video store layouts. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
-- Next: release cleanup (error messages and states, final design and testing pass).
+- Next: the remaining layouts. Also open for release: the test plan (the design audit is done).
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing.
 
@@ -63,12 +63,11 @@ Done when: the owner would post it.
 - [x] Tab icon, green F in the name and link preview (D-58)
 - [x] Pick the name: Filmrolld
 - [x] Rate limit the lookup functions (D-48)
-- [ ] Serve the website font from the site itself, not from Google
-- [ ] Light option for the website, if wanted
+- [x] Serve the fonts from the site itself, not from Google (D-60)
 - [x] Switch the Cloudflare output directory to `site` (owner, in the dashboard)
 - [x] Attribution and "not affiliated" text (D-54)
 - [ ] Full test plan, `impeccable` audit
-- [ ] Deploy, visit counts
+- [x] Deploy, visit counts (Cloudflare Web Analytics, switched on by the owner)
 - [ ] Public GitHub repo, when the owner says so
 
 ## Stage 5: AI headline (version 2)
