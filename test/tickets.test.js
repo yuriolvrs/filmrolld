@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawTickets, TICKETS, colours } from '../site/lib/tickets.js';
 import { daysLate, lettersFor } from '../site/lib/store.js';
+import { drawGrid, fontsFor, LAYOUTS } from '../site/lib/grid.js';
 
 // A stand-in canvas that fails on any NaN or negative radius, which a real one ignores silently.
 function fake() {
   const gradient = { addColorStop() {} };
   return new Proxy({}, {
-    get: (seen, key) => seen[key] ?? (key === 'measureText' ? t => ({ width: String(t).length * 9 })
+    get: (seen, key) => seen[key] ?? (key === 'measureText' ? t => ({ width: String(t).length * 9, actualBoundingBoxAscent: 8 })
       : key === 'createLinearGradient' ? () => gradient
       : (...args) => {
         for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a), `${key} got ${a}`);
@@ -29,6 +30,18 @@ test('layouts draw with ratings, username and review off, and half or missing ra
   for (const layout of Object.keys(TICKETS)) for (const ratings of [true, false]) {
     drawTickets(fake(), { layout, size: 'post', theme: 'light', month: 'November', year: 2026, films, review: '',
       count: '4 films', average: '', username: null, ratings, page: 1, pageCount: 1, seed: 3 }, new Map());
+  }
+});
+
+test('every font a layout draws with is one it asks to have loaded', () => {
+  const genres = [28, 878, 16, 35, 80, 18, 10749, 27, 37, undefined];
+  const films = genres.map((genre, i) => ({ title: 'Heat', genre, rating: 4.5, watchedDate: `2026-11-${10 + i}` }));
+  for (const layout of Object.keys({ ...LAYOUTS, ...TICKETS })) for (const size of ['story', 'post']) {
+    const used = new Set(), ctx = fake();
+    const spy = new Proxy(ctx, { set: (t, k, v) => { if (k === 'font') used.add(v.match(/px '([^']+)'/)?.[1]); return Reflect.set(t, k, v); } });
+    (layout in TICKETS ? drawTickets : drawGrid)(spy, { layout, size, theme: 'dark', month: 'November', year: 2026, films, favorite: films[0], faves: films.slice(0, 4),
+      review: 'Loved it.', count: '10 films', average: '4.5', fiveStars: 0, username: 'someone', ratings: true, page: 1, pageCount: 1, seed: 3 }, new Map());
+    for (const family of used) assert.ok(fontsFor(layout).some(f => f.includes(`'${family}'`)), `${layout} draws with ${family}`);
   }
 });
 

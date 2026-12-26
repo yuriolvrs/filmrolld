@@ -292,9 +292,11 @@ function draw() {
   const review = favorite ? reviewOf(favorite) : '';
   if (document.activeElement !== $('review')) $('review').value = review;
 
-  $('notice').textContent = !films.length ? `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`
+  // Set only when it changes, so a screen reader says it once.
+  const said = !films.length ? `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`
     : !included.length ? 'Every film is left out. Put one back to make your image.'
     : notice();
+  if ($('notice').textContent !== said) $('notice').textContent = said;
   showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }

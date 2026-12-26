@@ -1,5 +1,5 @@
 // Draws the image and the layout thumbnails, and saves or shares them.
-import { LAYOUTS, SIZES, SCALE, FONTS, pages, drawGrid } from './lib/grid.js';
+import { LAYOUTS, SIZES, SCALE, fontsFor, pages, drawGrid } from './lib/grid.js';
 import { TICKETS, drawTickets } from './lib/tickets.js';
 import { stats } from './lib/films.js';
 import { fade } from './motion.js';
@@ -22,7 +22,10 @@ function image(url) {
 }
 
 let current = null; // { films, month, username, favorite, review, faves, shuffle }
-let frame = 0, run = 0, look = '';
+let frame = 0, run = 0, look = '', later = 0;
+
+// Only the fonts these layouts draw with; a failed one falls back.
+const fonts = (...layouts) => Promise.all([...new Set(layouts.flatMap(fontsFor))].map(font => document.fonts.load(font))).catch(() => {});
 
 export function showRecap(data) {
   current = data;
@@ -41,7 +44,7 @@ async function render() {
   // The favorite is drawn twice as large, so it gets a sharper poster.
   const sharp = await image(favorite?.posterUrl?.replace('/w342/', '/w500/'));
   if (sharp) images.set(favorite, sharp);
-  await Promise.all(FONTS.map(font => document.fonts.load(font))).catch(() => {});
+  await fonts(layout);
   if (mine !== run) return; // the options changed while loading
 
   const date = new Date(`${month}-15`);
@@ -74,9 +77,17 @@ async function render() {
     return canvas;
   });
   $('preview').replaceChildren(...canvases);
-  for (const input of document.querySelectorAll('#thumbs input')) draw(input.nextElementSibling, input.value, 0, 0.25);
-  // A group's cover is its first layout.
-  for (const group of document.querySelectorAll('#thumbs .group')) draw(group.querySelector('.cover canvas'), group.querySelector('input').value, 0, 0.25);
+  // Thumbnails wait for a pause, so typing a review or posters arriving do not redraw them each time.
+  // Only the ones on screen are drawn: the open group, and each group's cover (its first layout).
+  clearTimeout(later);
+  later = setTimeout(async () => {
+    const thumbs = [
+      ...[...document.querySelectorAll('#thumbs .group.open input')].map(input => [input.nextElementSibling, input.value]),
+      ...[...document.querySelectorAll('#thumbs .group')].map(group => [group.querySelector('.cover canvas'), group.querySelector('input').value]),
+    ];
+    await fonts(...thumbs.map(([, of]) => of));
+    if (mine === run) for (const [canvas, of] of thumbs) draw(canvas, of, 0, 0.25);
+  }, 250);
   const next = [layout, size, theme, month, shuffle].join();
   if (next !== look) canvases.forEach(fade);
   look = next;
@@ -128,7 +139,7 @@ const sampleRatings = [4, 4.5, 3, 5, 3.5, 4, 2.5, 4.5, 5, 3, 4, 3.5, 4.5, 2, 4, 
 async function sample() {
   const films = sampleTitles.map((title, i) => ({ title, rating: sampleRatings[i], watchedDate: `2026-01-${String(i * 2 + 1).padStart(2, '0')}` }));
   const images = new Map(await Promise.all(films.map(async (f, i) => [f, await image(`https://image.tmdb.org/t/p/w342/${samplePosters[i]}`)])));
-  await Promise.all(FONTS.map(font => document.fonts.load(font))).catch(() => {});
+  await fonts('roll', 'row', 'card');
   for (const [id, draw, layout, size, username] of [['sample-roll', drawTickets, 'roll', 'story', null],
     ['sample-favorites', drawGrid, 'row', 'post', null], ['sample-card', drawTickets, 'card', 'story', 'You']]) {
     draw($(id).getContext('2d'), { scale: 2, layout, size, theme: 'dark', month: 'January', year: 2026, films,
