@@ -6,6 +6,8 @@ const shape = m => ({
   title: m.title ?? m.name,
   originalTitle: m.original_title ?? m.original_name,
   year: Number((m.release_date ?? m.first_air_date ?? '').slice(0, 4)) || null,
+  // The first genre TMDB lists, for the tape lettering. Searches give ids, a film by id gives objects.
+  genre: m.genre_ids?.[0] ?? m.genres?.[0]?.id ?? null,
   posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : null,
 });
 

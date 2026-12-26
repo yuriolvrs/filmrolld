@@ -55,6 +55,7 @@ async function findPosters(films) {
       const match = await lookup(f);
       f.tmdbId ??= match?.tmdbId;
       f.tv = match?.tv;
+      f.genre = match?.genre;
       f.posterUrl = match?.posterUrl ?? null;
       draw();
     } catch { /* stays undefined, so it can be retried */ }
@@ -158,7 +159,7 @@ function openSearch(title, initial, choose) {
   input.select();
 }
 
-const fromMatch = m => ({ title: m.title, year: m.year, tmdbId: m.tmdbId, tv: m.tv, posterUrl: m.posterUrl });
+const fromMatch = m => ({ title: m.title, year: m.year, tmdbId: m.tmdbId, tv: m.tv, genre: m.genre, posterUrl: m.posterUrl });
 
 // The details of one film: poster, rating, date, rewatch, wrong match, leave out.
 function panel(film) {
@@ -266,7 +267,7 @@ function draw() {
   requestAnimationFrame(point);
 
   const layout = document.querySelector('input[name=layout]:checked').value;
-  const isFavorite = layout === 'fav' || layout === 'golden';
+  const isFavorite = ['fav', 'golden', 'pick'].includes(layout);
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);

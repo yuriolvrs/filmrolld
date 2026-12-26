@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawTickets, TICKETS, colours } from '../site/lib/tickets.js';
+import { daysLate, lettersFor } from '../site/lib/store.js';
 
 // A stand-in canvas that fails on any NaN or negative radius, which a real one ignores silently.
 function fake() {
@@ -21,6 +22,22 @@ test('every ticket layout draws short and long months', () => {
     drawTickets(fake(), { layout, size, theme: 'dark', month: 'November', year: 2026, films, favorite: films[0], review: 'Loved it.',
       count: `${n} films`, average: '4.0', username: 'someone', ratings: true, page: 1, pageCount: 1, seed: 3 }, new Map());
   }
+});
+
+test('layouts draw with ratings, username and review off, and half or missing ratings', () => {
+  const films = [4.5, null, 2, 3.5].map((rating, i) => ({ title: 'Heat', rating, watchedDate: `2026-11-0${i + 1}` }));
+  for (const layout of Object.keys(TICKETS)) for (const ratings of [true, false]) {
+    drawTickets(fake(), { layout, size: 'post', theme: 'light', month: 'November', year: 2026, films, review: '',
+      count: '4 films', average: '', username: null, ratings, page: 1, pageCount: 1, seed: 3 }, new Map());
+  }
+});
+
+test('late fees count the days after the month ends; tapes letter by genre', () => {
+  assert.equal(daysLate(2026, 10, new Date(2026, 11, 3, 23)), 3);
+  assert.equal(daysLate(2026, 11, new Date(2026, 11, 26)), 0);
+  assert.equal(daysLate(2026, 11, new Date(2027, 0, 1)), 1);
+  assert.equal(lettersFor(37)[1], "'Rye', serif");
+  assert.equal(lettersFor(undefined)[2], 600);
 });
 
 test('the colour shuffle repeats for the same seed', () => {

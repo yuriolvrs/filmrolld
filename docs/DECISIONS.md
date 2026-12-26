@@ -57,6 +57,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-53 | The first screen shows three real images of a made-up January: ticket roll, Favorites (bigger, in the middle) and loyalty card (2026-12-27) | Owner: replace the old sketches |
 | D-54 | The footer carries TMDB's logo and the notice wording from its API terms | The terms require both |
 | D-55 | Light Box office images are palest kraft (#efe9da), with no ticket shadows (2026-12-27) | Owner: white clashed with the cream ticket ends, and shadows looked cheap |
+| D-56 | The video store shelf layout will look like a rental store rack: white uprights, a "New releases" sign and titles on the shelf strips (2026-12-27) | Owner chose it over the wooden shelf |
+| D-57 | The Video store group is, in this order, Store rack, Staff pick, Aisles, Tape stack, Receipt and Loyalty card. Tape colours come from each poster and lettering from the film's first TMDB genre. Receipt late fees are $1 for each day since the month ended. Back of box, TV wall, Return bin and the wooden shelf were dropped (2026-12-27) | Owner's choice from the mockups |
 
 ## Why D-20
 

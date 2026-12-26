@@ -4,7 +4,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and the Video store loyalty card. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
+- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and six Video store layouts. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
 - Next: release cleanup (error messages and states, final design and testing pass).
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing.
@@ -52,7 +52,7 @@ Done when: the owner would post it.
 
 - [ ] Calendar
 - [ ] Film strips
-- [ ] Video store shelf
+- [x] Video store shelf (Store rack), tape stack, receipt, staff pick and aisles (D-57)
 - [x] Cinema tickets group: ticket roll, stub collection, loyalty card, golden ticket (D-42, D-43)
 - [ ] Ticket looks still left: cinema hall, black and printed tickets
 - [ ] Optional hours and top genre
@@ -85,6 +85,6 @@ Done when: the owner would post it.
 
 ## Later, only if easy
 
-- [ ] Receipt, rating tiers, constellation, front page, mosaic, carousel dump, bingo, top 9
+- [ ] Rating tiers, constellation, front page, mosaic, carousel dump, bingo, top 9
 - [ ] Headline tones
 - [ ] Whole-year recap, if D-24 is approved

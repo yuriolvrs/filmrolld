@@ -1,7 +1,12 @@
 // The cinema ticket images (D-42). Drawn in a 1080-wide space, so sizes are output pixels.
 import { SIZES, SCALE, starText, wrap, poster } from './grid.js';
+import { STORE_DRAW } from './store.js';
 
-export const TICKETS = { roll: 'Ticket roll', stubs: 'Stub collection', card: 'Loyalty card', golden: 'Golden ticket' };
+export const TICKETS = {
+  roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket',
+  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles',
+};
+const inStore = layout => layout === 'card' || layout in STORE_DRAW;
 
 const themes = {
   dark: { bg: '#161418', fg: '#f6f3ee' },
@@ -307,19 +312,19 @@ function gold(ctx, m, images, film, { x, y, w, h }) {
   ctx.restore();
 }
 
-const DRAW = { roll, stubs, card, golden };
+const DRAW = { roll, stubs, card, golden, ...STORE_DRAW };
 
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {
-  const c = (m.layout === 'card' ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
+  const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';
-  ({ sans, tall } = faces[m.layout === 'card' ? 'store' : 'office']);
+  ({ sans, tall } = faces[video ? 'store' : 'office']);
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, 1080, H);
   // Video store stripes, like an old tape sleeve, above the title and under the footer.
-  if (m.layout === 'card') ['#f2b632', '#ee7b30', '#d8402f'].forEach((color, i) => {
+  if (video) ['#f2b632', '#ee7b30', '#d8402f'].forEach((color, i) => {
     const band = Math.round(edge * 0.15);
     ctx.fillStyle = color;
     ctx.fillRect(0, band * (i + 1), 1080, band);
@@ -327,7 +332,7 @@ export function drawTickets(ctx, m, images) {
   });
 
   const numbers = [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
-  text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: m.layout === 'card' ? 84 : 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
+  text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: video ? 84 : 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
   text(ctx, numbers, 540, edge + 160, { size: 44, color: c.fg, align: 'center', max: 1000 });
   const foot = H - edge - 8, address = 'filmrolld.pages.dev';
   // The loyalty card has the name written on it.
@@ -339,5 +344,6 @@ export function drawTickets(ctx, m, images) {
   // The images map and the favorite are keyed by the film itself, so pass views that keep that link.
   const view = films.map(({ film, day }) => Object.assign(Object.create(film), { day, source: film }));
   const art = new Map(view.map(v => [v, images.get(v.source)]));
-  DRAW[m.layout](ctx, { ...m, k, films: view, favorite: view.find(v => v.source === m.favorite) }, art, { x: 40, y: edge + 200, w: 1000, h: H - edge * 2 - 270 });
+  const colors = { bg: c.bg, paper: c.paper, star: m.theme === 'dark' ? '#f2b632' : '#a8231f' };
+  DRAW[m.layout](ctx, { ...m, ...colors, k, films: view, favorite: view.find(v => v.source === m.favorite) }, art, { x: 40, y: edge + 200, w: 1000, h: H - edge * 2 - 270 });
 }

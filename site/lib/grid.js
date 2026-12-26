@@ -55,7 +55,10 @@ const sans = "'Libre Franklin', system-ui, sans-serif";
 const tall = "'League Gothic', 'Oswald', sans-serif";
 export const FONTS = [`400 20px ${sans}`, `600 20px ${sans}`, `800 20px ${sans}`, `400 20px ${tall}`,
   "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'", "700 20px 'Caveat'",
-  "400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'"];
+  "400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'",
+  // Receipt, Staff pick and the tape lettering (store.js).
+  "400 20px 'VT323'", "400 20px 'Patrick Hand'", "400 20px 'Anton'", "700 20px 'Orbitron'", "400 20px 'Chewy'",
+  "700 20px 'Courier Prime'", "700 20px 'Playfair Display'", "700 20px 'Dancing Script'", "400 20px 'Creepster'", "400 20px 'Rye'"];
 
 // Text that shrinks to fit maxWidth.
 function write(ctx, text, x, y, { size, weight = 400, family = sans, color, align = 'left', max = 340, spacing = 0 }) {
