@@ -147,7 +147,7 @@ function marquee(ctx, m, images, { H, T, B, story, light }) {
   footer(ctx, m, B - 5, light ? '#2a1712' : '#f6f3ee', light ? '#7a5d50' : '#a39a94');
 }
 
-// The showtimes board over the ticket counter, with three screens for the best of the month.
+// The showtimes board over the ticket counter, with three screens: the picks, else the best of the month.
 function counter(ctx, m, images, { H, T, B, story, light }) {
   const n = m.films.length, rowsTop = T + 80;
   // The screens give way when the board would get too small to read.
@@ -194,7 +194,7 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
   ctx.fill();
 
   if (screen) {
-    const top = B - screen - 29, show = best(m).slice(0, 3), band = story ? 24 : 18;
+    const top = B - screen - 29, show = m.screens?.length ? m.screens : best(m).slice(0, 3), band = story ? 24 : 18;
     show.forEach((film, k) => {
       const x = 180 - (show.length * 114 - 10) / 2 + k * 114, ph = screen - band - (story ? 33 : 19), pw = Math.min(96, ph * 0.67);
       round(ctx, x, top, 104, screen, 5, '#08080a');
@@ -204,7 +204,7 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
       box(ctx, x + 12, top + (story ? 9 : 6), 80, band - (story ? 10 : 4), '#fff');
       say(ctx, 'NOW SHOWING', x + 52, top + band - 3, story ? 12 : 9, '#111', { family: tall, max: 76 });
       poster(ctx, film, images.get(film), { x: x + 52 - pw / 2, y: top + band + 7, w: pw, h: ph }, 0);
-      say(ctx, short(ctx, film.title.toUpperCase(), 92, story ? 11 : 9), x + 52, top + screen - (story ? 17 : 6), story ? 11 : 9, '#14255e');
+      squeezed(ctx, film.title.toUpperCase(), x + 52, top + screen - (story ? 17 : 6), 92, story ? 11 : 9, '#14255e', { align: 'center' });
       if (story && stars(m, film)) say(ctx, stars(m, film), x + 52, top + screen - 7, 8.5, '#c0262c');
     });
   }

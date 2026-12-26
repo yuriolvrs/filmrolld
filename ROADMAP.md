@@ -4,7 +4,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: live at filmrolld.pages.dev with five Diary layouts, three Box office tickets and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
+- Now: live at filmrolld.pages.dev with five Diary layouts, three Paper tickets and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
 - Next: the remaining layouts. Also open for release: the test plan (the design audit is done).
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing.
@@ -53,7 +53,7 @@ Done when: the owner would post it.
 - [x] Video store shelf (Store rack), tape stack, receipt, staff pick and aisles (D-57)
 - [x] Cinema tickets group: ticket roll, stub collection, loyalty card, golden ticket (D-42, D-43)
 - [x] Modern tickets group: black wide, black, white, wallet (D-64); not yet tried on a phone
-- [ ] Box office: add printed tickets with black and white posters
+- [ ] Paper tickets: add printed tickets with black and white posters
 - [x] Cinema group: lobby, marquee, ticket counter, vending machine (D-63); not yet tried on a phone
 - [ ] Optional hours and top genre
 

@@ -15,7 +15,7 @@ const themes = {
   light: { bg: '#efe9da', fg: '#1c1013' },
 };
 const stock = ['#f26d63', '#e8a8d6', '#f4c95d', '#8fd0c4'];
-// The loyalty card belongs to the video store, not the box office (D-47).
+// The loyalty card belongs to the video store, not the paper tickets (D-47).
 const store = {
   dark: { bg: '#14225c', fg: '#fff6d8', paper: '#f6ecd2' },
   light: { bg: '#f3e7c9', fg: '#14225c', paper: '#fffdf6' },

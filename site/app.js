@@ -17,7 +17,7 @@ const named = film => film.year ? `${film.title} (${film.year})` : film.title;
 const poster = (size, path) => `https://image.tmdb.org/t/p/${size}${path}`;
 const plain = text => new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
-let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite?, faves?: { month: films }, front? }
+let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite?, faves?, screens?: { month: films }, front? }
 const posters = new Map(); // film key -> lookup promise
 
 async function api(path) {
@@ -69,6 +69,10 @@ const reviewOf = film => film.blurb ?? plain(film.reviewText ?? '');
 // Highest rated first, preferring ones with a review.
 const ranked = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Boolean(b.reviewText) - Boolean(a.reviewText));
 const best = films => ranked(films)[0];
+// Layouts that take several picks. Until any are tapped, the highest rated fill them, each film once.
+const picks = { row: { key: 'faves', max: 4, word: 'Four' }, counter: { key: 'screens', max: 3, word: 'Three' } };
+const pickedFor = ({ key, max }, films) => (state[key]?.[$('month').value]
+  ?? ranked(films).filter((f, i, all) => all.findIndex(g => filmKey(g) === filmKey(f)) === i).slice(0, max)).filter(f => films.includes(f));
 
 function notice() {
   const month = $('month').value;
@@ -237,12 +241,13 @@ addEventListener('resize', point);
 
 // The rail keeps a button's first handler, so this reads the layout and picks at tap time.
 function pickFavorite(film) {
-  if (document.querySelector('input[name=layout]:checked').value !== 'row') state.favorite = film;
+  const many = picks[document.querySelector('input[name=layout]:checked').value];
+  if (!many) state.favorite = film;
   else {
-    const month = $('month').value, faves = state.front;
-    if (faves.includes(film)) (state.faves ??= {})[month] = faves.filter(f => f !== film);
-    else if (state.front.length < 4) (state.faves ??= {})[month] = [...state.front, film];
-    else { $('fav-hint').textContent = 'Four is the most. Tap one of your picks to remove it first.'; return; }
+    const month = $('month').value, chosen = state.front;
+    if (chosen.includes(film)) (state[many.key] ??= {})[month] = chosen.filter(f => f !== film);
+    else if (chosen.length < many.max) (state[many.key] ??= {})[month] = [...chosen, film];
+    else { $('fav-hint').textContent = `${many.word} is the most. Tap one of your picks to remove it first.`; return; }
   }
   draw();
 }
@@ -269,24 +274,25 @@ function draw() {
   requestAnimationFrame(point);
 
   const layout = document.querySelector('input[name=layout]:checked').value;
-  const isFavorite = ['fav', 'golden', 'pick', 'counter', 'vending', 'wallet'].includes(layout);
+  const isFavorite = ['fav', 'golden', 'pick', 'vending', 'wallet'].includes(layout);
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
-  // The Favorites layout takes up to four, in the order tapped. Until then, the four highest rated.
-  const isRow = layout === 'row';
-  const month = $('month').value;
-  const faves = (state.faves?.[month] ?? ranked(included).slice(0, 4)).filter(f => included.includes(f));
-  state.front = faves;
-  $('fav-section').hidden = !(isFavorite || isRow) || !included.length;
-  $('fav-title').textContent = isRow ? 'Favorites' : 'Favorite of the month';
-  $('fav-hint').textContent = isRow ? `Pick up to four. ${faves.length} picked.` : 'Swipe and tap to pick your favorite.';
-  // The counter, vending machine and wallet show the favorite without a review.
-  const noReview = isRow || ['counter', 'vending', 'wallet'].includes(layout);
+  // Favorites takes up to four and the ticket counter's screens three, in the order tapped.
+  const many = picks[layout];
+  const faves = pickedFor(picks.row, included), screens = pickedFor(picks.counter, included);
+  const chosen = state.front = many ? (layout === 'row' ? faves : screens) : [];
+  $('fav-section').hidden = !(isFavorite || many) || !included.length;
+  $('fav-title').textContent = layout === 'row' ? 'Favorites' : many ? 'Now showing' : 'Favorite of the month';
+  $('fav-hint').textContent = !many ? 'Swipe and tap to pick your favorite.'
+    : layout === 'counter' && !chosen.length ? 'Pick up to three. Until then, your highest rated are showing.'
+    : `Pick up to ${many.word.toLowerCase()}. ${chosen.length} picked.`;
+  // The vending machine and wallet show the favorite without a review.
+  const noReview = Boolean(many) || ['vending', 'wallet'].includes(layout);
   $('review-row').hidden = noReview;
   rail($('fav-rail'), favoriteButtons, included, pickFavorite, (film, button, note) => {
-    const n = isRow ? faves.indexOf(film) + 1 : 0;
-    button.setAttribute('aria-pressed', isRow ? n > 0 : film === favorite);
+    const n = chosen.indexOf(film) + 1;
+    button.setAttribute('aria-pressed', many ? n > 0 : film === favorite);
     if (n) button.dataset.n = n; else delete button.dataset.n;
     note.textContent = stars(film.rating);
   });
@@ -299,7 +305,7 @@ function draw() {
     : !included.length ? 'Every film is left out. Put one back to make your image.'
     : notice();
   if ($('notice').textContent !== said) $('notice').textContent = said;
-  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, shuffle: state.shuffle ?? 0 });
+  showRecap({ films: included, month: $('month').value, username: state.username, favorite, review, faves, screens, shuffle: state.shuffle ?? 0 });
   state.current = favorite;
 }
 

@@ -21,7 +21,7 @@ function image(url) {
   return loaded.get(url);
 }
 
-let current = null; // { films, month, username, favorite, review, faves, shuffle }
+let current = null; // { films, month, username, favorite, review, faves, screens, shuffle }
 let frame = 0, run = 0, look = '', later = 0;
 
 // Only the fonts these layouts draw with; a failed one falls back.
@@ -35,7 +35,7 @@ export function showRecap(data) {
 
 async function render() {
   const mine = ++run;
-  const { films, month, username, favorite, review, faves, shuffle } = current;
+  const { films, month, username, favorite, review, faves, screens, shuffle } = current;
   $('image').hidden = !films.length;
   $('save').disabled = $('share').disabled = !films.length;
   if (!films.length) return;
@@ -64,7 +64,7 @@ async function render() {
       fiveStars: films.filter(f => f.rating === 5).length,
       username: $('showName').checked ? username : null,
       ratings: $('showRatings').checked,
-      favorite, review: $('showReview').checked ? review : '', faves,
+      favorite, review: $('showReview').checked ? review : '', faves, screens,
       seed: Number(month.replace('-', '')) + shuffle,
     }, images);
     return canvas;
