@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filmrolld</title>
+<meta name="description" content="Your month in films, ready to post.">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filmrolld.pages.dev/">
+<meta property="og:title" content="Filmrolld">
+<meta property="og:description" content="Your month in films, ready to post.">
+<meta property="og:image" content="https://filmrolld.pages.dev/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Website look: see DESIGN.md. The downloaded images have their own designs. -->
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Limelight&family=League+Gothic&family=Asap+Condensed:wght@500;700&family=Caveat:wght@700&family=Righteous&family=Saira+Condensed:wght@600;700&family=VT323&family=Patrick+Hand&family=Anton&family=Orbitron:wght@700&family=Chewy&family=Courier+Prime:wght@700&family=Playfair+Display:wght@700&family=Dancing+Script:wght@700&family=Creepster&family=Rye&display=swap" rel="stylesheet">
 <style>
@@ -11,6 +22,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 'Libre Franklin', system-ui, sans-serif; }
   h1, .logo { font: 400 3rem/1.1 'Limelight', serif; margin: 0 0 .25rem; }
+  h1 span { color: var(--accent); }
   h2 { font-size: 1.25rem; font-weight: 800; margin: 1.25rem 0 .5rem; text-wrap: balance; }
   a { color: var(--accent); }
   input, select, button, textarea { font: inherit; color: var(--text); accent-color: var(--accent); }
@@ -165,7 +177,7 @@
 </head>
 <body>
 <main>
-  <h1>Filmrolld</h1>
+  <h1 aria-label="Filmrolld"><span>F</span>ilmrolld</h1>
 
   <p class="intro">Turn a month of your Letterboxd diary into an image you can post.</p>
 
@@ -204,7 +216,7 @@
 
   <div id="results" hidden>
     <div class="look block">
-      <div class="bar"><h1 class="logo">Filmrolld</h1><button type="button" class="quiet" id="restart">Start over</button></div>
+      <div class="bar"><h1 class="logo" aria-label="Filmrolld"><span>F</span>ilmrolld</h1><button type="button" class="quiet" id="restart">Start over</button></div>
       <select id="month" aria-label="Month"></select>
       <p id="notice"></p>
       <p id="posters" role="status"></p>

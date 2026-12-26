@@ -60,6 +60,7 @@ Done when: the owner would post it.
 ## Stage 4: release version 1
 
 - [x] All states and error messages
+- [x] Tab icon, green F in the name and link preview (D-58)
 - [x] Pick the name: Filmrolld
 - [x] Rate limit the lookup functions (D-48)
 - [ ] Serve the website font from the site itself, not from Google

@@ -15,6 +15,7 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 | Accent: focus ring, ticks, links, rating stars, Save button | `#35d17c` |
 | Favorite marker only (D-39) | `#f2b632` |
 
+- The name: Limelight, with the F in the accent green and the rest in the text colour. The tab icon is that F on a dark tile (D-58).
 - Fonts: Limelight for the name only. Libre Franklin 400, 600, 700 and 800 for everything else (D-33). The example pictures use their own layout fonts.
 - Controls: 8px corners, at least 44px tall, standard browser behaviour.
 - Posters: 4px corners.

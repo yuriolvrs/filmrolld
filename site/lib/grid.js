@@ -215,7 +215,7 @@ export function drawGrid(ctx, m, images) {
     for (const line of [m.count, m.ratings && m.average && `average ${m.average}`, part].filter(Boolean))
       write(ctx, line, left, y += 16, { ...col, size: 11, color: c.mute });
     if (m.username) write(ctx, m.username, left, y2 - 13, { size: 9, color: c.mute, max: 74 });
-    write(ctx, address, left, y2, { size: 9, weight: 600, color: c.star, max: 76 });
+    write(ctx, address, left, y2, { size: 9, weight: 600, color: c.fg, max: 76 });
   } else {
     const start = y1 - head - (faves.length ? HEAD : 0);
     let y = y2; // bottom of what has been drawn so far
@@ -265,7 +265,7 @@ export function drawGrid(ctx, m, images) {
       y = line + (story ? 47 : 20);
     }
     if (m.username) write(ctx, m.username, L, y + 19, { size: 11, color: c.mute, max: 190 });
-    write(ctx, address, m.username ? R : 180, y + 19, { size: 12, weight: 600, color: c.star, align: m.username ? 'right' : 'center' });
+    write(ctx, address, m.username ? R : 180, y + 19, { size: 12, weight: 600, color: c.fg, align: m.username ? 'right' : 'center' });
   }
 
   cells.forEach((cell, i) => {

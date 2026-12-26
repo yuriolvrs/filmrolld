@@ -59,6 +59,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-55 | Light Box office images are palest kraft (#efe9da), with no ticket shadows (2026-12-27) | Owner: white clashed with the cream ticket ends, and shadows looked cheap |
 | D-56 | The video store shelf layout will look like a rental store rack: white uprights, a "New releases" sign and titles on the shelf strips (2026-12-27) | Owner chose it over the wooden shelf |
 | D-57 | The Video store group is, in this order, Store rack, Staff pick, Aisles, Tape stack, Receipt and Loyalty card. Tape colours come from each poster and lettering from the film's first TMDB genre. Receipt late fees are $1 for each day since the month ended. Back of box, TV wall, Return bin and the wooden shelf were dropped (2026-12-27) | Owner's choice from the mockups |
+| D-58 | The name is set in Limelight with a green F, on the website and in the link preview. The tab icon is that F on a dark tile. The link preview shows the name beside three example recaps with "Your month in films, ready to post." (2026-12-27) | Owner's choice from the mockups; a film-strip F was tried and broke up at small sizes |
+| D-59 | On Diary images the address is in the text colour (white on dark, near black on light), still heavier. Replaces the green in D-50 (2026-12-27) | Owner's choice |
 
 ## Why D-20
 
