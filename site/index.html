@@ -46,10 +46,23 @@
   .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .upload:hover { background: var(--hover); }
   .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .upload.over { background: var(--hover); outline: 2px solid var(--accent); outline-offset: 4px; }
+  .upload .drop { display: none; }
+  /* A mouse can drag a file in, so say so. */
+  @media (hover: hover) and (pointer: fine) {
+    .upload { flex-direction: column; min-height: 96px; border-style: dashed; }
+    .upload .drop { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+  }
   #source p, #source li { color: var(--muted); }
   #source label, #source #status { color: var(--text); }
-  #user { width: 100%; margin: .25rem 0 .5rem; }
-  #byname button { width: 100%; }
+  #byname label { display: block; margin-bottom: .5rem; font-weight: 600; }
+  #user { width: 100%; min-height: 52px; font-size: 1.1rem; border-radius: 8px; }
+  #user::placeholder { color: var(--muted); opacity: 1; }
+  #byname button { width: 100%; min-height: 52px; margin-top: .5rem; font-weight: 700; border-radius: 8px; }
+  /* Green once there is a username to send. */
+  #byname:has(#user:valid) button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #byname button:disabled { opacity: .6; cursor: wait; }
+  #user-hint { margin: .5rem 0 0; font-size: .875rem; }
   .or { display: flex; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; font-weight: 600; }
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
 
@@ -187,12 +200,12 @@
       <div class="shot"><canvas id="sample-favorites" width="720" height="900"></canvas><p>Favorites</p></div>
       <div class="shot"><canvas id="sample-rack" width="720" height="1280"></canvas><p>Store rack</p></div>
     </div>
-    <figcaption aria-hidden="true">One month, several looks. Pick yours.</figcaption>
+    <figcaption aria-hidden="true">Pick the look you want from several options</figcaption>
   </figure>
 
   <section id="source" aria-labelledby="get">
     <h2 id="get">Get your films</h2>
-    <label class="upload">Upload export (ZIP)<input type="file" id="zip" accept=".zip,application/zip"></label>
+    <label class="upload">Upload export (ZIP)<span class="drop" aria-hidden="true">or drag the ZIP here</span><input type="file" id="zip" accept=".zip,application/zip"></label>
     <details id="help" open>
       <summary>How to get your export</summary>
       <ol>
@@ -203,12 +216,13 @@
         <li>Pick the ZIP. Don't unzip it.</li>
       </ol>
     </details>
-    <p>The file is read on your device. Only film titles and years are sent out, to find posters.</p>
+    <p>The file is read on your device. Only film titles and years are sent out so that posters can be found. Your films stay in this browser until you close the tab.</p>
     <p class="or">or</p>
     <form id="byname">
-      <p><label>Use your Letterboxd username instead <input id="user" required pattern="[A-Za-z0-9_]{1,30}" title="Letters, numbers and underscores only" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-      <button>Get latest films</button></p>
-      <p>A username only gets your latest 10 diary entries. You can add more films after.</p>
+      <label for="user">Use your Letterboxd username instead</label>
+      <input id="user" required pattern="[A-Za-z0-9_]{1,30}" title="Letters, numbers and underscores only" placeholder="Type your username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="user-hint">
+      <button>Get latest films</button>
+      <p id="user-hint">A username only gets your latest 10 diary entries. You can add more films after.</p>
     </form>
   </section>
 

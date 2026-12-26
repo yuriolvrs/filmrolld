@@ -3,6 +3,7 @@ import { readZip } from './lib/zip.js';
 import { starText } from './lib/grid.js';
 import { showRecap } from './recap.js';
 import { fade } from './motion.js';
+import { pack, unpack } from './lib/keep.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -310,8 +311,7 @@ function draw() {
   state.current = favorite;
 }
 
-function months() {
-  const chosen = $('month').value || defaultMonth();
+function months(chosen = $('month').value || defaultMonth()) {
   const all = new Set([defaultMonth(), chosen, ...state.films.map(f => f.watchedDate.slice(0, 7))]);
   $('month').replaceChildren(...[...all].sort().reverse().map(m =>
     new Option(monthName(m) + (m === monthOf(new Date()) ? ' so far' : ''), m)));
@@ -333,15 +333,14 @@ async function refresh() {
   $('retry').hidden = !failed;
 }
 
-function load(next) {
+function load(next, month = defaultMonth()) {
   state = next;
   document.body.classList.add('loaded');
   // Under the whole page it would push the pinned image and Save button up at the end of a scroll.
   $('sections').append(document.querySelector('footer'));
-  $('month').value = '';
   $('status').textContent = '';
   $('results').hidden = false;
-  months();
+  months(month);
   scrollTo(0, 0);
   refresh();
 }
@@ -375,16 +374,36 @@ const feedErrors = {
 $('byname').onsubmit = async event => {
   event.preventDefault();
   const username = $('user').value.trim();
-  const field = $('byname').firstElementChild;
-  tell(field, 'Getting your films…');
+  const form = $('byname'), button = form.querySelector('button');
+  button.disabled = true;
+  tell(form, 'Getting your films…');
   try {
     const { films } = await api(`api/feed?${new URLSearchParams({ user: username })}`);
     load({ films, username, source: 'feed' });
   } catch (error) {
-    tell(field, feedErrors[error.code]
+    tell(form, feedErrors[error.code]
       ?? (navigator.onLine ? "Couldn't reach Letterboxd. Try again, or upload your export." : "You're offline. Reconnect and try again."));
   }
+  button.disabled = false;
 };
+
+// A ZIP can be dropped anywhere on the first screen. Elsewhere a stray drop must not leave the page.
+const dropZone = $('zip').parentElement;
+const hasFile = event => event.dataTransfer?.types.includes('Files');
+addEventListener('dragover', event => {
+  if (!hasFile(event)) return;
+  event.preventDefault();
+  dropZone.classList.toggle('over', !state);
+});
+addEventListener('dragleave', event => { if (!event.relatedTarget) dropZone.classList.remove('over'); });
+addEventListener('drop', event => {
+  if (!hasFile(event)) return;
+  event.preventDefault();
+  dropZone.classList.remove('over');
+  if (state) return;
+  $('zip').files = event.dataTransfer.files;
+  $('zip').onchange();
+});
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
 for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview, #showTitles')) input.onchange = draw;
@@ -406,8 +425,13 @@ for (const group of document.querySelectorAll('.group')) {
 $('shuffle').onclick = () => { state.shuffle = (state.shuffle ?? 0) + 1; draw(); };
 $('review').oninput = () => { state.current.blurb = $('review').value; draw(); };
 
-// Nothing is stored (D-14), so starting over is a reload.
-$('restart').onclick = () => { if (confirm('Start over? Your changes will be lost.')) location.reload(); };
+// Starting over forgets what this tab kept, then reloads.
+$('restart').onclick = () => {
+  if (!confirm('Start over? Your changes will be lost.')) return;
+  state = null;
+  sessionStorage.removeItem(KEPT);
+  location.reload();
+};
 
 $('add').onclick = () => openSearch('Add a film', '', match => {
   const month = $('month').value, today = new Date();
@@ -420,3 +444,43 @@ $('add').onclick = () => openSearch('Add a film', '', match => {
   refresh();
   $('film-rail').scrollLeft = $('film-rail').scrollWidth;
 });
+
+// A refresh keeps the films, edits and choices until the tab is closed. Nothing leaves the browser (D-72).
+const KEPT = 'filmrolld';
+const boxes = ['reviewed', 'showName', 'showRatings', 'showReview', 'showTitles'];
+const radios = ['layout', 'size', 'theme'];
+
+function keep() {
+  if (!state) return;
+  try {
+    sessionStorage.removeItem(KEPT); // never leave an older copy behind if the new one does not fit
+    sessionStorage.setItem(KEPT, JSON.stringify({
+      state: pack(state), month: $('month').value,
+      boxes: boxes.map(id => $(id).checked),
+      radios: radios.map(name => document.querySelector(`input[name=${name}]:checked`).value),
+    }));
+  } catch { /* storage full or blocked: a refresh asks for the export again */ }
+}
+addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
+
+function restore() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT));
+    if (!kept) return;
+    boxes.forEach((id, i) => { $(id).checked = kept.boxes[i]; });
+    radios.forEach((name, i) => {
+      const input = document.querySelector(`input[name=${name}][value="${kept.radios[i]}"]`);
+      if (input) input.checked = true;
+    });
+    const layout = document.querySelector('input[name=layout]:checked'), group = layout.closest('.group');
+    for (const other of document.querySelectorAll('.group')) {
+      other.classList.toggle('open', other === group);
+      other.querySelector('.cover').setAttribute('aria-expanded', other === group);
+    }
+    lastLayout.set(group, layout);
+    load(unpack(kept.state), kept.month);
+    $('thumbs').scrollLeft = group.offsetLeft - 8;
+  } catch { sessionStorage.removeItem(KEPT); }
+}
+restore();

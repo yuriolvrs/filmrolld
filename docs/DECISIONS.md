@@ -73,6 +73,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-69 | Printed tickets are built in Paper tickets: coloured stock, black-ink posters, a little crooked, shaped like an old admission ticket with scooped corners and a numbered stub at each end. The seat and ticket numbers are decoration, and Shuffle changes the colours | The approved sketch, then the owner's reference photo for the shape (2026-12-26) |
 | D-70 | Paper tickets also has Upright stubs: coloured stock, black-ink posters and a tear-off stub with the day. Shuffle changes the colours | Owner picked sketch S1 (2026-12-26) |
 | D-71 | Modern tickets also has Poster pass (the date, stars and number on a light stub) and Punched poster (a black ticket with punched ends). Show titles, off by default, adds titles to Punched poster | Owner picked sketches V2 and V4 (2026-12-26) |
+| D-72 | A refresh keeps the films, edits and choices in the person's own browser until the tab is closed or Start over is pressed. Nothing is stored on our side (changes D-14 and D-32) | Owner: refreshing lost the uploaded export (2026-12-26) |
 
 ## Why D-20
 

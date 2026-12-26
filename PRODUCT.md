@@ -66,7 +66,7 @@ Receipt, rating tiers, constellation, front page, poster mosaic, carousel dump, 
 ### Constraints
 
 - Free to use and free to run. No ads. No paid services.
-- No accounts. No stored usernames or uploads. Anonymous visit counts only.
+- No accounts. Nothing about usernames or uploads is stored on our side; a tab keeps its own films until it is closed (D-72). Anonymous visit counts only.
 - Not affiliated with Letterboxd, and the site says so. It credits TMDB as TMDB's terms require.
 - Friends can try version 1 by 2026-12-30.
 
