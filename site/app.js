@@ -270,7 +270,7 @@ function draw() {
   $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colours';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
-  // Front row takes up to four, in the order tapped. Until then, the four highest rated.
+  // The Favorites layout takes up to four, in the order tapped. Until then, the four highest rated.
   const isRow = layout === 'row';
   const month = $('month').value;
   const faves = (state.faves?.[month] ?? ranked(included).slice(0, 4)).filter(f => included.includes(f));

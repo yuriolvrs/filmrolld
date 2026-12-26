@@ -29,7 +29,7 @@ test('a long review is cut with an ellipsis', () => {
   assert.deepEqual(wrap(measure, '', 9, 2), []);
 });
 
-test('front row keeps every poster on the image, picks included', () => {
+test('the favorites layout keeps every poster on the image, picks included', () => {
   for (const size of ['story', 'post']) for (const n of [1, 4, 5, 16, 32, 60]) for (const picks of [0, 1, 3, 4]) {
     const films = Array.from({ length: n }, (_, i) => ({ title: `Film ${i}`, rating: 4 }));
     const boxes = [];

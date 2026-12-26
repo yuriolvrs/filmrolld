@@ -14,8 +14,12 @@ const store = {
   light: { bg: '#f3e7c9', fg: '#14225c', paper: '#fffdf6' },
 };
 const INK = '#1c1013', CREAM = '#fffaf0', CARD_INK = '#14225c';
-const sans = "'Asap Condensed', 'Libre Franklin', sans-serif";
-const tall = "'League Gothic', 'Oswald', sans-serif";
+// Each group has its own lettering; drawTickets picks before anything is drawn (D-50).
+const faces = {
+  office: { sans: "'Asap Condensed', 'Libre Franklin', sans-serif", tall: "'League Gothic', 'Oswald', sans-serif" },
+  store: { sans: "'Saira Condensed', 'Libre Franklin', sans-serif", tall: "'Righteous', 'Libre Franklin', sans-serif" },
+};
+let { sans, tall } = faces.office;
 const hand = "'Caveat', cursive";
 
 // Random paper colours. A match with the ticket beside or above gets one more roll, so it still happens now and then.
@@ -194,7 +198,7 @@ function card(ctx, m, images, box) {
       ctx.arc(x, y, d / 2 - 2, 0, Math.PI * 2);
       ctx.stroke();
       const last = i === rows * cols - 1;
-      text(ctx, last ? 'FREE' : i + 1, x, y + d * 0.12, { size: d * 0.34, family: tall, weight: 400, color: last ? CARD_INK : `${CARD_INK}55`, align: 'center', max: d - 12 });
+      text(ctx, last ? 'FREE' : i + 1, x, y + d * 0.12, { size: d * 0.34, family: tall, weight: 400, color: last ? CARD_INK : `${CARD_INK}88`, align: 'center', max: d - 12 });
       ctx.restore();
       continue;
     }
@@ -302,6 +306,7 @@ export function drawTickets(ctx, m, images) {
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';
+  ({ sans, tall } = faces[m.layout === 'card' ? 'store' : 'office']);
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, 1080, H);
   // Video store stripes, like an old tape sleeve, above the title and under the footer.
@@ -313,7 +318,7 @@ export function drawTickets(ctx, m, images) {
   });
 
   const numbers = [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
-  text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
+  text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: m.layout === 'card' ? 84 : 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
   text(ctx, numbers, 540, edge + 160, { size: 44, color: c.fg, align: 'center', max: 1000 });
   const foot = H - edge - 8, address = 'filmrolld.pages.dev';
   // The loyalty card has the name written on it.

@@ -47,7 +47,7 @@ async function render() {
   const date = new Date(`${month}-15`);
   const s = stats(films);
   const chunks = pages(films);
-  // Front row's picks lead the first image, whenever they were watched.
+  // The Favorites layout's picks lead the first image, whenever they were watched.
   const front = pages([...faves, ...films.filter(f => !faves.includes(f))]);
   const draw = (canvas, of, i, scale) => {
     canvas.width = 360 * scale;
@@ -110,16 +110,6 @@ $('share').onclick = async () => {
     await navigator.share({ files: await files() });
   } catch (error) {
     if (error.name !== 'AbortError') say("Couldn't share. Save the image instead.");
-  }
-};
-
-$('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText('https://filmrolld.pages.dev');
-    $('copy').textContent = 'Link copied';
-    setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2000);
-  } catch {
-    say("Couldn't copy. The link is filmrolld.pages.dev");
   }
 };
 

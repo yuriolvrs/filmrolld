@@ -1,5 +1,5 @@
 // The grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
-export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick', row: 'Front row' };
+export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick', row: 'Favorites' };
 export const SIZES = { story: 640, post: 450 };
 export const SCALE = 3;
 export const PER_IMAGE = 60; // D-12
@@ -49,12 +49,13 @@ export function place(box, n, { gap = 4, label = 0, favorite = false } = {}) {
 
 const themes = {
   dark: { bg: '#14181c', fg: '#e8ecf0', mute: '#9aa6b2', star: '#35d17c', favorite: '#f2b632' },
-  light: { bg: '#f7f8f9', fg: '#14181c', mute: '#5a6673', star: '#11854a', favorite: '#8a5f00' },
+  light: { bg: '#dfe3e7', fg: '#14181c', mute: '#3d4650', star: '#0b6438', favorite: '#7a5300' },
 };
 const sans = "'Libre Franklin', system-ui, sans-serif";
 const tall = "'League Gothic', 'Oswald', sans-serif";
 export const FONTS = [`400 20px ${sans}`, `600 20px ${sans}`, `800 20px ${sans}`, `400 20px ${tall}`,
-  "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'", "700 20px 'Caveat'"];
+  "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'", "700 20px 'Caveat'",
+  "400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'"];
 
 // Text that shrinks to fit maxWidth.
 function write(ctx, text, x, y, { size, weight = 400, family = sans, color, align = 'left', max = 340, spacing = 0 }) {
@@ -111,7 +112,7 @@ export function poster(ctx, film, img, { x, y, w, h }, radius, focus = 0.5) {
 }
 
 // m: layout, size, theme, month, year, films (this image), count, average, fiveStars, username,
-// ratings, favorite, review, faves (up to four, Front row), page, pageCount. images: Map film -> loaded image or null.
+// ratings, favorite, review, faves (up to four, Favorites layout), page, pageCount. images: Map film -> loaded image or null.
 export function drawGrid(ctx, m, images) {
   const c = themes[m.theme], H = SIZES[m.size], story = m.size === 'story';
   const top = story ? SAFE : 0, bottom = H - (story ? SAFE : 0);
@@ -126,7 +127,7 @@ export function drawGrid(ctx, m, images) {
   const part = m.pageCount > 1 ? `${m.page}/${m.pageCount}` : '';
   const address = 'filmrolld.pages.dev';
   const favorite = m.layout === 'fav' && m.favorite && m.films.includes(m.favorite);
-  // Front row: up to four picks in their own row, gold-framed, above the rest (D-49).
+  // Favorites: up to four picks in their own row, gold-framed, above the rest (D-49).
   const faves = m.layout === 'row' ? (m.faves ?? []).filter(f => m.films.includes(f)) : [];
   const films = favorite ? [m.favorite, ...m.films.filter(f => f !== m.favorite)]
     : [...faves, ...m.films.filter(f => !faves.includes(f))];
@@ -202,14 +203,16 @@ export function drawGrid(ctx, m, images) {
     const left = x1 + move - 82;
     const col = { color: c.fg, max: 72 };
     let y = y1 + cap(16, 800);
-    write(ctx, m.month, left, y, { ...col, size: 16, weight: 800 });
-    write(ctx, String(m.year), left, y += 18, { ...col, size: 16, weight: 800 });
-    write(ctx, 'Recap', left, y += 18, { ...col, size: 16, weight: 800 });
+    // One size for all three lines: whatever lets the month name fit the column.
+    let size = 16;
+    do ctx.font = `800 ${size}px ${sans}`; while (ctx.measureText(m.month).width > col.max && --size > 6);
+    for (const [i, line] of [m.month, String(m.year), 'Recap'].entries())
+      write(ctx, line, left, y += i && 18, { ...col, size, weight: 800 });
     y += 6;
     for (const line of [m.count, m.ratings && m.average && `average ${m.average}`, part].filter(Boolean))
       write(ctx, line, left, y += 16, { ...col, size: 11, color: c.mute });
     if (m.username) write(ctx, m.username, left, y2 - 13, { size: 9, color: c.mute, max: 74 });
-    write(ctx, address, left, y2, { size: 8.5, color: c.mute, max: 76 });
+    write(ctx, address, left, y2, { size: 9, weight: 600, color: c.star, max: 76 });
   } else {
     const start = y1 - head - (faves.length ? HEAD : 0);
     let y = y2; // bottom of what has been drawn so far
@@ -259,7 +262,7 @@ export function drawGrid(ctx, m, images) {
       y = line + (story ? 47 : 20);
     }
     if (m.username) write(ctx, m.username, L, y + 19, { size: 11, color: c.mute, max: 190 });
-    write(ctx, address, m.username ? R : 180, y + 19, { size: 11, color: c.mute, align: m.username ? 'right' : 'center' });
+    write(ctx, address, m.username ? R : 180, y + 19, { size: 12, weight: 600, color: c.star, align: m.username ? 'right' : 'center' });
   }
 
   cells.forEach((cell, i) => {
