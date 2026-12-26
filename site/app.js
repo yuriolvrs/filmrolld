@@ -409,6 +409,18 @@ addEventListener('drop', event => {
 
 $('month').onchange = $('reviewed').onchange = $('retry').onclick = refresh;
 for (const input of document.querySelectorAll('input[type=radio], #showName, #showRatings, #showReview')) input.onchange = draw;
+// Scrolls a group to the left edge while it and its neighbours are still changing width.
+function follow(group) {
+  const thumbs = $('thumbs'), from = thumbs.scrollLeft, start = performance.now();
+  const length = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
+  const step = now => {
+    const t = length ? Math.min(1, (now - start) / length) : 1;
+    thumbs.scrollTo({ left: from + (group.offsetLeft - 8 - from) * (1 - (1 - t) ** 3), behavior: 'instant' });
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // Tapping a group opens it on the layout last picked there; tapping the open one closes it.
 const lastLayout = new Map();
 for (const group of document.querySelectorAll('.group')) {
@@ -421,7 +433,7 @@ for (const group of document.querySelectorAll('.group')) {
     }
     if (!opening) return; // the picture stays as it is
     (lastLayout.get(group) ?? group.querySelector('input')).checked = true;
-    $('thumbs').scrollLeft = group.offsetLeft - 8;
+    follow(group);
     draw();
   };
   for (const input of group.querySelectorAll('input')) input.onchange = () => { lastLayout.set(group, input); draw(); };
