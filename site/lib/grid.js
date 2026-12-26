@@ -52,20 +52,23 @@ const themes = {
   light: { bg: '#dfe3e7', fg: '#14181c', mute: '#3d4650', star: '#0b6438', favorite: '#7a5300' },
 };
 const sans = "'Libre Franklin', system-ui, sans-serif";
-const tall = "'League Gothic', 'Oswald', sans-serif";
-// The web fonts each image uses, so that only those are downloaded. Layouts not listed are Diary ones.
+// The web fonts each image uses, so that only those are downloaded. Layouts not listed are Diary ones,
+// which use Libre Franklin only.
 const UI = ["400 20px 'Libre Franklin'", "600 20px 'Libre Franklin'", "700 20px 'Libre Franklin'", "800 20px 'Libre Franklin'"];
 const OFFICE = ["400 20px 'League Gothic'", "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'"];
-const STORE = ["400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'"];
+const STORE = ["400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'", "400 20px 'VT323'"];
 const LETTERING = ["400 20px 'Anton'", "700 20px 'Orbitron'", "400 20px 'Chewy'", "400 20px 'Patrick Hand'", "700 20px 'Courier Prime'",
   "700 20px 'Playfair Display'", "700 20px 'Dancing Script'", "400 20px 'Creepster'", "400 20px 'Rye'"];
+const MODERN = ["600 20px 'Barlow Condensed'", "700 20px 'Barlow Condensed'"];
+const CINEMA = ["400 20px 'Limelight'", "400 20px 'Anton'"];
 const extra = {
   roll: OFFICE, stubs: OFFICE, golden: OFFICE, rack: STORE, aisles: STORE,
-  lobby: OFFICE, marquee: OFFICE, counter: OFFICE, vending: OFFICE,
+  lobby: CINEMA, marquee: CINEMA, counter: CINEMA, vending: CINEMA,
+  wide: MODERN, black: MODERN, white: MODERN, wallet: MODERN,
   card: [...STORE, "700 20px 'Caveat'"], tapes: [...STORE, ...LETTERING],
-  receipt: [...STORE, "400 20px 'VT323'"], pick: [...STORE, "400 20px 'Patrick Hand'"],
+  receipt: STORE, pick: [...STORE, "400 20px 'Patrick Hand'"],
 };
-export const fontsFor = layout => [...UI, ...extra[layout] ?? ["400 20px 'League Gothic'"]];
+export const fontsFor = layout => [...UI, ...extra[layout] ?? []];
 
 // Text that shrinks to fit maxWidth.
 function write(ctx, text, x, y, { size, weight = 400, family = sans, color, align = 'left', max = 340, spacing = 0 }) {
@@ -156,13 +159,13 @@ export function drawGrid(ctx, m, images) {
   // Big month: the whole title on one line, as large as the width allows.
   const big = [title, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' ').toUpperCase();
   let bigSize = story ? 92 : 54;
-  do ctx.font = `400 ${bigSize}px ${tall}`; while (ctx.measureText(big).width > 340 && --bigSize > 6);
+  do ctx.font = `800 ${bigSize}px ${sans}`; while (ctx.measureText(big).width > 340 && --bigSize > 6);
   let head, tail, review = [];
   if (m.layout === 'big') {
-    head = cap(bigSize, 400, tall) + GAP;
+    head = cap(bigSize, 800) + GAP;
     tail = GAP + (story ? 47 : 20) + 19;
   } else if (wall) {
-    head = cap(34, 400, tall) + GAP;
+    head = cap(30, 800) + GAP;
     tail = 19;
   } else {
     head = cap(28, 800) + 22 + GAP;
@@ -227,12 +230,12 @@ export function drawGrid(ctx, m, images) {
     const start = y1 - head - (faves.length ? HEAD : 0);
     let y = y2; // bottom of what has been drawn so far
     if (m.layout === 'big') {
-      const base = start + cap(bigSize, 400, tall);
-      write(ctx, big, 180, base, { size: bigSize, family: tall, color: c.fg, align: 'center' });
+      const base = start + cap(bigSize, 800);
+      write(ctx, big, 180, base, { size: bigSize, weight: 800, color: c.fg, align: 'center' });
     } else if (wall) {
-      const base = start + cap(34, 400, tall);
+      const base = start + cap(30, 800);
       const taken = write(ctx, [numbers, part].filter(Boolean).join(' · '), R, base, { size: 12, color: c.mute, align: 'right', max: 130 });
-      write(ctx, title.toUpperCase(), L, base, { size: 34, family: tall, color: c.fg, max: R - L - taken - 10 });
+      write(ctx, title.toUpperCase(), L, base, { size: 30, weight: 800, color: c.fg, max: R - L - taken - 10 });
     } else {
       const base = start + cap(28, 800);
       write(ctx, title, L, base, { size: 28, weight: 800, color: c.fg, max: R - L, spacing: -0.5 });
@@ -263,7 +266,7 @@ export function drawGrid(ctx, m, images) {
       stats.forEach(([value, name], i) => {
         const x = L + (R - L) * (i + 0.5) / stats.length;
         if (story) {
-          write(ctx, value, x, line + 34, { size: 30, family: tall, color: c.fg, align: 'center' });
+          write(ctx, value, x, line + 34, { size: 28, weight: 800, color: c.fg, align: 'center' });
           write(ctx, name, x, line + 47, { size: 11, color: c.mute, align: 'center', max: 100 });
         } else {
           write(ctx, `${value} ${name}`, x, line + 20, { size: 13, weight: 600, color: c.fg, align: 'center', max: 100 });

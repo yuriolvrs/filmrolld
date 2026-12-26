@@ -2,10 +2,11 @@
 import { SIZES, SCALE, starText, wrap, poster } from './grid.js';
 import { STORE_DRAW } from './store.js';
 import { CINEMA_LAYOUTS, drawCinema } from './cinema.js';
+import { MODERN_LAYOUTS, MODERN_DRAW, MODERN_FACE } from './modern.js';
 
 export const TICKETS = {
   roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket',
-  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS,
+  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS, ...MODERN_LAYOUTS,
 };
 const inStore = layout => layout === 'card' || layout in STORE_DRAW;
 
@@ -27,6 +28,8 @@ const faces = {
 };
 let { sans, tall } = faces.office;
 const hand = "'Caveat', cursive";
+// The video store's small print looks like it came off the till.
+const till = "'VT323', monospace";
 
 // Random paper colours. A match with the ticket beside or above gets one more roll, so it still happens now and then.
 export function colours(n, cols, seed) {
@@ -318,6 +321,7 @@ const DRAW = { roll, stubs, card, golden, ...STORE_DRAW };
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {
   if (m.layout in CINEMA_LAYOUTS) return drawCinema(ctx, m, images);
+  if (m.layout in MODERN_LAYOUTS) return drawCinema(ctx, m, images, MODERN_DRAW[m.layout], MODERN_FACE);
   const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -335,12 +339,13 @@ export function drawTickets(ctx, m, images) {
 
   const numbers = [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
   text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: video ? 84 : 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
-  text(ctx, numbers, 540, edge + 160, { size: 44, color: c.fg, align: 'center', max: 1000 });
+  const small = video ? { family: till, weight: 400 } : {};
+  text(ctx, numbers, 540, edge + 160, { ...small, size: video ? 52 : 44, color: c.fg, align: 'center', max: 1000 });
   const foot = H - edge - 8, address = 'filmrolld.pages.dev';
   // The loyalty card has the name written on it.
   const name = m.layout === 'card' ? null : m.username;
-  if (name) text(ctx, name, 40, foot, { size: 40, color: c.fg, max: 500 });
-  text(ctx, address, name || m.layout === 'card' ? 1040 : 540, foot, { size: 40, color: c.fg, align: name || m.layout === 'card' ? 'right' : 'center' });
+  if (name) text(ctx, name, 40, foot, { ...small, size: video ? 48 : 40, color: c.fg, max: 500 });
+  text(ctx, address, name || m.layout === 'card' ? 1040 : 540, foot, { ...small, size: video ? 48 : 40, color: c.fg, align: name || m.layout === 'card' ? 'right' : 'center' });
 
   const films = m.films.map(f => ({ film: f, day: Number(f.watchedDate.slice(8, 10)) }));
   // The images map and the favorite are keyed by the film itself, so pass views that keep that link.

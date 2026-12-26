@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawTickets, TICKETS, colours } from '../site/lib/tickets.js';
 import { daysLate, lettersFor } from '../site/lib/store.js';
+import { best } from '../site/lib/cinema.js';
 import { drawGrid, fontsFor, LAYOUTS } from '../site/lib/grid.js';
 
 // A stand-in canvas that fails on any NaN or negative radius, which a real one ignores silently.
@@ -56,4 +57,10 @@ test('late fees count the days after the month ends; tapes letter by genre', () 
 test('the colour shuffle repeats for the same seed', () => {
   assert.deepEqual(colours(20, 3, 7), colours(20, 3, 7));
   assert.notDeepEqual(colours(20, 3, 7), colours(20, 3, 8));
+});
+
+test('a rewatched film gets one screen, the favorite first', () => {
+  const films = [{ title: 'Heat', rating: 5 }, { title: 'Heat', rating: 5 }, { title: 'Ran', rating: 3 }, { title: 'Up', rating: 4 }];
+  assert.deepEqual(best({ films, favorite: films[2] }).map(f => f.title), ['Ran', 'Heat', 'Up']);
+  assert.deepEqual(best({ films, favorite: undefined }).map(f => f.title), ['Heat', 'Up', 'Ran']);
 });

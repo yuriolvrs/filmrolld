@@ -1,24 +1,34 @@
 // The cinema images (D-63): the parts of a cinema outside the screening room. Drawn in a 360-wide space,
 // like the grid. Dark and light change what surrounds each object, not the object.
-import { SIZES, SCALE, starText, wrap, fit, poster } from './grid.js';
+import { SIZES, SCALE, starText, fit, poster } from './grid.js';
 
 export const CINEMA_LAYOUTS = { lobby: 'Lobby', marquee: 'Marquee', counter: 'Ticket counter', vending: 'Vending machine' };
 
-const tall = "'League Gothic', 'Oswald', sans-serif", sans = "'Asap Condensed', 'Libre Franklin', sans-serif";
+// Each group has its own lettering; drawCinema sets it before anything is drawn (D-65).
+const CINEMA_FACE = { tall: "'Limelight', serif", tallWeight: 400, sans: "'Anton', 'Oswald', sans-serif", weight: 400, title: 1 };
+export let tall = CINEMA_FACE.tall, sans = CINEMA_FACE.sans;
+let { tallWeight, weight } = CINEMA_FACE, title = 1;
 
-function say(ctx, value, x, y, size, color, { align = 'center', family = sans, weight = family === tall ? 400 : 700, max } = {}) {
-  ctx.font = `${weight} ${size}px ${family}`;
+export function say(ctx, value, x, y, size, color, { align = 'center', family = sans, max } = {}) {
+  ctx.font = `${family === tall ? tallWeight : weight} ${size}px ${family}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.fillText(value, x, y, max);
 }
 // One line, cut with … when it does not fit.
-function short(ctx, value, width, size, family = sans) {
-  ctx.font = `${family === tall ? 400 : 700} ${size}px ${family}`;
-  return wrap(t => ctx.measureText(t).width, value, width, 1)[0] ?? '';
+export function short(ctx, value, width, size, family = sans) {
+  ctx.font = `${family === tall ? tallWeight : weight} ${size}px ${family}`;
+  if (ctx.measureText(value).width <= width) return value;
+  let cut = value;
+  while (cut && ctx.measureText(`${cut}…`).width > width) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
 }
-const box = (ctx, x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); };
-function round(ctx, x, y, w, h, r, fill) {
+// A title squeezed to as little as 80% of its width before it is cut with ….
+export function squeezed(ctx, value, x, y, room, size, color, { align = 'left', family = sans } = {}) {
+  say(ctx, short(ctx, value, room * 1.25, size, family), x, y, size, color, { align, family, max: room });
+}
+export const box = (ctx, x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); };
+export function round(ctx, x, y, w, h, r, fill) {
   ctx.fillStyle = fill;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
@@ -57,17 +67,19 @@ function bulbs(ctx, x, y, w, h) {
 }
 
 const numbers = m => [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
-function header(ctx, m, y, size, color, soft) {
-  say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, y, size, color, { family: tall, max: 310 });
+export function header(ctx, m, y, size, color, soft, max = 320) {
+  say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, y, size * title, color, { family: tall, max });
   say(ctx, numbers(m), 180, y + 18, 11, soft, { max: 310 });
 }
-function footer(ctx, m, y, color, soft) {
+export function footer(ctx, m, y, color, soft) {
   if (m.username) say(ctx, m.username, 14, y, 11, soft, { align: 'left', max: 150 });
   say(ctx, 'filmrolld.pages.dev', m.username ? 346 : 180, y, 12, color, { align: m.username ? 'right' : 'center' });
 }
 // The favorite first, then the highest rated.
-const best = m => [...new Set([m.favorite, ...[...m.films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))])].filter(f => m.films.includes(f));
-const stars = (m, film) => (m.ratings ? starText(film.rating) : '');
+// A rewatch is listed once, so one film never fills two screens.
+export const best = m => [m.favorite, ...[...m.films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))]
+  .filter((f, i, all) => m.films.includes(f) && all.findIndex(g => g?.title === f.title) === i);
+export const stars = (m, film) => (m.ratings ? starText(film.rating) : '');
 
 // Backlit poster cases on the lobby wall.
 function lobby(ctx, m, images, { H, T, B, light }) {
@@ -77,7 +89,7 @@ function lobby(ctx, m, images, { H, T, B, light }) {
   ctx.strokeStyle = light ? '#a98448' : '#6e5430';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(12, T + 5, 336, 58);
-  const title = () => say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, T + 37, 32, red, { family: tall, max: 310 });
+  const title = () => say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, T + 37, 27, red, { family: tall, max: 310 });
   if (light) title();
   else glowing(ctx, red, 12, title);
   say(ctx, numbers(m), 180, T + 55, 11, soft, { max: 310 });
@@ -117,7 +129,7 @@ function marquee(ctx, m, images, { H, T, B, story, light }) {
   box(ctx, 24, T + 15, 312, B - T - 54, light ? '#fffdf6' : '#f7f3e8');
   if (story) say(ctx, 'NOW SHOWING', 180, T + 45, 22, '#8c1c22', { family: tall });
   const head = T + (story ? 77 : 50);
-  header(ctx, m, head, 32, '#111', '#6b5a50');
+  header(ctx, m, head, 27, '#111', '#6b5a50', 286);
 
   const n = m.films.length, top = head + 27, height = B - 41 - top;
   // Another column once the lines would get tighter than 13.
@@ -129,7 +141,7 @@ function marquee(ctx, m, images, { H, T, B, story, light }) {
     // Ratings need a column to themselves, which three columns do not have.
     const rating = cols < 3 ? stars(m, film) : '', room = w - 6 - (rating ? (cols > 1 ? 36 : 64) : 0);
     box(ctx, x, y + step - 1, w - 6, 1, '#0002');
-    say(ctx, short(ctx, film.title.toUpperCase(), room, size, tall), x + 2, base, size, '#111', { align: 'left', family: tall });
+    squeezed(ctx, film.title.toUpperCase(), x + 2, base, room, size, '#111');
     if (rating) say(ctx, rating, x + w - 8, base - 1, cols > 1 ? Math.min(8, size) : Math.min(10, size), '#8c1c22', { align: 'right', max: cols > 1 ? 34 : 60 });
   });
   footer(ctx, m, B - 5, light ? '#2a1712' : '#f6f3ee', light ? '#7a5d50' : '#a39a94');
@@ -147,7 +159,7 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
   box(ctx, 0, 0, 360, H, light ? '#ece7de' : '#0d0b10');
   round(ctx, 8, T + 1, 344, bottom() - T - 1, 10, blend(ctx, 0, T, 0, bottom(), '#454a52', '#17191d'));
   box(ctx, 15, T + 8, 330, bottom() - T - 15, '#050b1f');
-  header(ctx, m, T + 37, 28, '#ffb056', '#8fa4d6');
+  header(ctx, m, T + 37, 25, '#ffb056', '#8fa4d6');
   box(ctx, 15, T + 61, 330, 17, '#1b2a57');
   const label = (value, x, align = 'center') => say(ctx, value, x, T + 73, 9, '#ffd23f', { align });
   const step = Math.min(cols > 1 ? 15 : 20, (bottom() - 9 - rowsTop) / rows), size = Math.min(11.5, step * 0.82), w = 330 / cols;
@@ -159,12 +171,12 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
     if ((i % rows) % 2) box(ctx, x, y, w, step, '#ffffff09');
     if (cols === 1) {
       say(ctx, String(i % 4 + 1), x + 23, base, size, '#6f97ff');
-      say(ctx, short(ctx, film.title.toUpperCase(), 190, size), 62, base, size, '#6dffb4', { align: 'left' });
+      squeezed(ctx, film.title.toUpperCase(), 62, base, 190, size, '#6dffb4');
       say(ctx, day, 268, base, size, '#fff');
       if (rating) say(ctx, rating, 338, base, size * 0.9, '#ff7a6a', { align: 'right' });
     } else {
       say(ctx, day, x + 9, base, size, '#fff', { align: 'left' });
-      say(ctx, short(ctx, film.title.toUpperCase(), w - (rating ? 76 : 36), size), x + 29, base, size, '#6dffb4', { align: 'left' });
+      squeezed(ctx, film.title.toUpperCase(), x + 29, base, w - (rating ? 76 : 36), size, '#6dffb4');
       if (rating) say(ctx, rating, x + w - 5, base, Math.min(8, size), '#ff7a6a', { align: 'right', max: 40 });
     }
   });
@@ -192,7 +204,7 @@ function counter(ctx, m, images, { H, T, B, story, light }) {
       box(ctx, x + 12, top + (story ? 9 : 6), 80, band - (story ? 10 : 4), '#fff');
       say(ctx, 'NOW SHOWING', x + 52, top + band - 3, story ? 12 : 9, '#111', { family: tall, max: 76 });
       poster(ctx, film, images.get(film), { x: x + 52 - pw / 2, y: top + band + 7, w: pw, h: ph }, 0);
-      say(ctx, short(ctx, film.title.toUpperCase(), 92, story ? 11 : 9, tall), x + 52, top + screen - (story ? 17 : 6), story ? 11 : 9, '#14255e', { family: tall });
+      say(ctx, short(ctx, film.title.toUpperCase(), 92, story ? 11 : 9), x + 52, top + screen - (story ? 17 : 6), story ? 11 : 9, '#14255e');
       if (story && stars(m, film)) say(ctx, stars(m, film), x + 52, top + screen - 7, 8.5, '#c0262c');
     });
   }
@@ -209,7 +221,7 @@ function vending(ctx, m, images, { H, T, B, light }) {
   round(ctx, 10, T + 1, 340, B - T - 26, 14, blend(ctx, 10, 0, 350, 0, '#4a0a10', '#a81c24', '#c2282f', '#8d151c', '#3d070b'));
   for (const x of [26, 300]) box(ctx, x, B - 25, 34, 7, '#15151a');
   round(ctx, 20, T + 9, 320, 60, 6, blend(ctx, 0, T + 9, 0, T + 69, '#2a0c0f', '#12060a'));
-  glowing(ctx, '#ffcf6b', 10, () => say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, T + 40, 30, '#ffe3a3', { family: tall, max: 300 }));
+  glowing(ctx, '#ffcf6b', 10, () => say(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 180, T + 40, 25, '#ffe3a3', { family: tall, max: 300 }));
   say(ctx, numbers(m), 180, T + 59, 10.5, '#e8b9a0', { max: 300 });
 
   const top = T + 75, glass = B - 75 - top;
@@ -234,26 +246,25 @@ function vending(ctx, m, images, { H, T, B, light }) {
       ctx.ellipse(x + w / 2 + c * w * 0.22, base + 1, w * 0.09, Math.min(5.5, shelf * 0.3), 0.4, -0.2, 3.5);
       ctx.stroke();
     }
-    box(ctx, x + 1, base + shelf * 0.33, w - 2, shelf * 0.45, '#14100a');
+    if (stars(m, film)) box(ctx, x + 1, base + shelf * 0.33, w - 2, shelf * 0.45, '#14100a');
     if (stars(m, film)) say(ctx, stars(m, film), x + w / 2, base + shelf * 0.68, Math.min(8.5, shelf * 0.42), '#ffd23f', { max: w - 4 });
   });
   shape(ctx, [[60, top + 5], [130, top + 5], [23, top + glass * 0.74], [23, top + glass * 0.34]], '#ffffff12');
 
   round(ctx, 286, top, 56, glass, 6, blend(ctx, 286, 0, 342, 0, '#8f959e', '#e9ecf0', '#777d86'));
   box(ctx, 291, top + 8, 46, 82, '#050b08');
-  say(ctx, 'TOP PICK', 314, top + 19, 10, '#4dff8a', { family: tall });
+  say(ctx, 'TOP PICK', 314, top + 19, 10, '#4dff8a', { max: 34 });
   const [first] = best(m);
   poster(ctx, first, images.get(first), { x: 297, y: top + 25, w: 34, h: 51 }, 0);
   if (stars(m, first)) say(ctx, stars(m, first), 314, top + 86, 8, '#4dff8a', { max: 42 });
   for (let k = 0; k < 12; k++) {
     const x = 292 + (k % 3) * 15.5, y = top + 98 + Math.floor(k / 3) * 16;
     round(ctx, x, y, 13, 13, 3, '#20242b');
-    say(ctx, 'ABCD1234EFGH'[k], x + 6.5, y + 10, 8, '#fff');
+    say(ctx, '123456789*0#'[k], x + 6.5, y + 10, 8, '#fff');
   }
   round(ctx, 294, top + 172, 40, 34, 4, '#20242b');
   box(ctx, 300, top + 180, 28, 3, '#000');
   box(ctx, 300, top + 190, 28, 10, '#0d3b63');
-  say(ctx, 'TAP', 314, top + 198, 8, '#bfe3ff');
   // The coin slot only fits the taller machine.
   if (glass > 290) {
     round(ctx, 302, top + 218, 24, 34, 4, '#20242b');
@@ -262,23 +273,18 @@ function vending(ctx, m, images, { H, T, B, light }) {
     dot(ctx, 314, top + 270, 5, '#5b616b');
   }
 
+  // The pickup flap.
   round(ctx, 46, B - 68, 210, 36, 5, '#14060a');
-  box(ctx, 52, B - 64, 198, 16, blend(ctx, 0, B - 64, 0, B - 48, '#8a929e', '#1b1f26'));
-  say(ctx, 'PUSH', 151, B - 36, 11, '#d5d9df', { family: tall });
-  ctx.save();
-  ctx.translate(218, B - 47);
-  ctx.rotate(-0.12);
-  round(ctx, 0, 0, 42, 20, 3, '#f4c95d');
-  say(ctx, 'ADMIT ONE', 21, 13, 8, '#2a1a05', { family: tall });
-  ctx.restore();
+  box(ctx, 52, B - 63, 198, 26, blend(ctx, 0, B - 63, 0, B - 37, '#8a929e', '#1b1f26'));
   footer(ctx, m, B - 1, light ? '#1d1a16' : '#fff', light ? '#57503f' : '#8b94a0');
 }
 
 export const CINEMA_DRAW = { lobby, marquee, counter, vending };
 
-export function drawCinema(ctx, m, images) {
+export function drawCinema(ctx, m, images, draw = CINEMA_DRAW[m.layout], face = CINEMA_FACE) {
+  ({ tall, sans, tallWeight, weight, title } = face);
   const H = SIZES[m.size], story = m.size === 'story', T = story ? 45 : 15, k = m.scale ?? SCALE; // D-36
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';
-  CINEMA_DRAW[m.layout](ctx, m, images, { H, T, B: H - T, story, light: m.theme === 'light' });
+  draw(ctx, m, images, { H, T, B: H - T, story, light: m.theme === 'light' });
 }
