@@ -1176,13 +1176,13 @@ function build() {
     #rewind-card b { display: block; font-weight: 800; font-size: 1.1rem; }
     #rewind-card mark { background: none; color: var(--accent); }
     #rewind-card small { display: block; color: var(--muted); font-size: .875rem; }
-    #rewind-view { width: 100%; max-width: 30rem; height: 100%; height: 100dvh; max-height: 100%; max-height: 100dvh; margin: auto; padding: 12px; border: 0; background: var(--gap); color: var(--text); }
-    #rewind-view[open] { display: flex; flex-direction: column; gap: 10px; }
+    #rewind-view { width: 100%; max-width: 30rem; height: 100%; height: 100dvh; max-height: 100%; max-height: 100dvh; margin: auto; padding: 8px 4px; border: 0; background: var(--gap); color: var(--text); }
+    #rewind-view[open] { display: flex; flex-direction: column; gap: 4px; }
     /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
     #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
     #rewind-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     html:has(#rewind-view[open]) { overflow: hidden; }
-    #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; }
+    #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
     #rewind-view .strip i { flex: 1; border-radius: 2px; background: var(--line); }
     #rewind-view .strip i.on { background: var(--text); }
     #rewind-view .head { display: flex; align-items: center; gap: 8px; }
@@ -1191,7 +1191,7 @@ function build() {
     #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #rewind-view .icon { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
     #rewind-view .icon.close { width: 44px; min-height: 44px; background: none; border-color: transparent; }
-    #rewind-view .move { display: flex; gap: 8px; }
+    #rewind-view .move { display: flex; gap: 8px; padding: 0 4px; }
     #rewind-view .move button:not(.icon) { flex: 1; min-width: 0; min-height: 48px; padding: 0 .25rem; font-size: .9rem; white-space: nowrap; }
     #rewind-view .save { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
     #rewind-view button:disabled { opacity: .4; cursor: default; }
@@ -1209,7 +1209,10 @@ function build() {
     #rewind-picker .option[aria-current] { color: var(--accent); font-weight: 800; }
     #rewind-view.loading .move, #rewind-view.loading .strip { visibility: hidden; }
     #rewind-view.loading p { opacity: 0; } /* the page itself says it; this is for screen readers */
-    #rewind-view p { min-height: 1.25rem; line-height: 1.25rem; margin: 0; text-align: center; color: var(--muted); font-size: .875rem; }
+    /* Messages lie over the frame, so they never make it smaller. */
+    #rewind-view p { position: absolute; left: 8px; right: 8px; bottom: 2px; margin: 0; padding: 4px 8px; border-radius: 6px; background: var(--panel); text-align: center; font-size: .8rem; }
+    #rewind-view p:empty, #rewind-view p.unseen { clip-path: inset(50%); }
+    #rewind-view .save svg { vertical-align: -6px; margin-right: 6px; }
   ` }));
   card = el('button', { type: 'button', id: 'rewind-card' });
   document.querySelector('#results .look .bar').after(card);
@@ -1221,7 +1224,7 @@ function build() {
   count = el('select');
   count.setAttribute('aria-label', 'Go to page');
   count.onchange = () => { go(Number(count.value)); count.value = at; }; // stays put while the reel is moving
-  status = el('p', { role: 'status' });
+  status = el('p');
   status.setAttribute('role', 'status');
   // Up and down, the way the reel moves.
   const button = (label, path, className) => {
@@ -1240,7 +1243,7 @@ function build() {
   change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
   change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
-    strip, el('div', { className: 'head' }, count, position, close), el('div', { className: 'stage' }, canvas), status, el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, count, position, close), el('div', { className: 'stage' }, canvas, status), el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1430,6 +1433,8 @@ function label() {
   const missing = page.missing?.();
   save.disabled = Boolean(missing);
   status.textContent = missing ?? note;
+  status.className = '';
+  saved(false);
   change.hidden = !page.picks?.().length;
 }
 
@@ -1543,7 +1548,7 @@ function go(to, from = 0) {
 function drag(target) {
   let start = null, pull = null;
   target.onpointerdown = event => {
-    if (rolling) return;
+    if (rolling || !pages.length) return; // nothing to pull while it loads
     start = { y: event.clientY, time: event.timeStamp };
     pull = null;
     target.setPointerCapture(event.pointerId);
@@ -1593,6 +1598,18 @@ function saveImage() {
     const link = el('a', { href: URL.createObjectURL(blob), download: `filmrolld-${YEAR}-${pages[at].name}.png` });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    status.textContent = 'Your browser is saving it. Look in your Downloads folder.';
+    // A tick on the button; the sentence is only read out.
+    status.textContent = 'Saved to your Downloads folder.';
+    status.className = 'unseen';
+    saved(true);
   }, 'image/png');
+}
+
+let untick = 0;
+function saved(done) {
+  clearTimeout(untick);
+  if (done) {
+    save.innerHTML = `${icon('M5 13l4 4L19 7')}Saved`;
+    untick = setTimeout(() => saved(false), 2000);
+  } else save.textContent = 'Save image';
 }
