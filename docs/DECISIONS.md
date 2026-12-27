@@ -80,12 +80,13 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-75 | The year recap's first version has AI pages. Changes D-15 for the recap; the monthly AI headline stays version 2, and D-16 still applies. If the model test runs long, the recap comes out after New Year (2026-12-27) | Owner's choice |
 | D-76 | A line quoted from a review is copied word for word, with "…" on any side where the review goes on (2026-12-27) | Owner's instruction |
 | D-77 | People reach the year recap from a card on the results page, shown after the upload. With only a username, the card asks for the ZIP (2026-12-27) | Owner picked mockup A |
-| D-78 | The year recap is called 2026 Rewind. The card reads "Your 2026 Rewind is ready" (2026-12-27) | Owner's pick: short, a film word and a familiar kind of recap |
+| D-78 | The year recap is called 2026 Rewind. The card reads "Your 2026 Rewind is ready!" with "2026 Rewind" in green (2026-12-27, changed 2026-12-28) | Owner's pick: short, a film word and a familiar kind of recap |
 | D-79 | 2026 Rewind is a film reel: black film frames with sprocket holes that move up and down, each with its own movie object and no orange. It adds frames for time watched, your composer, your ratings and "Now showing", which opens the 2026 releases (2026-12-27) | Owner's choice from mockups, with their changes |
 | D-80 | Each Rewind frame animates what it shows, for under 5 seconds, then stops. The reel follows a finger up and down. With animations turned off on the device, frames appear finished and change with a short fade. The longest review is typed onto a phone screen, not a paper script (2026-12-27) | Owner's request; respecting the device setting is common web practice |
 | D-81 | The Rewind releases part adds three frames: Day one (films seen the day they came out), your hidden gem (least rated on TMDB among your five-star films) and most seen actor. The awards frame shows the faces of directors and actors, with the film named under them (2026-12-27) | Owner's choice from mockups |
 | D-82 | Rewind choices are made while viewing, by tapping a slot or "Edit picks", with a search and each film's year. The month films and top 10 start filled in; favorites and awards start empty. Favorites need all four to save, awards at least one. Actor of the year lists the actor's 2026 films from TMDB, watched or not (2026-12-28) | Owner asked how choosing works and to build it; the films list is their request |
 | D-83 | 2026 Rewind is on for everyone who uploads their export, before the phone checks (2026-12-28) | Owner's call: nobody should need a special link |
+| D-84 | The Rewind opens on a film countdown that turns into the Filmrolld 2026 Rewind title, and ends on a ticket to post. The ticket shows the four favorites, or four random five-star films until all four are picked (2026-12-28) | Owner's pick from the start and end mockups |
 
 ## Why D-20
 

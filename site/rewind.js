@@ -98,7 +98,7 @@ function say(ctx, text, y, size = 13, { x = 30, width = 300, color = CREAM, weig
 const progress = time => (start, length = 0.3) => time === Infinity ? 1 : 1 - (1 - Math.min(1, Math.max(0, (time - start) / length))) ** 3;
 
 // Black film with holes down both edges. The footer goes on with it.
-function film(ctx, m) {
+function film(ctx, m, foot = true) {
   rect(ctx, FILM, 0, 0, 360, 640);
   for (let y = 8; y < 640; y += 32) { rect(ctx, CREAM, 7, y, 11, 12); rect(ctx, CREAM, 342, y, 11, 12); }
   // Everything but the film and its holes is drawn a little smaller, clear of Instagram's top and bottom (D-36).
@@ -107,8 +107,17 @@ function film(ctx, m) {
   ctx.translate(-180, -321);
   rect(ctx, '#f1ead840', 28, 8, 304, 1);
   rect(ctx, '#f1ead840', 28, 633, 304, 1);
+  if (!foot) return;
   if (m.username) write(ctx, `@${m.username}`, 30, 612, 10, { weight: 800, max: 150 });
   write(ctx, 'filmrolld.pages.dev', 330, 612, 10, { weight: 800, align: 'right', max: 150 });
+}
+
+// The site's name in its own lettering, green F first, centred on x.
+function logo(ctx, x, y, size, color = CREAM, first = HI) {
+  ctx.font = `400 ${size}px 'Limelight', serif`;
+  const left = x - ctx.measureText('Filmrolld').width / 2;
+  write(ctx, 'F', left, y, size, { family: "'Limelight', serif", weight: 400, color: first });
+  write(ctx, 'ilmrolld', left + ctx.measureText('F').width, y, size, { family: "'Limelight', serif", weight: 400, color });
 }
 
 const title = (ctx, text) => disp(ctx, text, 30, 22, 36);
@@ -1045,8 +1054,82 @@ function awardsPage(data, out) {
   };
 }
 
+// The first page: the countdown before a film starts, then the title.
+function startPage() {
+  return {
+    name: 'start',
+    length: 3.9,
+    alt: `Filmrolld ${YEAR} Rewind`,
+    draw(ctx, m) {
+      film(ctx, m, false);
+      faded(ctx, 1 - m.p(3, 0.4), () => {
+        rect(ctx, '#f1ead859', 10, 320, 340, 1);
+        rect(ctx, '#f1ead859', 180, 150, 1, 340);
+        ctx.strokeStyle = CREAM;
+        ctx.lineWidth = 3;
+        for (const r of [128, 104]) { ctx.beginPath(); ctx.arc(180, 320, r, 0, Math.PI * 2); ctx.stroke(); }
+        if (m.time >= 3) return;
+        const turn = (m.time % 1) * Math.PI * 2;
+        ctx.strokeStyle = HI;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(180, 320);
+        ctx.lineTo(180 + 128 * Math.sin(turn), 320 - 128 * Math.cos(turn));
+        ctx.stroke();
+        disp(ctx, String(3 - Math.floor(m.time)), 180, 238, 120, { align: 'center' });
+      });
+      const shown = m.p(3.2, 0.7);
+      faded(ctx, shown, () => {
+        const y = 14 * (1 - shown);
+        logo(ctx, 180, 190 + y, 46);
+        disp(ctx, String(YEAR), 180, 260 + y, 96, { align: 'center' });
+        disp(ctx, 'Rewind', 180, 356 + y, 96, { align: 'center' });
+        write(ctx, m.username ? `Your year in film, @${m.username}.` : 'Your year in film.', 180, 478 + y, 14, { align: 'center', color: SOFT });
+      });
+    },
+  };
+}
+
+// The last page: a ticket to post, with the four favorites, or four five-star films picked at random.
+function ticketPage(data) {
+  const favorites = chosen('favorites', [null, null, null, null]);
+  // Shuffled once, so the ticket stays the same while it is on screen and when saved.
+  const spare = data.films.map(f => [f, Math.random()])
+    .sort(([a, x], [b, y]) => ((b.rating === 5) - (a.rating === 5)) || (a.rating === 5 ? x - y : (b.rating ?? 0) - (a.rating ?? 0)))
+    .slice(0, 4).map(([f]) => f);
+  const four = () => {
+    const picked = favorites.map(key => data.films.find(f => f.key === key));
+    return picked.every(Boolean) ? picked : spare;
+  };
+  const stats = [[data.films.length, 'films'], [data.watches.length, 'watches'], [data.days, 'days']];
+  return {
+    name: 'ticket',
+    length: 1.8,
+    get alt() { return `Your ${YEAR} ticket: ${stats.map(([n, t]) => `${n} ${t}`).join(', ')}, with ${four().map(f => f.title).join(', ')}`; },
+    draw(ctx, m) {
+      film(ctx, m, false);
+      const ink = '#17130c';
+      ctx.translate(0, -470 * (1 - m.p(0.3, 1.4)));
+      rect(ctx, '#efe9da', 40, 44, 280, 520, 4);
+      logo(ctx, 180, 66, 34, ink, '#1f7a4a');
+      disp(ctx, `${YEAR} Rewind`, 180, 116, 44, { align: 'center', color: ink, max: 260 });
+      write(ctx, m.username ? `Admit one: @${m.username}` : 'Admit one', 180, 174, 12, { align: 'center', color: ink, max: 260 });
+      four().forEach((f, i) => art(ctx, m, f, 58 + i * 62, 206, 58, 87));
+      stats.forEach(([n, t], i) => {
+        disp(ctx, String(n), 87 + i * 93, 320, 30, { align: 'center', color: ink });
+        write(ctx, t, 87 + i * 93, 354, 10, { align: 'center', color: ink });
+      });
+      for (let x = 30; x < 330; x += 12) rect(ctx, FILM, x, 410, 8, 3);
+      for (const x of [40, 320]) dot(ctx, FILM, x, 411, 11);
+      for (let x = 70; x < 290; x += 11) { rect(ctx, ink, x, 440, 2, 64); rect(ctx, ink, x + 5, 440, 4, 64); }
+      write(ctx, 'filmrolld.pages.dev', 180, 520, 12, { align: 'center', color: ink, weight: 800 });
+    },
+  };
+}
+
 // For the page menu.
 const NAMES = {
+  start: 'Start', ticket: 'Your ticket',
   wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
   'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Bingo', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
@@ -1054,6 +1137,7 @@ const NAMES = {
 };
 
 const buildPages = (data, details, out = releases(data.films, details, data.year)) => [
+  startPage(),
   wallPage(data),
   numbersPage(data),
   timePage(data, details),
@@ -1075,6 +1159,7 @@ const buildPages = (data, details, out = releases(data.films, details, data.year
   tiersPage(data, out),
   topPage(data, out),
   awardsPage(data, out),
+  ticketPage(data),
 ].filter(Boolean);
 
 // ---------- the card and the viewer ----------
@@ -1089,6 +1174,7 @@ function build() {
   document.head.append(el('style', { textContent: `
     #rewind-card { display: flex; gap: 12px; align-items: center; margin: 4px 12px 8px; padding: 12px; width: calc(100% - 24px); text-align: left; border: 2px solid var(--accent); border-radius: 10px; }
     #rewind-card b { display: block; font-weight: 800; font-size: 1.1rem; }
+    #rewind-card mark { background: none; color: var(--accent); }
     #rewind-card small { display: block; color: var(--muted); font-size: .875rem; }
     #rewind-view { width: 100%; max-width: 30rem; height: 100%; max-height: 100%; margin: auto; padding: 12px; border: 0; background: var(--gap); color: var(--text); }
     #rewind-view[open] { display: flex; flex-direction: column; gap: 10px; }
@@ -1182,8 +1268,8 @@ export function showRewind(current) {
   const zip = state.source === 'zip';
   card.hidden = zip && !yearData(state.films, state.latest, YEAR).films.length;
   card.replaceChildren(el('span', {},
-    el('b', { textContent: zip ? `Your ${YEAR} Rewind is ready` : `Want your whole ${YEAR}?` }),
-    el('small', { textContent: zip ? 'See your year in film' : 'A username only gives your latest 10 films. Upload your export ZIP.' })));
+    el('b', {}, ...(zip ? ['Your ', el('mark', { textContent: `${YEAR} Rewind` }), ' is ready!'] : [`Want your whole ${YEAR}?`])),
+    el('small', { textContent: zip ? 'See your year in film.' : 'A username only gives your latest 10 films. Upload your export ZIP.' })));
   card.onclick = zip ? open : () => document.getElementById('zip').click();
 }
 
@@ -1211,7 +1297,7 @@ async function open() {
     const chosen = f.watches.findLast(w => w.posterUrl)?.posterUrl ?? found.get(f.key)?.posterUrl;
     return [f.key, await image(chosen)];
   })));
-  await Promise.all([`400 20px 'Anton'`, `400 13px 'Libre Franklin'`, `600 13px 'Libre Franklin'`, `800 13px 'Libre Franklin'`].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all([`400 20px 'Anton'`, `400 20px 'Limelight'`, `400 13px 'Libre Franklin'`, `600 13px 'Libre Franklin'`, `800 13px 'Libre Franklin'`].map(f => document.fonts.load(f))).catch(() => {});
   if (mine !== opened) return;
   const details = new Map([...found].map(([key, film]) => [key, film?.details]));
   pages = buildPages(data, details);
