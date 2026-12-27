@@ -1,6 +1,6 @@
 # Filmrolld
 
-Turns a month of films into an image you can post.
+Turn your month or year of films into images you can post.
 
 **Try it: [filmrolld.pages.dev](https://filmrolld.pages.dev/)**
 
