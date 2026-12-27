@@ -99,3 +99,8 @@ test('zip: stored and deflated, only the named files, wrong file', async () => {
   assert.deepEqual(await readZip(buffer, ['diary.csv', 'profile.csv']), { 'diary.csv': diary.replace(/^\uFEFF/, ''), 'profile.csv': 'Username\nsam' });
   await assert.rejects(readZip(new TextEncoder().encode('not a zip at all, just text').buffer, []));
 });
+
+test('titles sort on the word after The, A or An', () => {
+  const titles = ['Up', 'The Holdovers', 'A Quiet Place', 'Heat', 'An Education', 'Anora', 'Theater Camp', 'A.I.'];
+  assert.deepEqual(titles.sort(f.byName), ['A.I.', 'Anora', 'An Education', 'Heat', 'The Holdovers', 'A Quiet Place', 'Theater Camp', 'Up']);
+});

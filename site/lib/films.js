@@ -74,6 +74,10 @@ export function parseFeed(xml) {
   return byDate(films.reverse()); // the feed lists newest first
 }
 
+// Alphabetical as a shelf is: a leading "The", "A" or "An" does not count, so The Holdovers is under H.
+const shelved = title => title.replace(/^(the|an|a)\s+/i, '');
+export const byName = (a, b) => shelved(a).localeCompare(shelved(b));
+
 const byDate = films => films.sort((a, b) => a.watchedDate.localeCompare(b.watchedDate));
 
 export const monthOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

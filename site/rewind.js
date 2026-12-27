@@ -1,6 +1,6 @@
 // 2026 Rewind (docs/YEAR-RECAP.md): the card on the results page, the viewer and its pages.
 import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
-import { filmKey } from './lib/films.js';
+import { byName, filmKey } from './lib/films.js';
 import * as sound from './lib/sound.js';
 import { poster, place, wrap, SCALE } from './lib/grid.js';
 
@@ -678,7 +678,7 @@ function favoritesPage(data) {
   if (data.films.length < 4) return null;
   const pick = chosen('favorites', [null, null, null, null]);
   const box = i => [34 + (i % 2) * 150, 104 + Math.floor(i / 2) * 236, 142, 226];
-  const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => a.title.localeCompare(b.title)).map(f => [f.key, named(f)])];
+  const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)])];
   const find = key => data.films.find(f => f.key === key);
   return {
     name: 'favorites',
@@ -776,13 +776,13 @@ function bingoPage(data) {
     length: done + 0.6,
     cues: () => series(seen, 0.55, 0.4, 'stamp'),
     needs: () => list.map(f => url(f[2])),
-    alt: `The big ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
+    alt: `Sweet ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
     draw(ctx, m) {
       film(ctx, m);
       header(ctx, `${seen} out of ${list.length}`, `You watched ${seen} of ${data.year}’s top ${list.length} films.`);
       rect(ctx, '#1f4d3a', 30, 100, 300, 30);
       ctx.letterSpacing = '8px';
-      disp(ctx, `The big ${list.length}`, 184, 104, 20, { align: 'center' });
+      disp(ctx, `Sweet ${list.length}`, 184, 104, 20, { align: 'center' });
       ctx.letterSpacing = '0px';
       rect(ctx, '#efe9da', 30, 130, 300, 458);
       let stamp = 0;
@@ -1072,10 +1072,11 @@ function topPage(data, out) {
 function awardsPage(data, out) {
   if (out.length < 2) return null;
   const pick = chosen('awards', {});
-  const byTitle = [...out].sort((a, b) => a.film.title.localeCompare(b.film.title));
+  const byTitle = [...out].sort((a, b) => byName(a.film.title, b.film.title));
   const filmOptions = byTitle.map(r => ({ id: r.film.key, text: named(r.film, data.year), name: r.film.title, film: r.film }));
-  const directors = byTitle.flatMap(r => (r.d.directors ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title })));
-  const roles = byTitle.flatMap(r => (r.d.cast ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title })));
+  const byPerson = (a, b) => a.name.localeCompare(b.name);
+  const directors = byTitle.flatMap(r => (r.d.directors ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title }))).sort(byPerson);
+  const roles = byTitle.flatMap(r => (r.d.cast ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title }))).sort(byPerson);
   const actors = releaseCast(out).sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ id: p.name, text: p.name, name: p.name, photo: p.photo, tmdb: p.id, seen: p.films.map(f => f.title) }));
   const slots = [['film', 'Best film', filmOptions], ['director', 'Best director', directors], ['performance', 'Best performance', roles],
     ['screenplay', 'Best screenplay', filmOptions], ['camera', 'Best cinematography', filmOptions], ['actor', 'Actor of the year', actors]];
@@ -1190,15 +1191,28 @@ function ticketPage(data) {
   const spare = data.films.map(f => [f, Math.random()])
     .sort(([a, x], [b, y]) => ((b.rating === 5) - (a.rating === 5)) || (a.rating === 5 ? x - y : (b.rating ?? 0) - (a.rating ?? 0)))
     .slice(0, 4).map(([f]) => f);
+  const own = chosen('ticket', [null, null, null, null]); // filled in once the person changes one
+  const find = key => data.films.find(f => f.key === key);
   const four = () => {
-    const picked = favorites.map(key => data.films.find(f => f.key === key));
-    return picked.every(Boolean) ? picked : spare;
+    for (const keys of [own, favorites]) {
+      const picked = keys.map(find);
+      if (picked.every(Boolean)) return picked;
+    }
+    return spare;
   };
+  const options = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
   const stats = [[data.films.length, 'films'], [data.watches.length, 'watches'], [data.days, 'days']];
   return {
     name: 'ticket',
     length: 1.8,
     cues: () => [[0.3, 'tear'], [1.6, 'stamp']],
+    hits: () => four().map((_, i) => [58 + i * 62, 206, 58, 87]),
+    picks: () => four().map((f, i) => ({ slot: i, label: `Film ${i + 1}`, value: f.key, options, set: v => {
+      const keys = four().map(x => x.key), other = keys.indexOf(v); // already on the ticket, so the two trade places
+      if (other >= 0) keys[other] = keys[i];
+      keys[i] = v;
+      own.splice(0, keys.length, ...keys);
+    } })),
     get alt() { return `Your ${YEAR} ticket: ${stats.map(([n, t]) => `${n} ${t}`).join(', ')}, with ${four().map(f => f.title).join(', ')}`; },
     draw(ctx, m) {
       film(ctx, m, false);
@@ -1226,7 +1240,7 @@ const NAMES = {
   start: 'Start', ticket: 'Your ticket',
   wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
-  'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'The big 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
+  'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Sweet 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
   'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards',
 };
 
