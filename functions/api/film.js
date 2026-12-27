@@ -1,5 +1,5 @@
 import { pickMatch } from '../../site/lib/films.js';
-import { shapeDetails } from '../../site/lib/rewind.js';
+import { shapeDetails, actorYear } from '../../site/lib/rewind.js';
 
 const shape = m => ({
   tmdbId: m.id,
@@ -25,6 +25,7 @@ async function tmdb(key, path, params = {}) {
 }
 
 // ?id=&tv=  one film    ?posters=id&tv=  its other posters    ?title=&year=  best match    ?q=  search results for adding a film
+// ?person=&year=  an actor's films from that year
 // &details=1 adds what the year recap needs, so a film stays one request against the visitor's limit (D-48).
 export async function onRequestGet({ request, env }) {
   const key = env.TMDB_API_KEY;
@@ -44,6 +45,11 @@ export async function onRequestGet({ request, env }) {
     if (q) {
       const found = await tmdb(key, 'search/movie', { query: q });
       return reply({ films: found.results.slice(0, 8).map(shape) });
+    }
+    const person = p.get('person');
+    if (/^\d{1,9}$/.test(person)) {
+      const found = await tmdb(key, `person/${person}/movie_credits`);
+      return reply({ titles: actorYear(found?.cast, year, new Date().toISOString().slice(0, 10)) });
     }
     const postersOf = p.get('posters');
     if (/^\d{1,9}$/.test(postersOf)) {

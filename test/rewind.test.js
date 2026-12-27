@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rewindYear, yearData, rankPeople, shapeDetails } from '../site/lib/rewind.js';
+import { rewindYear, yearData, rankPeople, shapeDetails, releases, actorYear, BINGO } from '../site/lib/rewind.js';
 
 const watch = (title, watchedDate, rating = null, reviewText = null) => ({ title, year: 2000, watchedDate, rating, reviewText });
 
@@ -57,4 +57,19 @@ test('details: cinema date beats the premiere, directors only from the crew', ()
   assert.deepEqual(d.composers.map(p => p.name), ['M']);
   assert.equal(d.cast[0].photo, 'https://image.tmdb.org/t/p/w342/z.jpg');
   assert.equal(shapeDetails({ release_date: '2000-01-01' }).released, '2000-01-01');
+});
+
+test('releases: only this year, counted from the first watch', () => {
+  const films = [{ key: 'a', watches: [{ watchedDate: '2026-03-05' }, { watchedDate: '2026-03-01' }] }, { key: 'old', watches: [{ watchedDate: '2026-03-01' }] }];
+  const out = releases(films, new Map([['a', { released: '2026-03-01' }], ['old', { released: '1999-01-01' }]]), 2026);
+  assert.deepEqual(out.map(r => [r.film.key, r.seen, r.after]), [['a', '2026-03-01', 0]]);
+});
+
+test('an actor\'s year: no other years, no unreleased, no playing themselves', () => {
+  const credit = (title, release_date, popularity, more = {}) => ({ title, release_date, popularity, character: 'Someone', ...more });
+  assert.deepEqual(actorYear([
+    credit('Small', '2026-02-01', 1), credit('Big', '2026-05-01', 9), credit('Old', '2025-05-01', 5), credit('Later', '2026-12-31', 5),
+    credit('Chat', '2026-01-01', 5, { character: 'Self' }), credit('Doc', '2026-01-01', 5, { genre_ids: [99] }),
+  ], 2026, '2026-12-28'), ['Big', 'Small']);
+  assert.equal(BINGO[2026].length, 16);
 });

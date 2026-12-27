@@ -1,6 +1,6 @@
 // 2026 Rewind (docs/YEAR-RECAP.md): the card on the results page, the viewer and its pages.
 // Hidden until it is finished: the card only shows with ?rewind in the address.
-import { rewindYear, yearData, rankPeople } from './lib/rewind.js';
+import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
 import { filmKey } from './lib/films.js';
 import { poster, place, wrap, SCALE } from './lib/grid.js';
 
@@ -36,7 +36,7 @@ function image(url) {
 async function ask(watch) {
   const query = watch.tmdbId ? { id: watch.tmdbId, tv: watch.tv ? 1 : 0 } : { title: watch.title, year: watch.year ?? '' };
   for (;;) {
-    const res = await fetch(`api/film?${new URLSearchParams({ ...query, details: 2 })}`);
+    const res = await fetch(`api/film?${new URLSearchParams({ ...query, details: 3 })}`);
     // A big year passes the 200 a minute limit (D-48), so wait it out.
     if (res.status === 429) { await new Promise(go => setTimeout(go, 1000 * (Number(res.headers.get('retry-after')) || 30))); continue; }
     if (!res.ok) throw new Error('lookup');
@@ -103,6 +103,10 @@ const progress = time => (start, length = 0.3) => time === Infinity ? 1 : 1 - (1
 function film(ctx, m) {
   rect(ctx, FILM, 0, 0, 360, 640);
   for (let y = 8; y < 640; y += 32) { rect(ctx, CREAM, 7, y, 11, 12); rect(ctx, CREAM, 342, y, 11, 12); }
+  // Everything but the film and its holes is drawn a little smaller, clear of Instagram's top and bottom (D-36).
+  ctx.translate(180, 320);
+  ctx.scale(0.9, 0.9);
+  ctx.translate(-180, -321);
   rect(ctx, '#f1ead840', 28, 8, 304, 1);
   rect(ctx, '#f1ead840', 28, 633, 304, 1);
   if (m.username) write(ctx, `@${m.username}`, 30, 612, 10, { weight: 800, max: 150 });
@@ -540,7 +544,518 @@ function openerPage(data, details) {
   } : null;
 }
 
-const buildPages = (data, details) => [
+// ---------- F13 to F22 (D-81). Some ask for the person's own choices. ----------
+
+// shortcut: choices last until the page is reloaded, keep them in sessionStorage if people lose them.
+const picks = new Map();
+const chosen = (name, start) => picks.get(name) ?? picks.set(name, start).get(name);
+
+const faces = new Map(); // URL -> image already loaded, for pictures that follow a choice
+const want = urls => Promise.all(urls.filter(Boolean).map(async url => faces.set(url, await image(url))));
+
+const theirs = new Map(); // actor id -> promise of the titles they were in this year
+const actorFilms = id => {
+  if (!theirs.has(id)) theirs.set(id, fetch(`api/film?person=${id}&year=${YEAR}`).then(r => r.ok ? r.json() : Promise.reject())
+    .then(r => r.titles).catch(() => { theirs.delete(id); return null; }));
+  return theirs.get(id);
+};
+
+const named = (f, year = f.year) => year ? `${f.title} (${year})` : f.title;
+const day = date => new Date(date).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const GOLD = '#d9b65a';
+
+// One part arriving: from an offset (x, y) or a size (s) around (cx, cy).
+function arrive(ctx, m, start, draw, { x = 0, y = 0, s = 1, cx = 180, cy = 320 } = {}) {
+  const p = m.p(start, 0.42);
+  if (!p) return;
+  const k = s + (1 - s) * p;
+  ctx.save();
+  ctx.globalAlpha *= p;
+  ctx.translate(cx + x * (1 - p), cy + y * (1 - p));
+  ctx.scale(k, k);
+  ctx.translate(-cx, -cy);
+  draw();
+  ctx.restore();
+}
+
+// Wrapped to some lines, ending in "…" when it doesn't fit.
+function lines(ctx, text, x, y, size, width, most, { family = SANS, weight = 600, color = CREAM, align = 'left' } = {}) {
+  ctx.font = `${weight} ${size}px ${family}`;
+  const out = wrap(t => ctx.measureText(t).width, text, width, most);
+  out.forEach((line, i) => write(ctx, line, align === 'center' ? x + width / 2 : x, y + i * size * 1.18, size, { family, weight, color, align, max: width }));
+  return out.length;
+}
+const heading = (ctx, text, x, y, size, width, most, style) => lines(ctx, text.toUpperCase(), x, y, size, width, most, { family: DISPLAY, weight: 400, ...style });
+
+function stars(ctx, x, y, value, size, color, empty = '#4a4a45') {
+  for (let i = 0; i < 5; i++) {
+    const part = Math.max(0, Math.min(1, value - i)), left = x + i * (size + 1);
+    star(ctx, empty, left, y, size);
+    if (!part) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, y, size * part, size);
+    ctx.clip();
+    star(ctx, color, left, y, size);
+    ctx.restore();
+  }
+}
+
+const picture = (ctx, url, name, x, y, w, h) => poster(ctx, { title: name }, faces.get(url) ?? null, { x, y, w, h }, 0, 0.2);
+
+function header(ctx, text, line) {
+  title(ctx, text);
+  say(ctx, line, 68, 12);
+}
+
+// F13: a tear-off calendar with each month's film.
+function monthlyPage(data) {
+  const months = MONTH_NAMES.map((_, i) => data.films.filter(f => f.watches.some(w => Number(w.watchedDate.slice(5, 7)) === i + 1))
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)));
+  if (months.filter(list => list.length).length < 2) return null;
+  // Among equally rated films, one not already on an earlier month.
+  const used = new Set();
+  const pick = chosen('monthly', months.map(list => {
+    const film = list.find(f => f.rating === list[0].rating && !used.has(f.key)) ?? list[0];
+    if (film) used.add(film.key);
+    return film?.key;
+  }));
+  const box = i => [30 + (i % 4) * 77, 108 + Math.floor(i / 4) * 154, 69, 144];
+  return {
+    name: 'monthly',
+    length: 2.3,
+    alt: `A film a month: ${months.map((list, i) => list.length ? `${MONTH_NAMES[i]}, ${list.find(f => f.key === pick[i])?.title}` : '').filter(Boolean).join('. ')}`,
+    hits: () => months.map((list, i) => list.length > 1 ? box(i) : null),
+    picks: () => months.flatMap((list, i) => list.length > 1 ? [{ slot: i, label: MONTH_NAMES[i], value: pick[i], options: list.map(f => [f.key, named(f)]), set: v => { pick[i] = v; } }] : []),
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'A film a month', 'Your highest rated film from each month.');
+      months.forEach((list, i) => {
+        const [x, y] = box(i), f = list.find(f => f.key === pick[i]);
+        arrive(ctx, m, i * 0.15, () => {
+          rect(ctx, '#efe9da', x, y, 69, 144, 3);
+          rect(ctx, '#1f4d3a', x, y, 69, 22, 3);
+          disp(ctx, MONTH_NAMES[i].slice(0, 3), x + 34.5, y + 3, 13, { align: 'center' });
+          for (const dx of [14, 49]) rect(ctx, SOFT, x + dx, y - 5, 6, 11, 3);
+          if (!f) return write(ctx, 'No films', x + 34.5, y + 66, 10, { color: '#6b6458', align: 'center', max: 65 });
+          art(ctx, m, f, x + 4, y + 26, 61, 92);
+          if (!f.rating) return;
+          write(ctx, String(f.rating), x + 36, y + 125, 12, { color: '#17130c', weight: 800, align: 'right' });
+          star(ctx, '#17130c', x + 39, y + 126, 11);
+        }, { y: -14 });
+      });
+    },
+  };
+}
+
+// F14: four lit poster cases, filled by the person.
+function favoritesPage(data) {
+  if (data.films.length < 4) return null;
+  const pick = chosen('favorites', [null, null, null, null]);
+  const box = i => [34 + (i % 2) * 150, 104 + Math.floor(i / 2) * 236, 142, 226];
+  const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => a.title.localeCompare(b.title)).map(f => [f.key, named(f)])];
+  const find = key => data.films.find(f => f.key === key);
+  return {
+    name: 'favorites',
+    length: 2.3,
+    get alt() { return `Your favorites: ${pick.map(find).filter(Boolean).map(f => f.title).join(', ') || 'none picked yet'}`; },
+    missing: () => pick.every(find) ? null : 'Pick all four to save this page.',
+    hits: () => pick.map((_, i) => box(i)),
+    picks: () => pick.map((value, i) => ({ slot: i, label: `Favorite ${i + 1}`, value: value ?? '', options, set: v => { pick[i] = v || null; } })),
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'Your favorites', 'Your four favorite films of the year.');
+      pick.forEach((key, i) => {
+        const [x, y] = box(i), f = find(key);
+        arrive(ctx, m, 0.2 + i * 0.45, () => {
+          rect(ctx, '#3a3b40', x, y, 142, 226);
+          rect(ctx, '#17181a', x + 4, y + 4, 134, 218);
+          bulbs(ctx, x + 6, y + 6, 130, 214, 19);
+          if (f) {
+            art(ctx, m, f, x + 17, y + 14, 108, 162);
+            lines(ctx, f.title, x + 14, y + 188, 10, 114, 2, { align: 'center' });
+          } else if (!m.saving) write(ctx, '+ Add a film', x + 71, y + 90, 11, { align: 'center' });
+        });
+      });
+    },
+  };
+}
+
+// F20: a ticket for each film seen the day it came out.
+function dayOnePage(data, out) {
+  const list = out.filter(r => r.after === 0).sort((a, b) => (b.film.rating ?? 0) - (a.film.rating ?? 0));
+  if (!list.length) return null;
+  const waited = out.filter(r => r.after > 0).sort((a, b) => b.after - a.after)[0];
+  const slim = list.length > 3, step = slim ? 68 : 136, h = slim ? 60 : 124, pw = slim ? 36 : 72, ph = slim ? 54 : 108;
+  const shown = list.slice(0, list.length > 6 ? 5 : 6), apart = slim ? 0.35 : 0.7;
+  return {
+    name: 'day-one',
+    length: 0.8 + shown.length * apart + 0.5,
+    alt: `Day one: you saw ${plural(list.length, 'film')} the day they came out: ${shown.map(r => r.film.title).join(', ')}`,
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'Day one', `You saw ${plural(list.length, 'film')} the day ${list.length === 1 ? 'it' : 'they'} came out.`);
+      shown.forEach(({ film: f, seen }, i) => {
+        const y = 104 + i * step, cut = slim ? 268 : 245, p = m.p(0.2 + i * apart, 0.6);
+        if (!p) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(30, y - 8, 300 * p, h + 16); // printed from the left
+        ctx.clip();
+        rect(ctx, '#efe9da', 30, y, 300, h, 6);
+        art(ctx, m, f, 38, y + (h - ph) / 2, pw, ph);
+        ctx.strokeStyle = '#17130c55';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cut + 7, y + 8);
+        ctx.lineTo(cut + 7, y + h - 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const at of [y, y + h]) dot(ctx, FILM, cut + 7, at, 7);
+        const x = 48 + pw, width = cut - x - 4, ink = '#17130c';
+        const n = heading(ctx, f.title, x, y + h / 2 - (slim ? 17 : 28), slim ? 13 : 16, width, slim ? 1 : 3, { color: ink });
+        write(ctx, day(seen), x, y + h / 2 - (slim ? 17 : 28) + n * (slim ? 15 : 19) + 5, slim ? 10 : 11, { color: ink });
+        if (f.rating && slim) {
+          write(ctx, String(f.rating), 309, y + 21, 17, { family: DISPLAY, weight: 400, color: '#1f4d3a', align: 'right' });
+          star(ctx, '#1f4d3a', 311, y + 24, 13);
+        } else if (f.rating) {
+          write(ctx, String(f.rating), 291, y + 34, 30, { family: DISPLAY, weight: 400, color: '#1f4d3a', align: 'center', max: 70 });
+          stars(ctx, 262, y + 78, f.rating, 11, '#1f4d3a', '#17130c33');
+        }
+        ctx.restore();
+      });
+      if (list.length > shown.length) write(ctx, `+${list.length - shown.length} more`, 180, 104 + 5 * step + 20, 13, { align: 'center' });
+      if (waited) faded(ctx, m.p(0.6 + shown.length * apart), () => {
+        write(ctx, 'Your longest wait', 30, 526, 11, { color: MARK });
+        heading(ctx, waited.film.title, 30, 542, 18, 300, 1);
+        write(ctx, `${plural(waited.after, 'day')} after it came out.`, 30, 572, 12);
+      });
+    },
+  };
+}
+
+// F19: the year's most popular releases, stamped if seen.
+function bingoPage(data) {
+  const list = BINGO[data.year];
+  if (!list) return null;
+  const ids = new Set(data.films.map(f => found.get(f.key)?.tmdbId));
+  const seen = list.filter(([id]) => ids.has(id)).length;
+  const url = path => `https://image.tmdb.org/t/p/w185/${path}.jpg`;
+  return {
+    name: 'bingo',
+    length: 0.8 + seen * 0.4,
+    needs: () => list.map(f => url(f[2])),
+    alt: `Bingo: you've seen ${seen} of ${list.length} popular ${data.year} films`,
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, `${seen} out of ${list.length}`, `Popular ${data.year} films you’ve seen.`);
+      rect(ctx, '#1f4d3a', 30, 100, 300, 30);
+      ctx.letterSpacing = '8px';
+      disp(ctx, `${data.year} bingo`, 184, 104, 20, { align: 'center' });
+      ctx.letterSpacing = '0px';
+      rect(ctx, '#efe9da', 30, 130, 300, 458);
+      let stamp = 0;
+      list.forEach(([id, name, path], i) => {
+        const x = 35 + (i % 4) * 73, y = 135 + Math.floor(i / 4) * 113, mine = ids.has(id);
+        ctx.save();
+        if (!mine) { ctx.filter = 'grayscale(1)'; ctx.globalAlpha = 0.7; } // older iPhones skip the grey, the fade still shows it
+        picture(ctx, url(path), name, x, y, 69, 108);
+        ctx.restore();
+        if (mine) arrive(ctx, m, 0.5 + stamp++ * 0.4, () => {
+          ctx.translate(x + 34.5, y + 81);
+          ctx.rotate(((i % 3 - 1) * 9 - 4) * Math.PI / 180);
+          rect(ctx, '#35d17c', -31, -13, 62, 26, 4);
+          rect(ctx, '#08130d', -28, -10, 56, 20, 2);
+          disp(ctx, 'Seen', 0, -8, 14, { align: 'center', color: HI });
+        }, { s: 2.4, cx: x + 34.5, cy: y + 81 });
+      });
+    },
+  };
+}
+
+// Everyone in the casts of the year's releases, most films first.
+function releaseCast(out) {
+  const people = new Map();
+  for (const { film: f, d } of out) for (const c of d.cast ?? []) {
+    const one = people.get(c.name) ?? { ...c, films: [] };
+    if (!one.films.includes(f)) one.films.push(f);
+    people.set(c.name, one);
+  }
+  const mean = p => p.films.reduce((s, f) => s + (f.rating ?? 0), 0) / p.films.length;
+  return [...people.values()].sort((a, b) => b.films.length - a.films.length || mean(b) - mean(a));
+}
+
+// F22: the actor in most of the year's releases, as a headshot.
+function mostSeenPage(data, out) {
+  const top = releaseCast(out)[0];
+  if (!top || top.films.length < 2) return null;
+  const films = [...top.films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)), shown = films.slice(0, 4);
+  return {
+    name: 'most-seen-actor',
+    length: 3,
+    needs: () => [top.photo],
+    alt: `Most seen actor: ${top.name}, in ${films.length} of the ${out.length} ${data.year} releases you watched`,
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'Most seen actor', `In the ${data.year} releases you watched.`);
+      faded(ctx, m.p(0.5), () => {
+        ctx.save();
+        ctx.translate(180, 242);
+        ctx.rotate(-0.035);
+        ctx.translate(-180, -242);
+        rect(ctx, '#efe9da', 88, 96, 184, 292);
+        picture(ctx, top.photo, top.name, 98, 106, 164, 238);
+        heading(ctx, top.name, 92, 352, 20, 176, 1, { color: '#17130c', align: 'center' });
+        ctx.restore();
+      });
+      disp(ctx, plural(Math.round(films.length * m.p(1.2, 0.8)), 'film'), 180, 400, 44, { align: 'center', color: HI });
+      write(ctx, `out of the ${out.length} you watched`, 180, 456, 13, { align: 'center' });
+      shown.forEach((f, i) => {
+        const x = 180 - (shown.length * 66 - 6) / 2 + i * 66;
+        arrive(ctx, m, 1.5 + i * 0.3, () => art(ctx, m, f, x, 486, 60, 90), { s: 0.5, cx: x + 30, cy: 531 });
+      });
+      // A camera flash before the photo.
+      const flash = m.time < 0.9 ? Math.max(0, 1 - Math.abs(m.time - 0.35) / 0.3) : 0;
+      if (flash) faded(ctx, flash * 0.8, () => rect(ctx, '#ffffff', 30, 8, 300, 626));
+    },
+  };
+}
+
+// F21: the least known five star release, hung like an exhibit.
+function gemPage(data, out) {
+  const known = out.filter(r => r.d.votes);
+  const gem = known.filter(r => r.film.rating === 5).sort((a, b) => a.d.votes - b.d.votes)[0];
+  if (!gem) return null;
+  const most = [...known].sort((a, b) => b.d.votes - a.d.votes)[0];
+  const votes = n => n.toLocaleString('en');
+  return {
+    name: 'hidden-gem',
+    length: 3.3,
+    alt: `Your hidden gem: ${gem.film.title}. ${votes(gem.d.votes)} people on TMDB have rated it.`,
+    draw(ctx, m) {
+      film(ctx, m);
+      const on = m.time < 0.9 ? [0, 1, 0.15, 1, 0.4, 1][Math.max(0, Math.floor((m.time - 0.2) / 0.12))] ?? 1 : 1; // the lamp flickers on
+      faded(ctx, on, () => {
+        const beam = ctx.createLinearGradient(0, 94, 0, 440);
+        beam.addColorStop(0, '#fff6b055');
+        beam.addColorStop(1, '#fff6b000');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        [[158, 94], [202, 94], [324, 440], [36, 440]].forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.fill();
+        rect(ctx, '#fff6b0', 160, 100, 40, 4, 2);
+      });
+      header(ctx, 'Your hidden gem', 'The least known of your five-star-rated films.');
+      rect(ctx, '#3a3b40', 148, 88, 64, 12, 3);
+      arrive(ctx, m, 0.9, () => {
+        rect(ctx, GOLD, 92, 142, 176, 256);
+        rect(ctx, '#efe9da', 98, 148, 164, 244);
+        art(ctx, m, gem.film, 104, 154, 152, 232);
+      });
+      arrive(ctx, m, 1.8, () => {
+        const ink = '#17130c';
+        rect(ctx, '#efe9da', 40, 414, 280, 144, 3);
+        heading(ctx, gem.film.title, 48, 423, 18, 264, 1, { color: ink, align: 'center' });
+        stars(ctx, 140, 449, 5, 15, '#1f4d3a');
+        rect(ctx, '#17130c33', 110, 472, 140, 1);
+        disp(ctx, votes(Math.round(gem.d.votes * m.p(2.1, 1.1))), 180, 477, 40, { align: 'center', color: '#1f4d3a' });
+        write(ctx, gem.d.votes === 1 ? 'person on TMDB has rated it' : 'people on TMDB have rated it', 180, 529, 12, { align: 'center', color: ink });
+      }, { y: 30 });
+      if (most !== gem) lines(ctx, `${most.film.title} has ${votes(most.d.votes)}.`, 30, 576, 11, 300, 1, { color: SOFT, align: 'center' });
+    },
+  };
+}
+
+// F17: the three releases where the person and TMDB users disagreed most.
+function takesPage(data, out) {
+  const list = out.filter(r => r.film.rating && r.d.score && r.d.votes >= 10)
+    .sort((a, b) => Math.abs(b.film.rating - b.d.score) - Math.abs(a.film.rating - a.d.score)).slice(0, 3);
+  if (!list.length) return null;
+  return {
+    name: 'hot-takes',
+    length: 0.8 * list.length + 1.4,
+    alt: `Hot takes. ${list.map(r => `${r.film.title}: you ${r.film.rating}, TMDB users ${r.d.score.toFixed(1)}`).join('. ')}`,
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'Hot takes', 'Your biggest disagreements with TMDB users.');
+      list.forEach(({ film: f, d }, i) => {
+        const y = 100 + i * 166;
+        arrive(ctx, m, i * 0.8, () => {
+          if (i) rect(ctx, '#f1ead833', 30, y - 9, 300, 1);
+          art(ctx, m, f, 30, y, 100, 150);
+          heading(ctx, f.title, 144, y + 4, 19, 186, 1);
+          [[44, 'You', f.rating, HI], [98, 'TMDB users', d.score, CREAM]].forEach(([dy, who, value, color], k) => {
+            const p = m.p(i * 0.8 + 0.3 + k * 0.4, 0.7);
+            write(ctx, who, 144, y + dy, 11, { color: SOFT });
+            stars(ctx, 144, y + dy + 19, value * p, 17, color);
+            write(ctx, (value * p).toFixed(1), 330, y + dy + 8, 28, { family: DISPLAY, weight: 400, color, align: 'right' });
+          });
+        }, { y: -14 });
+      });
+    },
+  };
+}
+
+// F16: a tier list of the releases, in TierMaker's usual colours.
+function tiersPage(data, out) {
+  const rows = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map(value => ({ value, list: out.filter(r => r.film.rating === value).map(r => r.film) })).filter(r => r.list.length);
+  const total = rows.reduce((n, r) => n + r.list.length, 0);
+  if (total < 2) return null;
+  const colours = ['#ff7f7f', '#ffbf7f', '#ffdf7f', '#ffff7f', '#bfff7f', '#7fff7f', '#7fffff', '#7fbfff', '#7f7fff', '#ff7fff'];
+  const h = Math.min(80, 484 / rows.length);
+  return {
+    name: 'tier-list',
+    length: 0.8 + rows.length * 0.35 + 1,
+    alt: `Tier list. ${rows.map(r => `${r.value} stars: ${r.list.map(f => f.title).join(', ')}`).join('. ')}`,
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, 'Tier list', `The ${total} films from ${data.year} you watched.`);
+      rect(ctx, '#000000', 30, 100, 300, h * rows.length + 2);
+      rows.forEach((row, i) => {
+        const y = 102 + i * h;
+        rect(ctx, colours[i], 32, y, 58, h - 2);
+        write(ctx, `${row.value}★`, 61, y + h / 2 - 12, 19, { family: DISPLAY, weight: 400, color: '#111111', align: 'center', max: 54 });
+        rect(ctx, '#1a1a17', 92, y, 236, h - 2);
+        // Posters as large as the row allows: a full row wraps into two or more lines.
+        let across = row.list.length, w;
+        for (let deep = 1; ; deep++) {
+          across = Math.ceil(row.list.length / deep);
+          w = Math.min((h - 4 - deep * 2) / deep / 1.5, (230 - (across - 1) * 2) / across);
+          const next = Math.min((h - 4 - (deep + 1) * 2) / (deep + 1) / 1.5, (230 - (Math.ceil(row.list.length / (deep + 1)) - 1) * 2) / Math.ceil(row.list.length / (deep + 1)));
+          if (next <= w) break;
+        }
+        const top = y + (h - 2 - Math.ceil(row.list.length / across) * (w * 1.5 + 2) + 2) / 2;
+        row.list.forEach((f, j) => {
+          const x = 95 + (j % across) * (w + 2), yy = top + Math.floor(j / across) * (w * 1.5 + 2);
+          arrive(ctx, m, 0.3 + i * 0.35 + j * 0.08, () => art(ctx, m, f, x, yy, w, w * 1.5), { s: 0.5, cx: x + w / 2, cy: yy + w * 0.75 });
+        });
+      });
+    },
+  };
+}
+
+// F15: number one on its poster, the rest on a cinema letter board. The person can reorder and swap.
+function topPage(data, out) {
+  if (out.length < 3) return null;
+  const films = out.map(r => r.film).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  const size = Math.min(10, films.length);
+  const pick = chosen('top', films.slice(0, size).map(f => f.key));
+  const find = key => films.find(f => f.key === key);
+  const options = films.map(f => [f.key, named(f, data.year)]); // by cinema date, all this year
+  const step = 315 / 9;
+  return {
+    name: 'top-10',
+    length: 3.2,
+    get alt() { return `Your top ${size}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
+    hits: () => pick.map((_, i) => i ? [30, 266 + (i - 1) * step, 300, step] : [30, 96, 300, 150]),
+    picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => {
+      const other = pick.indexOf(v); // already on the list, so the two trade places
+      if (other >= 0) pick[other] = pick[i];
+      pick[i] = v;
+    } })),
+    draw(ctx, m) {
+      film(ctx, m);
+      header(ctx, `Your top ${size}`, `Your favorite films released in ${data.year}.`);
+      arrive(ctx, m, 2.4, () => {
+        const first = find(pick[0]);
+        art(ctx, m, first, 30, 96, 100, 150);
+        disp(ctx, '1', 146, 100, 64, { color: HI });
+        heading(ctx, first.title, 146, 178, 24, 184, 2);
+      }, { s: 0.5, cx: 130, cy: 170 });
+      rect(ctx, '#2c2d31', 30, 258, 300, 9 * step + 16, 4);
+      rect(ctx, '#efe9da', 36, 264, 288, 9 * step + 4);
+      pick.slice(1).forEach((key, i) => {
+        const y = 266 + i * step, ink = '#17130c';
+        arrive(ctx, m, (size - 2 - i) * 0.22, () => {
+          if (i) rect(ctx, '#17130c33', 44, y, 272, 1);
+          write(ctx, String(i + 2), 66, y + 9, 15, { family: DISPLAY, weight: 400, color: ink, align: 'right' });
+          heading(ctx, find(key).title, 76, y + 9, 15, 240, 1, { color: ink });
+        }, { x: -40 });
+      });
+    },
+  };
+}
+
+// F18: the person's own winners. Actor of the year covers all their releases; the others go to one film each.
+function awardsPage(data, out) {
+  if (out.length < 2) return null;
+  const pick = chosen('awards', {});
+  const byTitle = [...out].sort((a, b) => a.film.title.localeCompare(b.film.title));
+  const filmOptions = byTitle.map(r => ({ id: r.film.key, text: named(r.film, data.year), name: r.film.title, film: r.film }));
+  const directors = byTitle.flatMap(r => (r.d.directors ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title })));
+  const roles = byTitle.flatMap(r => (r.d.cast ?? []).map(p => ({ id: `${p.name}|${r.film.key}`, text: `${p.name}, ${named(r.film, data.year)}`, name: p.name, photo: p.photo, sub: r.film.title })));
+  const actors = releaseCast(out).sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ id: p.name, text: p.name, name: p.name, photo: p.photo, tmdb: p.id, seen: p.films.map(f => f.title) }));
+  const slots = [['film', 'Best film', filmOptions], ['director', 'Best director', directors], ['performance', 'Best performance', roles],
+    ['screenplay', 'Best screenplay', filmOptions], ['camera', 'Best cinematography', filmOptions], ['actor', 'Actor of the year', actors]];
+  const won = key => slots.find(s => s[0] === key)[2].find(o => o.id === pick[key]);
+  const box = i => i === 5 ? [40, 494, 280, 108] : [i < 3 ? 36 + i * 99 : 85 + (i - 3) * 100, i < 3 ? 132 : 312, 90, 170];
+  let listed = null; // the actor's films this year
+  return {
+    name: 'awards',
+    length: 3.4,
+    get alt() { return `Your ${data.year} awards. ${slots.map(([key, label]) => won(key) ? `${label}: ${won(key).name}` : '').filter(Boolean).join('. ') || 'Nothing picked yet'}`; },
+    missing: () => slots.some(([key]) => won(key)) ? null : 'Pick at least one award to save this page.',
+    hits: () => slots.map((_, i) => box(i)),
+    picks: () => slots.map(([key, label, options], i) => ({ slot: i, label, value: pick[key] ?? '', options: [['', 'Pick a winner'], ...options.map(o => [o.id, o.text])], set: v => { pick[key] = v; } })),
+    needs: () => slots.map(([key]) => won(key)?.photo),
+    async prepare() {
+      const actor = won('actor');
+      listed = actor?.tmdb ? await actorFilms(actor.tmdb) : null;
+    },
+    draw(ctx, m) {
+      film(ctx, m);
+      const glow = ctx.createRadialGradient(180, 90, 0, 180, 90, 140);
+      glow.addColorStop(0, '#6b121a');
+      glow.addColorStop(1, '#6b121a00');
+      ctx.fillStyle = glow;
+      ctx.fillRect(30, 8, 300, 250);
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(26, 8, 308, 622);
+      arrive(ctx, m, 0.1, () => { // our own trophy: a star on a stepped base
+        star(ctx, GOLD, 156, 14, 48);
+        for (const [x, y, w, h] of [[177, 58, 6, 12], [169, 70, 22, 5], [164, 76, 32, 7]]) rect(ctx, GOLD, x, y, w, h);
+      }, { y: -14 });
+      disp(ctx, `Your ${data.year} awards`, 180, 90, 27, { align: 'center', color: GOLD });
+      slots.slice(0, 5).forEach(([key, label], i) => {
+        const [x, y] = box(i), winner = won(key);
+        arrive(ctx, m, 0.6 + i * 0.4, () => {
+          rect(ctx, GOLD, x + 9, y, 72, 106);
+          rect(ctx, FILM, x + 10, y + 1, 70, 104);
+          if (winner?.film) art(ctx, m, winner.film, x + 13, y + 3, 64, 100);
+          else if (winner) picture(ctx, winner.photo, winner.name, x + 13, y + 3, 64, 100);
+          else if (!m.saving) write(ctx, '+', x + 45, y + 36, 26, { color: GOLD, align: 'center' });
+          write(ctx, label.toUpperCase(), x + 45, y + 113, 9, { color: GOLD, align: 'center', max: 98 });
+          if (!winner) { if (!m.saving) write(ctx, 'Add a winner', x + 45, y + 130, 10, { color: SOFT, align: 'center', max: 88 }); return; }
+          const n = heading(ctx, winner.name, x, y + 128, 13, 90, 2, { align: 'center' });
+          if (winner.sub) lines(ctx, winner.sub, x - 3, y + 131 + n * 15, 9, 96, 2, { color: SOFT, align: 'center' });
+        });
+      });
+      const actor = won('actor');
+      arrive(ctx, m, 2.8, () => {
+        rect(ctx, GOLD, 40, 494, 280, 108);
+        rect(ctx, '#1c1609', 42, 496, 276, 104);
+        if (actor) picture(ctx, actor.photo, actor.name, 50, 502, 64, 96);
+        else if (!m.saving) write(ctx, '+', 82, 532, 26, { color: GOLD, align: 'center' });
+        write(ctx, 'ACTOR OF THE YEAR', 128, 512, 10, { color: GOLD });
+        if (!actor) { if (!m.saving) write(ctx, 'Add a winner', 128, 538, 13, { color: SOFT }); return; }
+        heading(ctx, actor.name, 128, 530, 22, 186, 1);
+        lines(ctx, (listed?.length ? listed : actor.seen).join(', '), 128, 563, 10, 184, 2, { color: SOFT });
+      }, { y: 30 });
+    },
+  };
+}
+
+// For the page menu.
+const NAMES = {
+  wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
+  review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
+  'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Bingo', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
+  'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards',
+};
+
+const buildPages = (data, details, out = releases(data.films, details, data.year)) => [
   wallPage(data),
   numbersPage(data),
   timePage(data, details),
@@ -550,14 +1065,27 @@ const buildPages = (data, details) => [
   reviewPage(data),
   fivePage(data),
   ratingsPage(data),
+  monthlyPage(data),
+  favoritesPage(data),
   openerPage(data, details),
+  // The releases part, in the owner's order.
+  dayOnePage(data, out),
+  bingoPage(data),
+  mostSeenPage(data, out),
+  gemPage(data, out),
+  takesPage(data, out),
+  tiersPage(data, out),
+  topPage(data, out),
+  awardsPage(data, out),
 ].filter(Boolean);
 
 // ---------- the card and the viewer ----------
 
 let state = null;
 let pages = [], at = 0, posters = new Map(), opened = 0, month = 0, frame = 0;
-let card, dialog, canvas, status, back, next, save, count;
+let card, dialog, canvas, status, back, next, save, count, change, picker, strip, position, note = '';
+
+const icon = path => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
 function build() {
   document.head.append(el('style', { textContent: `
@@ -567,10 +1095,33 @@ function build() {
     #rewind-view { width: 100%; max-width: 30rem; height: 100%; max-height: 100%; margin: auto; padding: 12px; border: 0; background: var(--gap); color: var(--text); }
     #rewind-view[open] { display: flex; flex-direction: column; gap: 10px; }
     #rewind-view canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
-    #rewind-view .bar { min-height: 44px; padding: 0; }
-    #rewind-view .move { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
+    html:has(#rewind-view[open]) { overflow: hidden; }
+    #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; }
+    #rewind-view .strip i { flex: 1; border-radius: 2px; background: var(--line); }
+    #rewind-view .strip i.on { background: var(--text); }
+    #rewind-view .head { display: flex; align-items: center; gap: 8px; }
+    #rewind-view .head select { field-sizing: content; flex: 0 1 auto; min-width: 0; padding: 0 4px; background: none; border-color: transparent; font-weight: 800; font-size: 1.05rem; }
+    #rewind-view .head select:hover:not(:disabled) { border-color: var(--edge); }
+    #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #rewind-view .icon { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
+    #rewind-view .icon.close { width: 44px; min-height: 44px; background: none; border-color: transparent; }
+    #rewind-view .move { display: flex; gap: 8px; }
+    #rewind-view .move button:not(.icon) { flex: 1; min-width: 0; min-height: 48px; padding: 0 .25rem; font-size: .9rem; white-space: nowrap; }
+    #rewind-view .save { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
     #rewind-view button:disabled { opacity: .4; cursor: default; }
-    #rewind-view p { margin: 0; text-align: center; color: var(--muted); font-size: .875rem; }
+    #rewind-view .head select:disabled { opacity: 1; }
+    #rewind-picker[open] { display: flex; flex-direction: column; gap: 8px; }
+    #rewind-picker.searching { height: 85vh; }
+    #rewind-picker h2 { margin: 0; }
+    #rewind-picker input { flex: none; min-height: 44px; font-size: 1rem; }
+    #rewind-picker .results { flex: 1; min-height: 0; overflow-y: auto; }
+    #rewind-picker .results > div { margin-bottom: 8px; font-size: .875rem; }
+    #rewind-picker button { flex: none; min-height: 44px; }
+    #rewind-picker .slot, #rewind-picker .option { display: block; width: 100%; text-align: left; }
+    #rewind-picker .slot { margin-top: 4px; }
+    #rewind-picker .option { background: none; border-color: transparent; border-bottom-color: var(--line); border-radius: 0; }
+    #rewind-picker .option[aria-current] { color: var(--accent); font-weight: 800; }
+    #rewind-view p { min-height: 1.25rem; line-height: 1.25rem; margin: 0; text-align: center; color: var(--muted); font-size: .875rem; }
   ` }));
   card = el('button', { type: 'button', id: 'rewind-card' });
   document.querySelector('#results .look .bar').after(card);
@@ -579,22 +1130,41 @@ function build() {
   canvas.setAttribute('role', 'img');
   canvas.style.touchAction = 'none';
   drag(canvas);
-  count = el('span');
+  count = el('select');
+  count.setAttribute('aria-label', 'Go to page');
+  count.onchange = () => { go(Number(count.value)); count.value = at; }; // stays put while the reel is moving
   status = el('p');
   status.setAttribute('role', 'status');
-  const close = el('button', { type: 'button', textContent: 'Close' });
-  back = el('button', { type: 'button', textContent: 'Back' });
-  next = el('button', { type: 'button', textContent: 'Next' });
-  save = el('button', { type: 'button', textContent: 'Save page' });
+  // Up and down, the way the reel moves.
+  const button = (label, path, className) => {
+    const node = el('button', { type: 'button', className: `icon ${className}`, innerHTML: icon(path), title: label });
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+  const close = button('Close', 'M6 6l12 12M18 6L6 18', 'close');
+  close.autofocus = true; // not the page menu, which would take the arrow keys
+  back = button('Previous page', 'M6 15l6-6 6 6', '');
+  next = button('Next page', 'M6 9l6 6 6-6', '');
+  save = el('button', { type: 'button', className: 'save', textContent: 'Save image' });
+  strip = el('div', { className: 'strip' });
+  strip.setAttribute('aria-hidden', 'true');
+  position = el('span');
+  change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
+  change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
-    el('div', { className: 'bar' }, count, close), canvas, status, el('div', { className: 'move' }, back, save, next));
+    strip, el('div', { className: 'head' }, count, position, close), canvas, status, el('div', { className: 'move' }, back, change, save, next));
+  picker = el('dialog', { id: 'rewind-picker' });
+  picker.setAttribute('aria-label', 'Your picks');
+  picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
+  document.body.append(picker);
   dialog.setAttribute('aria-label', `${YEAR} Rewind`);
   close.onclick = () => dialog.close();
-  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); };
+  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); picker.close(); };
   back.onclick = () => move(-1);
   next.onclick = () => move(1);
   save.onclick = saveImage;
   dialog.onkeydown = event => {
+    if (event.target === count) return; // the arrows choose from the menu
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
     if (by) { event.preventDefault(); move(by); }
   };
@@ -623,12 +1193,16 @@ export function showRewind(current) {
 async function open() {
   const mine = ++opened;
   dialog.showModal();
+  change.hidden = true;
   pages = [];
   at = 0;
   rolling = false;
   for (const button of [back, next, save]) button.disabled = true;
-  canvas.hidden = true;
-  count.textContent = `${YEAR} Rewind`;
+  canvas.style.visibility = 'hidden';
+  count.replaceChildren(el('option', { textContent: `${YEAR} Rewind` }));
+  count.disabled = true;
+  strip.replaceChildren();
+  position.textContent = '';
   const data = yearData(state.films, state.latest, YEAR);
   const failed = await findAll(data.films, (done, all) => {
     if (mine === opened) status.textContent = `Finding your films: ${done} of ${all}`;
@@ -645,10 +1219,17 @@ async function open() {
   const details = new Map([...found].map(([key, film]) => [key, film?.details]));
   pages = buildPages(data, details);
   // Ready before the first swipe, so a neighbouring page can follow a finger at once.
-  await Promise.all(pages.map(async page => { page.loaded = await Promise.all((page.photos ?? []).map(image)); }));
+  await Promise.all(pages.map(async page => {
+    page.loaded = await Promise.all((page.photos ?? []).map(image));
+    await page.prepare?.();
+    await want(page.needs?.() ?? []);
+  }));
   if (mine !== opened) return;
-  status.textContent = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
-  canvas.hidden = false;
+  note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
+  canvas.style.visibility = '';
+  count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
+  strip.replaceChildren(...pages.map(() => el('i')));
+  count.disabled = false;
   go(0);
 }
 
@@ -677,17 +1258,17 @@ function move(by) {
   animate(stillness() ? 0 : 900, t => { month = from + (to - from) * t; paint(canvas); });
 }
 
-function paint(target, time = Infinity, page = pages[at]) {
+function paint(target, time = Infinity, page = pages[at], saving = false) {
   const ctx = target.getContext('2d');
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.textBaseline = 'alphabetic';
   const username = document.getElementById('showName').checked ? state.username : null;
-  page.draw(ctx, { art: posters, photos: page.loaded, username, time, p: progress(time) }, page === pages[at] ? month : 0);
+  page.draw(ctx, { art: posters, photos: page.loaded, username, time, p: progress(time), saving }, page === pages[at] ? month : 0);
 }
 
-const still = (page, time) => {
+const still = (page, time, saving) => {
   const shot = el('canvas', { width: 360 * SCALE, height: 640 * SCALE });
-  paint(shot, time, page);
+  paint(shot, time, page, saving);
   return shot;
 };
 
@@ -717,10 +1298,94 @@ function roll(before, after, by, p) {
 function label() {
   const page = pages[at];
   canvas.setAttribute('aria-label', page.alt);
-  count.textContent = `${at + 1} of ${pages.length}`;
+  count.value = at;
+  position.textContent = `${at + 1} of ${pages.length}`;
+  [...strip.children].forEach((part, i) => part.classList.toggle('on', i <= at));
   back.disabled = at === 0;
   next.disabled = at === pages.length - 1 && !page.months;
-  save.disabled = false;
+  const missing = page.missing?.();
+  save.disabled = Boolean(missing);
+  status.textContent = missing ?? note;
+  change.hidden = !page.picks?.().length;
+}
+
+// The person's own choices: a list of the page's slots, and a search for one of them.
+// Tapping a slot on the page goes straight to its search.
+let changed = false;
+const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+function choose(slot) {
+  const page = pages[at];
+  if (!page.picks) return;
+  cancelAnimationFrame(frame);
+  paint(canvas);
+  changed = false;
+  const press = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
+
+  const list = focus => {
+    picker.classList.remove('searching');
+    const rows = page.picks().map(one => {
+      const text = one.options.find(([value]) => value === one.value)?.[1] ?? '';
+      const open = press(text, () => search(one, false), 'slot');
+      open.setAttribute('aria-label', `${one.label}: ${text}`);
+      return { slot: one.slot, open, row: el('div', {}, el('span', { textContent: one.label }), open) };
+    });
+    picker.replaceChildren(el('h2', { textContent: 'Your picks' }), el('div', { className: 'results' }, ...rows.map(x => x.row)),
+      press('Done', () => picker.close()));
+    rows.find(x => x.slot === focus)?.open.focus();
+  };
+
+  const search = (one, fromPage) => {
+    picker.classList.add('searching');
+    const input = el('input', { type: 'search', placeholder: 'Search', autocomplete: 'off' });
+    input.setAttribute('aria-label', `Search: ${one.label}`);
+    const results = el('div', { className: 'results' });
+    const take = async value => {
+      one.set(value);
+      changed = true;
+      if (fromPage) picker.close();
+      else list(one.slot);
+      await page.prepare?.();
+      await want(page.needs?.() ?? []);
+      if (pages[at] !== page) return;
+      label();
+      if (picker.open) paint(canvas);
+      else play();
+    };
+    const filter = () => {
+      const typed = plain(input.value.trim());
+      const found = one.options.filter(([value, text]) => value && plain(text).includes(typed)).map(([value, text]) => {
+        const option = press(text, () => take(value), 'option');
+        if (value === one.value) option.setAttribute('aria-current', 'true');
+        return option;
+      });
+      results.replaceChildren(...found.length ? found : [el('p', { textContent: 'Nothing matches that. Try another spelling.' })]);
+    };
+    input.oninput = filter;
+    const empty = one.value && one.options.some(([value]) => !value);
+    picker.replaceChildren(el('h2', { textContent: one.label }), input, results,
+      ...empty ? [press('Remove this pick', () => take(''))] : [],
+      press(fromPage ? 'Cancel' : 'Back', () => fromPage ? picker.close() : list(one.slot)));
+    filter();
+    if (!picker.open) picker.showModal();
+    input.focus();
+  };
+
+  const direct = slot === undefined ? null : page.picks().find(x => x.slot === slot);
+  if (direct) return search(direct, true);
+  list();
+  picker.showModal();
+}
+
+// Which slot of the page was tapped, if any.
+function tapped(event) {
+  const hits = pages[at]?.hits?.();
+  if (!hits) return -1;
+  const scale = Math.min(canvas.clientWidth / 360, canvas.clientHeight / 640);
+  // Undo the letterboxing, then the shrink that keeps the page clear of Instagram's margins.
+  const x = 180 + ((event.offsetX - (canvas.clientWidth - 360 * scale) / 2) / scale - 180) / 0.9;
+  const y = 321 + ((event.offsetY - (canvas.clientHeight - 640 * scale) / 2) / scale - 320) / 0.9;
+  return hits.findIndex(box => box && x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3]);
 }
 
 // Moves to another frame, up or down like a strip of film. "from" is how far a finger already took it.
@@ -785,7 +1450,11 @@ function drag(target) {
         animate(250, t => roll(held.before, held.after, held.by, held.p * (1 - t)), () => { rolling = false; paint(canvas); });
       }
     } else if (Math.abs(dy) > 30) move(Math.sign(dy));
-    else if (Math.abs(dy) < 8) move(event.offsetX < target.clientWidth / 3 ? -1 : 1);
+    else if (Math.abs(dy) < 8) {
+      const slot = tapped(event);
+      if (slot >= 0) choose(slot);
+      else move(event.offsetX < target.clientWidth / 3 ? -1 : 1);
+    }
   };
   target.onpointercancel = () => {
     if (pull) paint(canvas);
@@ -795,7 +1464,7 @@ function drag(target) {
 
 function saveImage() {
   // The finished page, even if it is still animating on screen.
-  still(pages[at]).toBlob(blob => {
+  still(pages[at], Infinity, true).toBlob(blob => {
     if (!blob) { status.textContent = "Couldn't save the page. Try again."; return; }
     const link = el('a', { href: URL.createObjectURL(blob), download: `filmrolld-${YEAR}-${pages[at].name}.png` });
     link.click();

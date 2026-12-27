@@ -83,6 +83,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-78 | The year recap is called 2026 Rewind. The card reads "Your 2026 Rewind is ready" (2026-12-27) | Owner's pick: short, a film word and a familiar kind of recap |
 | D-79 | 2026 Rewind is a film reel: black film frames with sprocket holes that move up and down, each with its own movie object and no orange. It adds frames for time watched, your composer, your ratings and "Now showing", which opens the 2026 releases (2026-12-27) | Owner's choice from mockups, with their changes |
 | D-80 | Each Rewind frame animates what it shows, for under 5 seconds, then stops. The reel follows a finger up and down. With animations turned off on the device, frames appear finished and change with a short fade. The longest review is typed onto a phone screen, not a paper script (2026-12-27) | Owner's request; respecting the device setting is common web practice |
+| D-81 | The Rewind releases part adds three frames: Day one (films seen the day they came out), your hidden gem (least rated on TMDB among your five-star films) and most seen actor. The awards frame shows the faces of directors and actors, with the film named under them (2026-12-27) | Owner's choice from mockups |
+| D-82 | Rewind choices are made while viewing, by tapping a slot or "Edit picks", with a search and each film's year. The month films and top 10 start filled in; favorites and awards start empty. Favorites need all four to save, awards at least one. Actor of the year lists the actor's 2026 films from TMDB, watched or not (2026-12-28) | Owner asked how choosing works and to build it; the films list is their request |
 
 ## Why D-20
 

@@ -13,11 +13,13 @@ A card on the results page, shown after the upload, reading "Your 2026 Rewind is
 | Section | Pages |
 |---|---|
 | My Year | Y1 film wall, then month by month. Y3 four numbers. Y4 director. Y5 actor. Y10 longest review. Y11 a film a month. I4 five-star films. Y15 favorites |
-| New Releases | R1 top 10, editable. R2 tier list. R4 hot takes against TMDB ratings. R12 ballot with six awards. R14 bingo |
+| New Releases | R1 top 10, editable. R2 tier list. R4 hot takes against TMDB ratings. R12 ballot with six awards. R14 bingo. Day one, hidden gem, most seen actor (D-81) |
 | AI pages | A9 thread between films. A11 eras. A13 what you praise. A19 best-rated kind of film. A17 your city |
 | Share images | S1 year on one card. S2 new releases. S5 film count filled with posters. S6 film, director, actor and genre. S7 top five on film strips |
 
 The ballot's six awards: film, director, actor of the year, performance, screenplay, cinematography.
+
+Order of the releases part: "Now showing", day one, bingo, most seen actor, hidden gem, hot takes, tier list, top 10, awards. Actor of the year is the person's pick among actors in 2026 releases, shown with those films; the other awards each go to one film.
 
 ## Which pages need a model
 
