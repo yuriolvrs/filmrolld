@@ -4,7 +4,7 @@ The website's look is recorded in [DESIGN.md](../DESIGN.md) (D-31). The image la
 
 ## Flow
 
-1. Get films: upload the export, or type a username.
+1. Get films: upload the export, type a username, or add films by hand.
 2. See the image right away, with the default layout.
 3. Change layout, size, light or dark, switches, films.
 4. Save or share.

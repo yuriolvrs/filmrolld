@@ -20,7 +20,7 @@ const named = film => film.year ? `${film.title} (${film.year})` : film.title;
 const poster = (size, path) => `https://image.tmdb.org/t/p/${size}${path}`;
 const plain = text => new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
-let state = null; // { films, username, source: 'zip' | 'feed', exported?, picked?, favorite?, faves?, screens?: { month: films }, front? }
+let state = null; // { films, username, source: 'zip' | 'feed' | 'manual', exported?, picked?, favorite?, faves?, screens?: { month: films }, front? }
 const posters = new Map(); // film key -> lookup promise
 
 async function api(path) {
@@ -156,11 +156,19 @@ function search(initial, choose) {
   input.oninput = () => { clearTimeout(timer); timer = setTimeout(find, 350); };
   input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); find(); } };
   if (initial) find();
-  return { node: el('div', {}, input, status, list), input };
+  // Clears the box for the next title.
+  const next = text => { clearTimeout(timer); asked++; input.value = ''; list.replaceChildren(); status.textContent = text; input.focus(); };
+  return { node: el('div', {}, input, status, list), input, next };
 }
 
-function openSearch(title, initial, choose) {
-  const { node, input } = search(initial, match => { $('search-dialog').close(); choose(match); });
+// With `several`, the box stays open so films can be added one after another.
+function openSearch(title, initial, choose, several) {
+  const { node, input, next } = search(initial, match => {
+    if (!several) $('search-dialog').close();
+    choose(match);
+    if (several) next(`Added ${named(match)}. Search for the next one.`);
+  });
+  $('search-dialog').querySelector('form button').textContent = several ? 'Done' : 'Close';
   $('search-title').textContent = title;
   $('search-box').replaceChildren(node);
   $('search-dialog').showModal();
@@ -307,7 +315,8 @@ function draw() {
   if (document.activeElement !== $('review')) $('review').value = review;
 
   // Set only when it changes, so a screen reader says it once.
-  const said = !films.length ? `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`
+  const said = !films.length && state.source === 'manual' ? `No films in ${monthName($('month').value)} yet. Press "+ Add a film".`
+    : !films.length ? `No ${$('reviewed').checked ? 'reviewed ' : ''}films in ${monthName($('month').value)}. ${notice()}`
     : !included.length ? 'Every film is left out. Put one back to make your image.'
     : notice();
   if ($('notice').textContent !== said) $('notice').textContent = said;
@@ -316,7 +325,10 @@ function draw() {
 }
 
 function months(chosen = $('month').value || defaultMonth()) {
-  const all = new Set([defaultMonth(), chosen, ...state.films.map(f => f.watchedDate.slice(0, 7))]);
+  const now = new Date();
+  // A hand-made list starts empty, so it offers the past year to fill in.
+  const past = state.source === 'manual' ? Array.from({ length: 12 }, (_, i) => monthOf(new Date(now.getFullYear(), now.getMonth() - i, 1))) : [];
+  const all = new Set([defaultMonth(), chosen, ...past, ...state.films.map(f => f.watchedDate.slice(0, 7))]);
   $('month').replaceChildren(...[...all].sort().reverse().map(m =>
     new Option(monthName(m) + (m === monthOf(new Date()) ? ' so far' : ''), m)));
   $('month').value = chosen;
@@ -339,6 +351,8 @@ async function refresh() {
 
 function load(next, month = defaultMonth()) {
   state = next;
+  $('name-row').hidden = !state.username;
+  $('reviewed-row').hidden = state.source === 'manual';
   document.body.classList.add('loaded');
   // Under the whole page it would push the pinned image and Save button up at the end of a scroll.
   $('sections').append(document.querySelector('footer'));
@@ -467,7 +481,7 @@ $('restart').onclick = () => {
   location.reload();
 };
 
-$('add').onclick = () => openSearch('Add a film', '', match => {
+const addFilm = () => openSearch('Add a film', '', match => {
   const month = $('month').value, today = new Date();
   // Today if the month is running, otherwise its last day.
   const day = month === monthOf(today) ? today.getDate() : new Date(month.slice(0, 4), month.slice(5), 0).getDate();
@@ -477,7 +491,12 @@ $('add').onclick = () => openSearch('Add a film', '', match => {
   $('reviewed').checked = false; // or the new film, which has no review, would be hidden
   refresh();
   $('film-rail').scrollLeft = $('film-rail').scrollWidth;
-});
+}, true);
+$('add').onclick = addFilm;
+$('by-hand').onclick = () => {
+  load({ films: [], username: '', source: 'manual' });
+  addFilm();
+};
 
 // A refresh keeps the films, edits and choices until the tab is closed. Nothing leaves the browser (D-72).
 const KEPT = 'filmrolld';

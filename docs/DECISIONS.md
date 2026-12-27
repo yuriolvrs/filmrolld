@@ -91,6 +91,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-86 | Bingo is now "The big 16": every poster starts in colour and the unseen ones turn grey after the last stamp. Favorites and awards stay still and quiet until something is picked. No sound for changing pages or saving; the camera flash belongs to the Most seen actor photo (2026-12-28) | Owner's feedback on the first sounds |
 | D-87 | Top 10 shows number one in a bulb-lit case, two to four as posters on a strip of film and five to ten as end credits, counted down from the bottom (2026-12-28) | Owner picked mockup C; posters for the top four |
 | D-88 | Bingo is renamed Sweet 16 (replaces the name in D-86). The ticket's four films can be changed. Title lists skip a leading The, A or An; director and performer lists sort by the person's name (2026-12-28) | Owner's feedback |
+| D-89 | People without Letterboxd can add their films by hand, from a quiet link under the username box. The list starts empty, offers the past 12 months, and the search stays open until Done. No year recap for a hand-made list (2026-12-28) | Owner asked for it for people without Letterboxd |
 
 ## Why D-20
 

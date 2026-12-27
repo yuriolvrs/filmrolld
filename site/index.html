@@ -63,6 +63,7 @@
   #byname:has(#user:valid) button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   #byname button:disabled { opacity: .6; cursor: wait; }
   #user-hint { margin: .5rem 0 0; font-size: .875rem; }
+  #by-hand { display: block; margin: .75rem auto 0; }
   .or { display: flex; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; font-weight: 600; }
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
 
@@ -200,7 +201,7 @@
 <main>
   <h1 aria-label="Filmrolld"><span>F</span>ilmrolld</h1>
 
-  <p class="intro">Turn a month of your Letterboxd diary into an image you can post.</p>
+  <p class="intro">Turn a month of films into an image you can post.</p>
 
   <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: ticket roll, favorites and store rack">
     <div class="stage" aria-hidden="true">
@@ -232,6 +233,7 @@
       <button>Get latest films</button>
       <p id="user-hint">A username only gets your latest 10 diary entries. You can add more films after.</p>
     </form>
+    <button type="button" class="quiet" id="by-hand">No Letterboxd? Add your films by hand</button>
   </section>
 
   <p id="status" role="status"></p>
@@ -271,13 +273,13 @@
         <div class="row"><span id="theme-label">Theme</span><fieldset class="seg" aria-labelledby="theme-label"><label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label></fieldset></div>
         <div class="row" id="shuffle-row" hidden><span id="shuffle-label">Ticket colors</span><button type="button" class="quiet" id="shuffle">Shuffle</button></div>
         <label class="row" id="titles-row" hidden><span>Show titles</span><input type="checkbox" id="showTitles"></label>
-        <label class="row"><span>Show username</span><input type="checkbox" id="showName" checked></label>
+        <label class="row" id="name-row"><span>Show username</span><input type="checkbox" id="showName" checked></label>
         <label class="row"><span>Show ratings</span><input type="checkbox" id="showRatings" checked></label>
       </section>
 
       <section class="block" aria-labelledby="films-title">
         <div class="head"><h2 id="films-title">Films</h2><button type="button" id="add">+ Add a film</button></div>
-        <label class="row"><span>Reviewed only</span><input type="checkbox" id="reviewed"></label>
+        <label class="row" id="reviewed-row"><span>Reviewed only</span><input type="checkbox" id="reviewed"></label>
         <p class="hint" id="film-hint">Swipe and tap a film to edit it below.</p>
         <div class="rail" id="film-rail"></div>
         <div id="editor"></div>

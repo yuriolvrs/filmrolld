@@ -1436,7 +1436,8 @@ export function showRewind(current) {
   if (!card) build();
   state = current;
   const zip = state.source === 'zip';
-  card.hidden = zip && !yearData(state.films, state.latest, YEAR).films.length;
+  // The year recap needs a diary, so a hand-made list does not offer it.
+  card.hidden = state.source === 'manual' || (zip && !yearData(state.films, state.latest, YEAR).films.length);
   card.replaceChildren(el('span', {},
     el('b', {}, ...(zip ? ['Your ', el('mark', { textContent: `${YEAR} Rewind` }), ' is ready!'] : [`Want your whole ${YEAR}?`])),
     el('small', { textContent: zip ? 'See your year in film.' : 'A username only gives your latest 10 films. Upload your export ZIP.' })));
