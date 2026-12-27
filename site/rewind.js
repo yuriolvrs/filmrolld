@@ -1176,9 +1176,11 @@ function build() {
     #rewind-card b { display: block; font-weight: 800; font-size: 1.1rem; }
     #rewind-card mark { background: none; color: var(--accent); }
     #rewind-card small { display: block; color: var(--muted); font-size: .875rem; }
-    #rewind-view { width: 100%; max-width: 30rem; height: 100%; max-height: 100%; margin: auto; padding: 12px; border: 0; background: var(--gap); color: var(--text); }
+    #rewind-view { width: 100%; max-width: 30rem; height: 100%; height: 100dvh; max-height: 100%; max-height: 100dvh; margin: auto; padding: 12px; border: 0; background: var(--gap); color: var(--text); }
     #rewind-view[open] { display: flex; flex-direction: column; gap: 10px; }
-    #rewind-view canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+    /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
+    #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
+    #rewind-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     html:has(#rewind-view[open]) { overflow: hidden; }
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; }
     #rewind-view .strip i { flex: 1; border-radius: 2px; background: var(--line); }
@@ -1205,6 +1207,8 @@ function build() {
     #rewind-picker .slot { margin-top: 4px; }
     #rewind-picker .option { background: none; border-color: transparent; border-bottom-color: var(--line); border-radius: 0; }
     #rewind-picker .option[aria-current] { color: var(--accent); font-weight: 800; }
+    #rewind-view.loading .move, #rewind-view.loading .strip { visibility: hidden; }
+    #rewind-view.loading p { opacity: 0; } /* the page itself says it; this is for screen readers */
     #rewind-view p { min-height: 1.25rem; line-height: 1.25rem; margin: 0; text-align: center; color: var(--muted); font-size: .875rem; }
   ` }));
   card = el('button', { type: 'button', id: 'rewind-card' });
@@ -1217,7 +1221,7 @@ function build() {
   count = el('select');
   count.setAttribute('aria-label', 'Go to page');
   count.onchange = () => { go(Number(count.value)); count.value = at; }; // stays put while the reel is moving
-  status = el('p');
+  status = el('p', { role: 'status' });
   status.setAttribute('role', 'status');
   // Up and down, the way the reel moves.
   const button = (label, path, className) => {
@@ -1236,7 +1240,7 @@ function build() {
   change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
   change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
-    strip, el('div', { className: 'head' }, count, position, close), canvas, status, el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, count, position, close), el('div', { className: 'stage' }, canvas), status, el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1273,6 +1277,39 @@ export function showRewind(current) {
   card.onclick = zip ? open : () => document.getElementById('zip').click();
 }
 
+// Shown while the films are looked up: a film reel winding, with how far it has got.
+function loading(mine) {
+  const wait = { done: 0, all: 0, text: 'Finding your films' };
+  dialog.classList.add('loading');
+  canvas.setAttribute('aria-label', 'Loading your Rewind');
+  const ctx = canvas.getContext('2d'), began = performance.now();
+  const step = now => {
+    if (mine !== opened) return;
+    const turn = stillness() ? 0 : (now - began) / 1000 * Math.PI;
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    ctx.textBaseline = 'alphabetic';
+    film(ctx, {}, false);
+    logo(ctx, 180, 96, 34);
+    disp(ctx, `${YEAR} Rewind`, 180, 140, 44, { align: 'center' });
+    dot(ctx, CREAM, 180, 310, 72);
+    for (let i = 0; i < 5; i++) {
+      const a = turn + i * Math.PI * 2 / 5;
+      dot(ctx, FILM, 180 + 42 * Math.sin(a), 310 - 42 * Math.cos(a), 20);
+    }
+    dot(ctx, FILM, 180, 310, 10);
+    write(ctx, wait.text, 180, 430, 16, { align: 'center', weight: 800 });
+    rect(ctx, '#f1ead826', 60, 466, 240, 8, 4);
+    if (wait.done) {
+      rect(ctx, HI, 60, 466, Math.max(8, 240 * wait.done / wait.all), 8, 4);
+      write(ctx, `${wait.done} of ${wait.all}`, 180, 486, 12, { align: 'center', color: SOFT });
+    }
+    frame = requestAnimationFrame(step);
+  };
+  cancelAnimationFrame(frame);
+  step(began);
+  return wait;
+}
+
 async function open() {
   const mine = ++opened;
   dialog.showModal();
@@ -1281,16 +1318,20 @@ async function open() {
   at = 0;
   rolling = false;
   for (const button of [back, next, save]) button.disabled = true;
-  canvas.style.visibility = 'hidden';
+  const wait = loading(mine);
+  status.textContent = wait.text;
   count.replaceChildren(el('option', { textContent: `${YEAR} Rewind` }));
   count.disabled = true;
   strip.replaceChildren();
   position.textContent = '';
   const data = yearData(state.films, state.latest, YEAR);
   const failed = await findAll(data.films, (done, all) => {
-    if (mine === opened) status.textContent = `Finding your films: ${done} of ${all}`;
+    if (mine !== opened) return;
+    Object.assign(wait, { done, all });
+    status.textContent = `${wait.text}: ${done} of ${all}`;
   });
   if (mine !== opened) return;
+  wait.text = 'Getting your posters';
 
   posters = new Map(await Promise.all(data.films.map(async f => {
     // A poster picked on the month page wins over the lookup's.
@@ -1309,7 +1350,7 @@ async function open() {
   }));
   if (mine !== opened) return;
   note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
-  canvas.style.visibility = '';
+  dialog.classList.remove('loading');
   count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
   strip.replaceChildren(...pages.map(() => el('i')));
   count.disabled = false;
