@@ -213,7 +213,11 @@ function wallPage(data) {
 // F3: four sentences on a clapperboard, each ending in its number.
 function numbersPage(data) {
   const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const most = Math.max(...data.weekdays), top = data.weekdays.indexOf(most);
+  const most = Math.max(...data.weekdays);
+  // Every night that ties for the most, Monday first like the bars. Past three there is no one film night.
+  const tops = [1, 2, 3, 4, 5, 6, 0].filter(day => data.weekdays[day] === most);
+  const short = tops.map(day => names[day].slice(0, 3));
+  const nights = tops.length === 1 ? names[tops[0]] : tops.length > 3 ? 'It varies' : `${short.slice(0, -1).join(', ')} & ${short.at(-1)}`;
   const watched = new Set(data.watches.map(w => w.watchedDate));
   const run = new Set(data.streak.map(s => s.day)), busy = data.busiest;
   const long = date => new Date(date).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -223,7 +227,7 @@ function numbersPage(data) {
     length: 3.8,
     cues: () => [...series(16, 0, 1.4 / 16, 'tick'), ...series(data.streak.slice(-7).length, 1.4, 0.12, 'glow'),
       ...series(busy.watches.slice(0, 7).length, 2.3, 0.12, 'glow'), ...series(7, 2.8, 0.08, 'note')],
-    alt: `You watched a film on ${plural(data.days, 'day')}. Your longest run was ${plural(data.streak.length, 'day')} in a row. Your film night was ${names[top]}.`,
+    alt: `You watched a film on ${plural(data.days, 'day')}. Your longest run was ${plural(data.streak.length, 'day')} in a row. ${tops.length > 1 && tops.length < 4 ? 'Your film nights were' : 'Your film night was'} ${nights}.`,
     draw(ctx, m) {
       film(ctx, m);
       const clapper = (y, h, lean) => {
@@ -263,11 +267,11 @@ function numbersPage(data) {
       heading(`Your busiest day was ${long(busy.day)}, with`, 408);
       disp(ctx, plural(busy.watches.length, 'film'), 30, 426, 30, { color: HI });
       posters(busy.watches, 464, 2.3);
-      heading('Your film night was', 538);
-      disp(ctx, names[top], 30, 556, 30, { color: HI, max: 150 });
+      heading(tops.length > 1 && tops.length < 4 ? 'Your film nights were' : 'Your film night was', 538);
+      disp(ctx, nights, 30, 556, 30, { color: HI, max: 150 });
       [1, 2, 3, 4, 5, 6, 0].forEach((weekday, i) => {
         const height = data.weekdays[weekday] / most * 30 * m.p(2.8 + i * 0.08, 0.45), x = 190 + i * 20;
-        rect(ctx, weekday === top ? HI : '#f1ead855', x, 584 - height, 16, height);
+        rect(ctx, tops.includes(weekday) ? HI : '#f1ead855', x, 584 - height, 16, height);
         write(ctx, names[weekday][0], x + 8, 587, 9, { color: SOFT, align: 'center' });
       });
     },
@@ -1209,10 +1213,13 @@ function build() {
     #rewind-view[open] { display: flex; flex-direction: column; gap: 4px; }
     /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
     #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
-    #rewind-taps { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 2fr; pointer-events: none; font-weight: 800; text-align: center; line-height: 1.4; }
+    #rewind-taps { position: absolute; inset: 0; display: grid; grid-template: 1fr auto / 1fr 2fr; touch-action: none; user-select: none; background: #000e; color: #f1ead8; text-align: center; line-height: 1.4; }
     #rewind-taps[hidden] { display: none; }
-    #rewind-taps span { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 8px 18%; background: #000a; }
-    #rewind-taps span + span { border-left: 2px dashed #f1ead8; background: #0006; }
+    #rewind-taps div { grid-column: 1 / -1; align-self: center; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
+    #rewind-taps b { font-size: 3.5rem; line-height: 1; color: #35d17c; }
+    #rewind-taps strong { font-size: 1.6rem; }
+    #rewind-taps span { padding: 16px 8px 12%; font-size: .85rem; color: #b9b29f; border-top: 2px dashed #f1ead855; }
+    #rewind-taps span + span { border-left: 2px dashed #f1ead855; }
     #rewind-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     html:has(#rewind-view[open]) { overflow: hidden; }
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
@@ -1303,8 +1310,8 @@ function build() {
   back.onclick = () => move(-1);
   next.onclick = () => move(1);
   save.onclick = saveImage;
-  // The first tap or key press anywhere takes the hint away, and it does what it would have done.
-  for (const type of ['pointerdown', 'keydown']) dialog.addEventListener(type, () => { if (!dialog.classList.contains('loading')) seeTaps(); }, true);
+  // A button or key press takes the hint away too, and does what it would have done.
+  for (const type of ['pointerdown', 'keydown']) dialog.addEventListener(type, event => { if (!dialog.classList.contains('loading') && !tapHint.contains(event.target)) seeTaps(); }, true);
   dialog.onkeydown = event => {
     if (event.target === count) return; // the arrows choose from the menu
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
@@ -1412,18 +1419,21 @@ async function open() {
   count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
   strip.replaceChildren(...pages.map(() => el('i')));
   count.disabled = false;
-  go(0);
   tapHint.hidden = tapsKnown;
+  go(0);
 }
 
-// How to move by tapping, shown over the first page until the person touches something (once a visit).
+// How to move, shown over the first page until the person touches something (once a visit).
 let tapsKnown = false;
 const tapHint = document.createElement('div');
 tapHint.id = 'rewind-taps';
 tapHint.hidden = true;
 tapHint.setAttribute('aria-hidden', 'true'); // the arrow buttons say the same to a screen reader
-tapHint.innerHTML = '<span>‹<br>Tap here to go back</span><span>›<br>Tap here for next</span>';
+tapHint.innerHTML = '<div><b>↕</b><strong>Swipe up for next</strong>Swipe down to go back</div><span>Or tap here to go back</span><span>Or tap here for next</span>';
 const seeTaps = () => { if (!tapHint.hidden) { tapHint.hidden = true; tapsKnown = true; } };
+// A tap or swipe on the hint only closes it, so the first page is still there to watch.
+tapHint.onpointerup = () => { seeTaps(); play(); };
+tapHint.ontouchend = event => event.preventDefault();
 
 const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rolling = false;
@@ -1447,7 +1457,7 @@ function move(by) {
   const page = pages[at];
   if (!page?.months || (by > 0 ? month === 1 : month === 0)) return go(at + by);
   const from = month, to = by > 0 ? 1 : 0;
-  if (to && !stillness()) sound.cue(series(16, 0, 0.9 / 16, 'tick')); // the films dropping into their months
+  if (to && !stillness()) sound.cue(series(12, 0, 0.9 / 12, 'flick')); // the films dropping into their months
   animate(stillness() ? 0 : 900, t => { month = from + (to - from) * t; paint(canvas); });
 }
 
@@ -1488,7 +1498,7 @@ const still = (page, time, saving) => {
 // Plays the page's own animation, once.
 function play() {
   cancelAnimationFrame(frame);
-  if (stillness() || pages[at].blank?.()) { sound.silence(); return paint(canvas); }
+  if (stillness() || !tapHint.hidden || pages[at].blank?.()) { sound.silence(); return paint(canvas); }
   const page = pages[at], began = performance.now();
   sound.cue(page.cues?.() ?? []);
   const step = now => {

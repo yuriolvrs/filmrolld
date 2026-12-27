@@ -82,6 +82,8 @@ const EFFECTS = {
   sparkle: (o, t, n = 0) => { const f = pitch([84, 86, 88, 91, 96][n % 5]); tone(o, f, t, 0.5, 0.05); tone(o, f * 1.5, t + 0.04, 0.35, 0.02); },
   // A person arriving: two warm notes.
   reveal: (o, t) => { tone(o, pitch(60), t, 1, 0.09, 'triangle'); tone(o, pitch(67), t + 0.12, 1.1, 0.08, 'triangle'); },
+  // A poster flicked into place, like a card being dealt.
+  flick: (o, t, n = 0) => hiss(o, t, 0.09, 0.16, 900 + (n % 4) * 150, { q: 1.2, to: 3800, rise: 0.03 }),
   // A poster laid down on the table.
   card: (o, t) => { hiss(o, t, 0.07, 0.2, 1200, { type: 'lowpass' }); tone(o, 220, t, 0.07, 0.08, 'sine', 110); },
   tear: (o, t) => times(14, i => hiss(o, t + i * 0.022, 0.04, 0.15 + Math.random() * 0.15, 2500 + i * 180, { q: 1.5 })),
