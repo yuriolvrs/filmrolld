@@ -84,6 +84,7 @@
   #preview canvas { display: block; flex: none; width: auto; height: auto; max-width: 100%; max-height: 54vh; margin: 0 auto; box-shadow: 0 0 0 1px var(--line), 0 10px 24px #000c; }
   /* The layout picker: a row of groups. The open one spreads out into its layouts (D-45). */
   #thumbs { position: relative; display: flex; justify-content: safe center; align-items: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 8px 2px; }
+  #thumbs-cue { margin: 2px 0 0; color: var(--muted); text-align: center; font-size: .8125rem; }
   .group { flex: none; display: flex; padding: 6px 2px 4px; border-radius: 10px; }
   .group.open { background: var(--hover); }
   #thumbs :is(.cover, label) { position: relative; flex: none; width: 4.75rem; padding: 0; border: 0; background: none; text-align: center; font-size: .75rem; line-height: 1.3; color: var(--muted); cursor: pointer; }
@@ -251,6 +252,7 @@
           <div class="group" role="group" aria-label="Cinema"><button type="button" class="cover" aria-expanded="false"><canvas width="140" height="150" aria-hidden="true"></canvas><span>Cinema</span></button><label><input type="radio" name="layout" value="lobby"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Lobby</span></label><label><input type="radio" name="layout" value="marquee"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Marquee</span></label><label><input type="radio" name="layout" value="counter"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Ticket counter</span></label><label><input type="radio" name="layout" value="vending"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Vending machine</span></label></div>
           <div class="group" role="group" aria-label="Video store"><button type="button" class="cover" aria-expanded="false"><canvas width="140" height="150" aria-hidden="true"></canvas><span>Video store</span></button><label><input type="radio" name="layout" value="rack"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Store rack</span></label><label><input type="radio" name="layout" value="pick"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Staff pick</span></label><label><input type="radio" name="layout" value="aisles"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Aisles</span></label><label><input type="radio" name="layout" value="tapes"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Tape stack</span></label><label><input type="radio" name="layout" value="receipt"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Receipt</span></label><label><input type="radio" name="layout" value="card"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Loyalty card</span></label></div>
         </div>
+        <p id="thumbs-cue" hidden>Swipe or scroll sideways for more layouts</p>
       </div>
     </div>
 

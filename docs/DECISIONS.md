@@ -89,6 +89,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-84 | The Rewind opens on a film countdown that turns into the Filmrolld 2026 Rewind title, and ends on a ticket to post. The ticket shows the four favorites, or four random five-star films until all four are picked (2026-12-28) | Owner's pick from the start and end mockups |
 | D-85 | The Rewind has soft lo-fi music and an effect for each page, timed to its animation, on by default, with mute buttons that remember. Sounds are made in code, except the camera flash, drum roll, applause and spotlight switch, which are free recordings. Music and effects are muted separately (2026-12-28) | Owner's picks from the sound test page |
 | D-86 | Bingo is now "The big 16": every poster starts in colour and the unseen ones turn grey after the last stamp. Favorites and awards stay still and quiet until something is picked. No sound for changing pages or saving; the camera flash belongs to the Most seen actor photo (2026-12-28) | Owner's feedback on the first sounds |
+| D-87 | Top 10 shows number one in a bulb-lit case, two to four as posters on a strip of film and five to ten as end credits, counted down from the bottom (2026-12-28) | Owner picked mockup C; posters for the top four |
 
 ## Why D-20
 

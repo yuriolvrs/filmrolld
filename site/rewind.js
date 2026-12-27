@@ -970,7 +970,8 @@ function tiersPage(data, out) {
   };
 }
 
-// F15: number one on its poster, the rest on a cinema letter board. The person can reorder and swap.
+// F15: number one in a lit case, two to four on a strip of film, the rest rolling like end credits.
+// The person can reorder and swap.
 function topPage(data, out) {
   if (out.length < 3) return null;
   const films = out.map(r => r.film).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
@@ -978,13 +979,33 @@ function topPage(data, out) {
   const pick = chosen('top', films.slice(0, size).map(f => f.key));
   const find = key => films.find(f => f.key === key);
   const options = films.map(f => [f.key, named(f, data.year)]); // by cinema date, all this year
-  const step = 315 / 9;
+  const framed = Math.min(3, size - 1), listed = size - 1 - framed; // on the strip, in the credits
+  const left = i => 180 - (framed * 98 - 24) / 2 + i * 98;
+  // Counted down: the credits from the bottom, then the strip, then number one.
+  const credit = i => (listed - 1 - i) * 0.18, onStrip = i => 1.2 + (framed - 1 - i) * 0.3;
+  const keyline = (ctx, x, y, w, h) => {
+    ctx.strokeStyle = '#ffffff33';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  };
+  const shadowed = (ctx, y, blur, draw) => {
+    ctx.save();
+    ctx.shadowColor = '#000';
+    ctx.shadowOffsetY = y * SCALE * 0.9;
+    ctx.shadowBlur = blur * SCALE * 0.9;
+    draw();
+    ctx.restore();
+  };
+  const lime = (ctx, text, x, y, size) => write(ctx, text, x, y, size, { family: "'Limelight', serif", weight: 400, color: GOLD, align: 'center' });
   return {
     name: 'top-10',
     length: 3.2,
-    cues: () => [...series(size - 1, 0, 0.22, 'tick'), [2.4, 'chime']],
+    cues: () => [
+      ...Array.from({ length: listed }, (_, i) => [credit(i), 'tick', listed - 1 - i]),
+      ...Array.from({ length: framed }, (_, i) => [onStrip(i), 'glow', framed - 1 - i]),
+      [2.4, 'chime']],
     get alt() { return `Your top ${size}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
-    hits: () => pick.map((_, i) => i ? [30, 266 + (i - 1) * step, 300, step] : [30, 96, 300, 150]),
+    hits: () => pick.map((_, i) => i === 0 ? [101, 94, 158, 247] : i <= framed ? [left(i - 1), 363, 74, 111] : [30, 497 + (i - 1 - framed) * 17.5, 300, 17.5]),
     picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => {
       const other = pick.indexOf(v); // already on the list, so the two trade places
       if (other >= 0) pick[other] = pick[i];
@@ -992,22 +1013,56 @@ function topPage(data, out) {
     } })),
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, `Your top ${size}`, `Your favorite films released in ${data.year}.`);
+      ctx.letterSpacing = '1px';
+      disp(ctx, `Your top ${size}`, 180, 20, 42, { align: 'center' });
+      ctx.letterSpacing = '0px';
+      write(ctx, `Your favorite films released in ${data.year}.`, 180, 70, 11, { color: SOFT, align: 'center' });
+
+      // Number one's case, waiting unlit.
+      shadowed(ctx, 18, 34, () => rect(ctx, '#17140d', 101, 94, 158, 223, 4));
+      ctx.strokeStyle = '#d9b65a88';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(101.5, 94.5, 157, 222);
+      bulbs(ctx, 107, 100, 146, 211, 18.5, m.p(2.5, 0.7));
       arrive(ctx, m, 2.4, () => {
-        const first = find(pick[0]);
-        art(ctx, m, first, 30, 96, 100, 150);
-        disp(ctx, '1', 146, 100, 64, { color: HI });
-        heading(ctx, first.title, 146, 178, 24, 184, 2);
-      }, { s: 0.5, cx: 130, cy: 170 });
-      rect(ctx, '#2c2d31', 30, 258, 300, 9 * step + 16, 4);
-      rect(ctx, '#efe9da', 36, 264, 288, 9 * step + 4);
-      pick.slice(1).forEach((key, i) => {
-        const y = 266 + i * step, ink = '#17130c';
-        arrive(ctx, m, (size - 2 - i) * 0.22, () => {
-          if (i) rect(ctx, '#17130c33', 44, y, 272, 1);
-          write(ctx, String(i + 2), 66, y + 9, 15, { family: DISPLAY, weight: 400, color: ink, align: 'right' });
-          heading(ctx, find(key).title, 76, y + 9, 15, 240, 1, { color: ink });
-        }, { x: -40 });
+        art(ctx, m, find(pick[0]), 115, 108, 130, 195);
+        keyline(ctx, 115, 108, 130, 195);
+      }, { s: 1.2, cx: 180, cy: 205 });
+      rect(ctx, '#17140d', 160, 311, 40, 30, 3);
+      ctx.strokeStyle = '#d9b65a88';
+      ctx.strokeRect(160.5, 311.5, 39, 29);
+      lime(ctx, '1', 180, 313, 22);
+
+      ctx.save(); // the strip's shadow stays off the reel's holes on either side
+      ctx.beginPath();
+      ctx.rect(0, 320, 360, 200);
+      ctx.clip();
+      shadowed(ctx, 10, 22, () => rect(ctx, '#17140f', 0, 348, 360, 138));
+      ctx.restore();
+      for (let x = 22; x < 336; x += 16) for (const y of [353, 475]) rect(ctx, FILM, x, y, 8, 6);
+      pick.slice(1, framed + 1).forEach((key, i) => {
+        const x = left(i);
+        arrive(ctx, m, onStrip(i), () => {
+          shadowed(ctx, 8, 14, () => rect(ctx, '#222', x, 363, 74, 111));
+          art(ctx, m, find(key), x, 363, 74, 111);
+          keyline(ctx, x, 363, 74, 111);
+          lime(ctx, String(i + 2), x + 83, 457, 14);
+        }, { y: 14 });
+      });
+
+      pick.slice(framed + 1).forEach((key, i) => {
+        const y = 497 + i * 17.5, rank = String(i + framed + 2), name = find(key).title.toUpperCase();
+        arrive(ctx, m, credit(i), () => {
+          ctx.letterSpacing = '1.6px';
+          ctx.font = `400 14px ${DISPLAY}`;
+          const wide = Math.min(270, ctx.measureText(name).width);
+          ctx.font = "400 10px 'Limelight', serif";
+          const numbered = ctx.measureText(rank).width + 9;
+          const x = 180 - (numbered + wide) / 2;
+          write(ctx, rank, x, y + 5, 10, { family: "'Limelight', serif", weight: 400, color: GOLD });
+          write(ctx, name, x + numbered, y + 1, 14, { family: DISPLAY, weight: 400, max: 270 });
+          ctx.letterSpacing = '0px';
+        }, { y: 8 });
       });
     },
   };
@@ -1232,6 +1287,12 @@ function build() {
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
     #rewind-view .strip i { flex: 1; border-radius: 2px; background: var(--line); }
     #rewind-view .strip i.on { background: var(--text); }
+    #rewind-menu { position: fixed; inset: auto; margin: 0; padding: 4px; min-width: 15rem; background: var(--hover); color: var(--text); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 16px 32px #000c; }
+    #rewind-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; background: none; border: 0; font-weight: 600; text-align: left; }
+    #rewind-menu button[hidden] { display: none; }
+    #rewind-menu span { flex: 1; }
+    #rewind-menu b { color: var(--muted); font-size: .875rem; }
+    #rewind-menu [aria-pressed=true] b { color: #35d17c; }
     #rewind-view .head { display: flex; align-items: center; gap: 2px; }
     #rewind-view .head span { margin-left: 6px; }
     @media (max-width: 420px) { #rewind-view .head span:nth-of-type(1) { font-size: 0; margin-left: 0; } } /* the strip on top shows it; the page name needs the room */
@@ -1250,7 +1311,7 @@ function build() {
     #rewind-view .head select:disabled { opacity: 1; }
     #rewind-picker[open] { display: flex; flex-direction: column; gap: 8px; }
     #rewind-picker.searching { height: 85vh; }
-    #rewind-picker h2 { margin: 0; }
+    #rewind-picker h2 { margin: 0; outline: 0; }
     #rewind-picker input { flex: none; min-height: 44px; font-size: 1rem; }
     #rewind-picker .results { flex: 1; min-height: 0; overflow-y: auto; }
     #rewind-picker .results > div { margin-bottom: 8px; font-size: .875rem; }
@@ -1286,20 +1347,40 @@ function build() {
   };
   const close = button('Close', 'M6 6l12 12M18 6L6 18', 'close');
   close.autofocus = true; // not the page menu, which would take the arrow keys
-  // One button for the music and one for the effects.
-  const toggle = (kind, name, drawing) => {
-    const node = button(name, '', 'close');
-    const show = () => {
-      node.innerHTML = icon(drawing + (sound.off[kind] ? 'M3 3l18 18' : ''));
-      node.title = `Turn ${name} ${sound.off[kind] ? 'on' : 'off'}`;
-      node.setAttribute('aria-label', node.title);
+  // The switches, behind a three-dot button: each with its icon, its name and whether it is on.
+  const option = (name, drawing, isOn, flip) => {
+    const node = el('button', { type: 'button' });
+    node.show = () => {
+      const on = isOn();
+      node.innerHTML = `${icon(drawing + (on ? '' : 'M3 3l18 18'))}<span>${name}</span><b>${on ? 'On' : 'Off'}</b>`;
+      node.setAttribute('aria-pressed', on);
     };
-    node.onclick = () => { sound.setOff(kind, !sound.off[kind]); show(); };
-    show();
+    node.onclick = () => { flip(); node.show(); };
     return node;
   };
-  const tunes = toggle('music', 'music', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z');
-  const effects = toggle('effects', 'sound effects', 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11');
+  const sounds = kind => [() => !sound.off[kind], () => sound.setOff(kind, !sound.off[kind])];
+  // The same switch as "Show username" on the results page, so the two always agree.
+  const shown = () => document.getElementById('showName');
+  byline = option('Username', 'M16 12a4 4 0 11-8 0 4 4 0 018 0zM16 8v5a3 3 0 006 0v-1a10 10 0 10-4 8', () => shown().checked, () => {
+    shown().checked = !shown().checked;
+    shown().dispatchEvent(new Event('change'));
+    if (!pages.length || rolling) return; // still loading: the pages will be drawn with it
+    cancelAnimationFrame(frame);
+    paint(canvas);
+  });
+  menu = el('div', { id: 'rewind-menu' }, byline,
+    option('Music', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z', ...sounds('music')),
+    option('Sound effects', 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11', ...sounds('effects')));
+  menu.popover = 'auto';
+  const more = button('Username and sound', 'M12 5h.01M12 12h.01M12 19h.01', 'close');
+  more.setAttribute('aria-haspopup', 'true');
+  more.popoverTargetElement = menu;
+  menu.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    const at = more.getBoundingClientRect();
+    menu.style.top = `${at.bottom + 4}px`;
+    menu.style.right = `${document.documentElement.clientWidth - at.right}px`;
+  });
   back = button('Previous page', 'M6 15l6-6 6 6', '');
   next = button('Next page', 'M6 9l6 6 6-6', '');
   save = el('button', { type: 'button', className: 'save', textContent: 'Save image' });
@@ -1308,15 +1389,15 @@ function build() {
   position = el('span');
   change = el('button', { type: 'button', className: 'change', hidden: true });
   change.onclick = () => choose();
-  dialog = el('dialog', { id: 'rewind-view' },
-    strip, el('div', { className: 'head' }, count, position, tunes, effects, close), el('div', { className: 'stage' }, canvas, status, tapHint), el('div', { className: 'move' }, back, change, save, next));
+  dialog = el('dialog', { id: 'rewind-view' }, menu,
+    strip, el('div', { className: 'head' }, count, position, more, close), el('div', { className: 'stage' }, canvas, status, tapHint), el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
   document.body.append(picker);
   dialog.setAttribute('aria-label', `${YEAR} Rewind`);
   close.onclick = () => dialog.close();
-  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); picker.close(); sound.stop(); };
+  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); picker.close(); if (menu.matches(':popover-open')) menu.hidePopover(); sound.stop(); };
   back.onclick = () => move(-1);
   next.onclick = () => move(1);
   save.onclick = saveImage;
@@ -1384,6 +1465,8 @@ function loading(mine) {
 async function open() {
   const mine = ++opened;
   dialog.showModal();
+  for (const item of menu.children) item.show();
+  byline.hidden = !state.username;
   tapHint.hidden = true;
   sound.start();
   change.hidden = true;
@@ -1430,6 +1513,8 @@ async function open() {
   tapHint.hidden = tapsKnown;
   go(0);
 }
+
+let menu, byline;
 
 // How to move, shown over the first page until the person touches something (once a visit).
 let tapsKnown = false;
@@ -1561,7 +1646,11 @@ function choose(slot) {
     const take = async value => {
       one.set(value);
       changed = true;
-      if (fromPage) picker.close();
+      // While slots are still empty, go straight to the next: the page only plays once the picking is over.
+      const empty = value && page.picks().filter(x => !x.value);
+      const following = empty && (empty.find(x => x.slot > one.slot) ?? empty[0]);
+      if (following) search(following, fromPage);
+      else if (fromPage) picker.close();
       else list(one.slot);
       await page.prepare?.();
       await want(page.needs?.() ?? []);
@@ -1581,12 +1670,14 @@ function choose(slot) {
     };
     input.oninput = filter;
     const empty = one.value && one.options.some(([value]) => !value);
-    picker.replaceChildren(el('h2', { textContent: one.label }), input, results,
+    // On a phone the heading takes the focus: focusing the search box would raise the keyboard over the list.
+    const heading = el('h2', { textContent: one.label, tabIndex: -1, autofocus: true });
+    picker.replaceChildren(heading, input, results,
       ...empty ? [press('Remove this pick', () => take(''))] : [],
-      press(fromPage ? 'Cancel' : 'Back', () => fromPage ? picker.close() : list(one.slot)));
+      press(fromPage ? (changed ? 'Done' : 'Cancel') : 'Back', () => fromPage ? picker.close() : list(one.slot)));
     filter();
     if (!picker.open) picker.showModal();
-    input.focus();
+    (matchMedia('(pointer: fine)').matches ? input : heading).focus();
   };
 
   const direct = slot === undefined ? null : page.picks().find(x => x.slot === slot);
@@ -1641,6 +1732,7 @@ function drag(target) {
   target.ontouchend = event => event.preventDefault();
   target.onpointerdown = event => {
     if (rolling || !pages.length) return; // nothing to pull while it loads
+    if (menu.matches(':popover-open')) return; // this tap only closes the menu
     start = { y: event.clientY, time: event.timeStamp };
     pull = null;
     target.setPointerCapture(event.pointerId);

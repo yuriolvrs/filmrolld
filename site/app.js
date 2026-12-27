@@ -430,6 +430,10 @@ function follow(group) {
   requestAnimationFrame(step);
 }
 
+// Says the strip moves, only while some of it is off screen.
+const overflow = new ResizeObserver(() => { $('thumbs-cue').hidden = $('thumbs').scrollWidth <= $('thumbs').clientWidth + 1; });
+for (const node of [$('thumbs'), ...document.querySelectorAll('.group')]) overflow.observe(node);
+
 // Tapping a group opens it on the layout last picked there; tapping the open one closes it.
 const lastLayout = new Map();
 for (const group of document.querySelectorAll('.group')) {
