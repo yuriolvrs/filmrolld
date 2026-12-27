@@ -2,6 +2,7 @@ import { filmsFromExport, monthFilms, monthOf, defaultMonth, filmKey } from './l
 import { readZip } from './lib/zip.js';
 import { starText } from './lib/grid.js';
 import { showRecap } from './recap.js';
+import { showRewind } from './rewind.js';
 import { fade } from './motion.js';
 import { pack, unpack } from './lib/keep.js';
 import { TITLED } from './lib/tickets.js';
@@ -344,6 +345,7 @@ function load(next, month = defaultMonth()) {
   $('status').textContent = '';
   $('results').hidden = false;
   months(month);
+  showRewind(state);
   scrollTo(0, 0);
   refresh();
 }
@@ -360,7 +362,7 @@ $('zip').onchange = async () => {
   const upload = $('zip').parentElement;
   tell(upload, 'Reading your export…');
   try {
-    const files = await readZip(await file.arrayBuffer(), ['diary.csv', 'reviews.csv', 'profile.csv']);
+    const files = await readZip(await file.arrayBuffer(), ['diary.csv', 'reviews.csv', 'profile.csv', 'ratings.csv']);
     load({ ...filmsFromExport(files), source: 'zip', exported: file.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] });
   } catch {
     tell(upload, "That file isn't a Letterboxd export. Pick the ZIP you downloaded from Letterboxd, without unzipping it.");

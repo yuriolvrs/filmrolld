@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
-- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). The year recap (D-24) is agreed and starts 2026-12-31, after the month version.
+- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 6 pages work behind `?rewind` in the address, and nothing is committed yet.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing now. For the year recap: a Cloudflare sign-in for the model test.
 
@@ -87,14 +87,16 @@ Done when: the owner would post it.
 
 ## Year recap (version 1)
 
-Plan and page list: `docs/YEAR-RECAP.md`. Nothing is built yet; mockups only.
+Plan and page list: `docs/YEAR-RECAP.md`. The card only shows with `?rewind` in the address until the recap is finished.
 
 - [x] Owner picks the pages (D-24, D-75)
 - [x] Owner decides how people reach it: a card on the results page (D-77)
 - [x] Owner picks the name: 2026 Rewind (D-78)
 - [ ] Compare two or three free models on the owner's reviews, pick one (D-16)
-- [ ] Year numbers and film details
-- [ ] The 13 pages without AI
+- [x] Year numbers and film details
+- [x] Card and page viewer, hidden behind `?rewind`
+- [ ] The 13 pages without AI (done: film wall, four numbers, director, actor, longest review, five stars. Left: film a month, favorites, top 10, tier list, hot takes, ballot, bingo)
+- [x] Film wall: the month by month view
 - [ ] The 5 share images
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [ ] Owner checks on a phone, release

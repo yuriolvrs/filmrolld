@@ -1,4 +1,5 @@
 import { pickMatch } from '../../site/lib/films.js';
+import { shapeDetails } from '../../site/lib/rewind.js';
 
 const shape = m => ({
   tmdbId: m.id,
@@ -23,7 +24,8 @@ async function tmdb(key, path, params = {}) {
   return res.json();
 }
 
-// ?id=  one film    ?posters=id&tv=  its other posters    ?title=&year=  best match    ?q=  search results for adding a film
+// ?id=&tv=  one film    ?posters=id&tv=  its other posters    ?title=&year=  best match    ?q=  search results for adding a film
+// &details=1 adds what the year recap needs, so a film stays one request against the visitor's limit (D-48).
 export async function onRequestGet({ request, env }) {
   const key = env.TMDB_API_KEY;
   if (!key) return Response.json({ error: 'no-key' }, { status: 500 });
@@ -31,6 +33,13 @@ export async function onRequestGet({ request, env }) {
   const id = p.get('id'), title = p.get('title')?.slice(0, 200), q = p.get('q')?.slice(0, 200);
   const year = /^\d{4}$/.test(p.get('year')) ? Number(p.get('year')) : null;
   const reply = body => Response.json(body, { headers: { 'cache-control': 'public, max-age=604800' } });
+  const answer = async film => {
+    if (film && p.get('details') === '1') {
+      const full = await tmdb(key, `${film.tv ? 'tv' : 'movie'}/${film.tmdbId}`, { append_to_response: 'credits,keywords,release_dates' });
+      if (full) film.details = shapeDetails(full);
+    }
+    return reply({ film });
+  };
   try {
     if (q) {
       const found = await tmdb(key, 'search/movie', { query: q });
@@ -42,8 +51,8 @@ export async function onRequestGet({ request, env }) {
       return reply({ posters: (found?.posters ?? []).map(x => x.file_path) });
     }
     if (/^\d{1,9}$/.test(id)) {
-      const found = await tmdb(key, `movie/${id}`);
-      return reply({ film: found && shape(found) });
+      const found = await tmdb(key, `${p.get('tv') === '1' ? 'tv' : 'movie'}/${id}`);
+      return await answer(found && shape(found));
     }
     if (!title) return Response.json({ error: 'bad-request' }, { status: 400 });
     // Diaries also hold some TV miniseries, so TV is the last try.
@@ -51,7 +60,7 @@ export async function onRequestGet({ request, env }) {
     for (const [path, extra] of year ? searches : searches.slice(1)) {
       const found = await tmdb(key, path, { query: title, ...extra });
       const film = pickMatch({ title, year }, found.results.map(shape));
-      if (film) return reply({ film });
+      if (film) return await answer(film);
     }
     return reply({ film: null });
   } catch {

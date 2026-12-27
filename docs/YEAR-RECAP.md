@@ -42,7 +42,7 @@ The ballot's six awards: film, director, actor of the year, performance, screenp
 
 ## Build order
 
-Starts 2026-12-31. The month version comes first. Times are Claude's working time and do not include the owner's phone checks or judging model answers.
+Started early, on 2026-12-27, hidden behind `?rewind`. The month version still comes first. Times are Claude's working time and do not include the owner's phone checks or judging model answers.
 
 | Step | What | Time |
 |---|---|---|

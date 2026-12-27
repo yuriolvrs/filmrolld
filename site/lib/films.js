@@ -35,7 +35,10 @@ export function filmsFromExport(files) {
     rewatch: r.Rewatch === 'Yes',
     reviewText: reviews.get(r['Letterboxd URI']) ?? null,
   }));
-  return { username, films: byDate(films) };
+  // The diary keeps the rating given at the time; ratings.csv has the current one.
+  const latest = Object.fromEntries(parseCsv(files['ratings.csv'] ?? '').filter(r => r.Name && Number(r.Rating))
+    .map(r => [filmKey({ title: r.Name, year: Number(r.Year) || null }), Number(r.Rating)]));
+  return { username, films: byDate(films), latest };
 }
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };

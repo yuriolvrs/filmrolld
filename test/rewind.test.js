@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { rewindYear, yearData, rankPeople, shapeDetails } from '../site/lib/rewind.js';
+
+const watch = (title, watchedDate, rating = null, reviewText = null) => ({ title, year: 2000, watchedDate, rating, reviewText });
+
+test('year numbers: latest rating, streak, busiest day, longest review', () => {
+  const data = yearData([
+    watch('Old', '2025-12-31', 5),
+    watch('A', '2026-01-01', 2, 'one two'),
+    watch('A', '2026-01-02', 3),
+    watch('B', '2026-01-02', 4, 'one two three'),
+    watch('C', '2026-01-03'),
+    watch('D', '2026-03-01', 1),
+    { ...watch('Gone', '2026-01-04', 5), excluded: true },
+  ], { 'a|2000': 4.5 }, 2026);
+  assert.equal(data.watches.length, 5);
+  assert.deepEqual(data.films.map(f => [f.title, f.rating, f.watches.length]), [['A', 4.5, 2], ['B', 4, 1], ['C', null, 1], ['D', 1, 1]]);
+  assert.equal(data.days, 4);
+  assert.deepEqual(data.streak.map(s => s.day), ['2026-01-01', '2026-01-02', '2026-01-03']);
+  assert.equal(data.busiest.day, '2026-01-02');
+  assert.equal(data.words, 5);
+  assert.equal(data.longest.watch.title, 'B');
+});
+
+test('an empty year has no busiest day or review', () => {
+  const data = yearData([], {}, 2026);
+  assert.equal(data.busiest, null);
+  assert.equal(data.longest, null);
+  assert.deepEqual(data.streak, []);
+});
+
+test('the recap is about last year until June', () => {
+  assert.equal(rewindYear(new Date(2026, 11, 31)), 2026);
+  assert.equal(rewindYear(new Date(2027, 0, 5)), 2026);
+  assert.equal(rewindYear(new Date(2027, 6, 1)), 2027);
+});
+
+test('people: most watched, top rated with three films, and the rest', () => {
+  const films = [5, 1, 1, 1, 4, 4, 4].map((rating, i) => ({ key: String(i), rating }));
+  const by = (...names) => ({ directors: names.map(name => ({ name })) });
+  const details = new Map([['0', by('Once')], ['1', by('Busy', 'Two')], ['2', by('Busy', 'Two')], ['3', by('Busy')], ['4', by('Busy', 'Good')], ['5', by('Good')], ['6', by('Good')]]);
+  const { most, best, rest } = rankPeople(films, details, 'directors');
+  assert.equal(most.name, 'Busy');
+  assert.equal(best.name, 'Good');
+  assert.deepEqual(rest.map(p => p.name), ['Two']);
+  assert.equal(rankPeople(films.slice(0, 1), details, 'directors').most, null);
+});
+
+test('details: cinema date beats the premiere, directors only from the crew', () => {
+  const d = shapeDetails({
+    runtime: 100, release_date: '2025-09-05', genres: [{ name: 'Horror' }],
+    release_dates: { results: [{ release_dates: [{ type: 1, release_date: '2025-09-05T00:00:00Z' }, { type: 3, release_date: '2026-05-15T00:00:00Z' }] }] },
+    credits: { crew: [{ job: 'Director', name: 'X' }, { job: 'Writer', name: 'Y' }], cast: [{ name: 'Z', profile_path: '/z.jpg' }] },
+  });
+  assert.equal(d.released, '2026-05-15');
+  assert.deepEqual(d.directors.map(p => p.name), ['X']);
+  assert.equal(d.cast[0].photo, 'https://image.tmdb.org/t/p/w342/z.jpg');
+  assert.equal(shapeDetails({ release_date: '2000-01-01' }).released, '2000-01-01');
+});
