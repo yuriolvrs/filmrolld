@@ -1,10 +1,8 @@
 // 2026 Rewind (docs/YEAR-RECAP.md): the card on the results page, the viewer and its pages.
-// Hidden until it is finished: the card only shows at /2026-rewind or with ?rewind in the address.
 import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
 import { filmKey } from './lib/films.js';
 import { poster, place, wrap, SCALE } from './lib/grid.js';
 
-const enabled = location.pathname === '/2026-rewind' || new URLSearchParams(location.search).has('rewind');
 const YEAR = rewindYear();
 const SANS = "'Libre Franklin', system-ui, sans-serif", DISPLAY = "'Anton', Impact, sans-serif";
 
@@ -1179,7 +1177,6 @@ function build() {
 }
 
 export function showRewind(current) {
-  if (!enabled) return;
   if (!card) build();
   state = current;
   const zip = state.source === 'zip';

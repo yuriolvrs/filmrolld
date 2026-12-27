@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
-- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 20 film reel frames with animations (D-79 to D-82) work at `/2026-rewind` or behind `?rewind`. All of it is pushed as work in progress, not yet checked on a phone. Next: owner's checks, then the share images.
+- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 20 film reel frames with animations (D-79 to D-82) are on for everyone after an upload (D-83), not yet checked on a phone. Next: owner's checks, then the share images.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing now. For the year recap: a Cloudflare sign-in for the model test.
 
@@ -87,14 +87,14 @@ Done when: the owner would post it.
 
 ## Year recap (version 1)
 
-Plan and page list: `docs/YEAR-RECAP.md`. The card only shows with `?rewind` in the address until the recap is finished.
+Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an upload (D-83).
 
 - [x] Owner picks the pages (D-24, D-75)
 - [x] Owner decides how people reach it: a card on the results page (D-77)
 - [x] Owner picks the name: 2026 Rewind (D-78)
 - [ ] Compare two or three free models on the owner's reviews, pick one (D-16)
 - [x] Year numbers and film details
-- [x] Card and page viewer, hidden behind `?rewind`
+- [x] Card and page viewer
 - [x] The pages without AI, built (20 frames with the film wall's month view counted once)
 - [x] Film wall: the month by month view
 - [ ] The 5 share images
