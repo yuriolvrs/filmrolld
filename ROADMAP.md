@@ -99,6 +99,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] Film wall: the month by month view
 - [ ] The 5 share images
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
+- [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone
 - [ ] Owner checks on a phone, release
 
 ## Later, only if easy

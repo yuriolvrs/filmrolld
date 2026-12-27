@@ -1,9 +1,12 @@
 // 2026 Rewind (docs/YEAR-RECAP.md): the card on the results page, the viewer and its pages.
 import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
 import { filmKey } from './lib/films.js';
+import * as sound from './lib/sound.js';
 import { poster, place, wrap, SCALE } from './lib/grid.js';
 
 const YEAR = rewindYear();
+// A run of the same sound, one every "gap" seconds, numbered so it can climb.
+const series = (count, from, gap, name) => Array.from({ length: count }, (_, i) => [from + i * gap, name, i]);
 const SANS = "'Libre Franklin', system-ui, sans-serif", DISPLAY = "'Anton', Impact, sans-serif";
 
 const el = (tag, props = {}, ...children) => {
@@ -182,6 +185,7 @@ function wallPage(data) {
     name: 'wall',
     months: true,
     length: 1.6,
+    cues: () => series(16, 0, 1.3 / 16, 'tick'),
     alt: `Your ${data.year}: ${plural(n, 'film')}`,
     // t: 0 is each film once, 1 is by month.
     draw(ctx, m, t = 0) {
@@ -217,6 +221,8 @@ function numbersPage(data) {
   return {
     name: 'numbers',
     length: 3.8,
+    cues: () => [...series(16, 0, 1.4 / 16, 'tick'), ...series(data.streak.slice(-7).length, 1.4, 0.12, 'glow'),
+      ...series(busy.watches.slice(0, 7).length, 2.3, 0.12, 'glow'), ...series(7, 2.8, 0.08, 'note')],
     alt: `You watched a film on ${plural(data.days, 'day')}. Your longest run was ${plural(data.streak.length, 'day')} in a row. Your film night was ${names[top]}.`,
     draw(ctx, m) {
       film(ctx, m);
@@ -279,6 +285,7 @@ function timePage(data, details) {
   return {
     name: 'time',
     length: 0.5 + reels * apart,
+    cues: () => series(reels, 0.1, apart, 'tick'),
     alt: `You spent ${plural(hours, 'hour')} watching films`,
     draw(ctx, m) {
       film(ctx, m);
@@ -315,6 +322,7 @@ function peoplePage(data, details, role, { heading, noun, who }) {
   return {
     name: cast ? 'actors' : 'directors',
     length: 2.6,
+    cues: () => series(2, 0, 0.9, 'reveal'),
     photos: blocks.map(b => b.list[0].photo),
     alt: `${heading}. ${blocks.map(b => `${b.lead} ${b.list[0].name}`).join('. ')}`,
     draw(ctx, m) {
@@ -366,6 +374,7 @@ function composerPage(data, details) {
   return {
     name: 'composer',
     length: 4.8,
+    cues: () => [[0, 'swell']],
     photos: [person.photo],
     alt: `Your composer: ${person.name}, in ${count} films`,
     draw(ctx, m) {
@@ -408,6 +417,7 @@ function reviewPage(data) {
   return {
     name: 'review',
     length: 4.8,
+    cues: () => [[0.6, 'typing', 3.8]],
     alt: `Your longest review, ${words} words about ${watch.title}: ${watch.reviewText.replace(/<[^>]+>/g, '')}`,
     draw(ctx, m) {
       film(ctx, m);
@@ -453,6 +463,7 @@ function fivePage(data) {
   return five.length ? {
     name: 'five-stars',
     length: 1.3 + Math.min(five.length, 30) * 0.07,
+    cues: () => [...series(5, 0.3, 0.18, 'sparkle'), ...series(Math.min(five.length, 20), 0.9, Math.min(five.length, 30) * 0.07 / Math.min(five.length, 20), 'tick')],
     alt: `${plural(five.length, 'film')} you gave five stars`,
     draw(ctx, m) {
       film(ctx, m);
@@ -495,6 +506,7 @@ function ratingsPage(data) {
   return {
     name: 'ratings',
     length: 3,
+    cues: () => series(10, 0, 0.22, 'tick'),
     alt: `Your ratings: you gave ${top.value} stars more than any other, to ${top.count} films. Average ${mean.toFixed(1)}.`,
     draw(ctx, m) {
       film(ctx, m);
@@ -541,6 +553,7 @@ function openerPage(data, details) {
   return fresh.length ? {
     name: 'now-showing',
     length: 2.2,
+    cues: () => series(Math.min(fresh.length, 9), 0.3, 0.18, 'glow'),
     alt: `Now showing: you watched ${plural(fresh.length, 'film')} released in ${data.year}`,
     draw(ctx, m) {
       film(ctx, m);
@@ -631,6 +644,7 @@ function monthlyPage(data) {
   return {
     name: 'monthly',
     length: 2.3,
+    cues: () => series(12, 0, 0.15, 'tick'),
     alt: `A film a month: ${months.map((list, i) => list.length ? `${MONTH_NAMES[i]}, ${list.find(f => f.key === pick[i])?.title}` : '').filter(Boolean).join('. ')}`,
     hits: () => months.map((list, i) => list.length > 1 ? box(i) : null),
     picks: () => months.flatMap((list, i) => list.length > 1 ? [{ slot: i, label: MONTH_NAMES[i], value: pick[i], options: list.map(f => [f.key, named(f)]), set: v => { pick[i] = v; } }] : []),
@@ -665,6 +679,8 @@ function favoritesPage(data) {
   return {
     name: 'favorites',
     length: 2.3,
+    cues: () => series(4, 0.2, 0.45, 'glow').filter(([, , i]) => find(pick[i])),
+    blank: () => !pick.some(find),
     get alt() { return `Your favorites: ${pick.map(find).filter(Boolean).map(f => f.title).join(', ') || 'none picked yet'}`; },
     missing: () => pick.every(find) ? null : 'Pick all four to save this page.',
     hits: () => pick.map((_, i) => box(i)),
@@ -698,6 +714,7 @@ function dayOnePage(data, out) {
   return {
     name: 'day-one',
     length: 0.8 + shown.length * apart + 0.5,
+    cues: () => series(shown.length, 0.2, apart, 'tear'),
     alt: `Day one: you saw ${plural(list.length, 'film')} the day they came out: ${shown.map(r => r.film.title).join(', ')}`,
     draw(ctx, m) {
       film(ctx, m);
@@ -748,25 +765,28 @@ function bingoPage(data) {
   if (!list) return null;
   const ids = new Set(data.films.map(f => found.get(f.key)?.tmdbId));
   const seen = list.filter(([id]) => ids.has(id)).length;
+  const done = 0.5 + seen * 0.4 + 0.3; // the last stamp has landed
   const url = path => `https://image.tmdb.org/t/p/w185/${path}.jpg`;
   return {
     name: 'bingo',
-    length: 0.8 + seen * 0.4,
+    length: done + 0.6,
+    cues: () => series(seen, 0.55, 0.4, 'stamp'),
     needs: () => list.map(f => url(f[2])),
-    alt: `Bingo: you've seen ${seen} of ${list.length} popular ${data.year} films`,
+    alt: `The big ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
     draw(ctx, m) {
       film(ctx, m);
       header(ctx, `${seen} out of ${list.length}`, `Popular ${data.year} films you’ve seen.`);
       rect(ctx, '#1f4d3a', 30, 100, 300, 30);
       ctx.letterSpacing = '8px';
-      disp(ctx, `${data.year} bingo`, 184, 104, 20, { align: 'center' });
+      disp(ctx, `The big ${list.length}`, 184, 104, 20, { align: 'center' });
       ctx.letterSpacing = '0px';
       rect(ctx, '#efe9da', 30, 130, 300, 458);
       let stamp = 0;
       list.forEach(([id, name, path], i) => {
         const x = 35 + (i % 4) * 73, y = 135 + Math.floor(i / 4) * 113, mine = ids.has(id);
         ctx.save();
-        if (!mine) { ctx.filter = 'grayscale(1)'; ctx.globalAlpha = 0.7; } // older iPhones skip the grey, the fade still shows it
+        const grey = mine ? 0 : m.p(done, 0.6);
+        if (grey) { ctx.filter = `grayscale(${grey})`; ctx.globalAlpha = 1 - 0.3 * grey; } // older iPhones skip the grey, the fade still shows it
         picture(ctx, url(path), name, x, y, 69, 108);
         ctx.restore();
         if (mine) arrive(ctx, m, 0.5 + stamp++ * 0.4, () => {
@@ -801,6 +821,7 @@ function mostSeenPage(data, out) {
   return {
     name: 'most-seen-actor',
     length: 3,
+    cues: () => [[0.35, 'flash'], ...series(shown.length, 1.5, 0.3, 'tick')],
     needs: () => [top.photo],
     alt: `Most seen actor: ${top.name}, in ${films.length} of the ${out.length} ${data.year} releases you watched`,
     draw(ctx, m) {
@@ -839,6 +860,7 @@ function gemPage(data, out) {
   return {
     name: 'hidden-gem',
     length: 3.3,
+    cues: () => [[0.2, 'switch'], ...series(14, 2.1, 1.1 / 14, 'tick')], // the lamp, then the count going up
     alt: `Your hidden gem: ${gem.film.title}. ${votes(gem.d.votes)} people on TMDB have rated it.`,
     draw(ctx, m) {
       film(ctx, m);
@@ -882,6 +904,7 @@ function takesPage(data, out) {
   return {
     name: 'hot-takes',
     length: 0.8 * list.length + 1.4,
+    cues: () => series(list.length, 0.3, 0.8, 'whoosh'),
     alt: `Hot takes. ${list.map(r => `${r.film.title}: you ${r.film.rating}, TMDB users ${r.d.score.toFixed(1)}`).join('. ')}`,
     draw(ctx, m) {
       film(ctx, m);
@@ -914,6 +937,7 @@ function tiersPage(data, out) {
   return {
     name: 'tier-list',
     length: 0.8 + rows.length * 0.35 + 1,
+    cues: () => rows.flatMap((r, i) => r.list.map((_, j) => [0.3 + i * 0.35 + j * 0.08, 'card'])), // one for each poster
     alt: `Tier list. ${rows.map(r => `${r.value} stars: ${r.list.map(f => f.title).join(', ')}`).join('. ')}`,
     draw(ctx, m) {
       film(ctx, m);
@@ -954,6 +978,7 @@ function topPage(data, out) {
   return {
     name: 'top-10',
     length: 3.2,
+    cues: () => [...series(size - 1, 0, 0.22, 'tick'), [2.4, 'chime']],
     get alt() { return `Your top ${size}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
     hits: () => pick.map((_, i) => i ? [30, 266 + (i - 1) * step, 300, step] : [30, 96, 300, 150]),
     picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => {
@@ -1001,6 +1026,8 @@ function awardsPage(data, out) {
   return {
     name: 'awards',
     length: 3.4,
+    cues: () => [[0.75, 'drum'], [2.85, 'applause']], // the last drum hit lands as the actor arrives
+    blank: () => !Object.values(pick).some(Boolean), // nothing picked: no motion, no sound
     get alt() { return `Your ${data.year} awards. ${slots.map(([key, label]) => won(key) ? `${label}: ${won(key).name}` : '').filter(Boolean).join('. ') || 'Nothing picked yet'}`; },
     missing: () => slots.some(([key]) => won(key)) ? null : 'Pick at least one award to save this page.',
     hits: () => slots.map((_, i) => box(i)),
@@ -1059,6 +1086,7 @@ function startPage() {
   return {
     name: 'start',
     length: 3.9,
+    cues: () => [[0, 'beep'], [1, 'beep'], [2, 'beep'], [3.2, 'chime']],
     alt: `Filmrolld ${YEAR} Rewind`,
     draw(ctx, m) {
       film(ctx, m, false);
@@ -1105,6 +1133,7 @@ function ticketPage(data) {
   return {
     name: 'ticket',
     length: 1.8,
+    cues: () => [[0.3, 'tear'], [1.6, 'stamp']],
     get alt() { return `Your ${YEAR} ticket: ${stats.map(([n, t]) => `${n} ${t}`).join(', ')}, with ${four().map(f => f.title).join(', ')}`; },
     draw(ctx, m) {
       film(ctx, m, false);
@@ -1132,7 +1161,7 @@ const NAMES = {
   start: 'Start', ticket: 'Your ticket',
   wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
-  'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Bingo', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
+  'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'The big 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
   'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards',
 };
 
@@ -1185,7 +1214,9 @@ function build() {
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
     #rewind-view .strip i { flex: 1; border-radius: 2px; background: var(--line); }
     #rewind-view .strip i.on { background: var(--text); }
-    #rewind-view .head { display: flex; align-items: center; gap: 8px; }
+    #rewind-view .head { display: flex; align-items: center; gap: 2px; }
+    #rewind-view .head span { margin-left: 6px; }
+    @media (max-width: 420px) { #rewind-view .head span { font-size: 0; margin-left: 0; } } /* the strip on top shows it; the page name needs the room */
     #rewind-view .head select { field-sizing: content; flex: 0 1 auto; min-width: 0; padding: 0 4px; background: none; border-color: transparent; font-weight: 800; font-size: 1.05rem; }
     #rewind-view .head select:hover:not(:disabled) { border-color: var(--edge); }
     #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1234,6 +1265,20 @@ function build() {
   };
   const close = button('Close', 'M6 6l12 12M18 6L6 18', 'close');
   close.autofocus = true; // not the page menu, which would take the arrow keys
+  // One button for the music and one for the effects.
+  const toggle = (kind, name, drawing) => {
+    const node = button(name, '', 'close');
+    const show = () => {
+      node.innerHTML = icon(drawing + (sound.off[kind] ? 'M3 3l18 18' : ''));
+      node.title = `Turn ${name} ${sound.off[kind] ? 'on' : 'off'}`;
+      node.setAttribute('aria-label', node.title);
+    };
+    node.onclick = () => { sound.setOff(kind, !sound.off[kind]); show(); };
+    show();
+    return node;
+  };
+  const tunes = toggle('music', 'music', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z');
+  const effects = toggle('effects', 'sound effects', 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11');
   back = button('Previous page', 'M6 15l6-6 6 6', '');
   next = button('Next page', 'M6 9l6 6 6-6', '');
   save = el('button', { type: 'button', className: 'save', textContent: 'Save image' });
@@ -1243,14 +1288,14 @@ function build() {
   change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
   change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
-    strip, el('div', { className: 'head' }, count, position, close), el('div', { className: 'stage' }, canvas, status), el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, count, position, tunes, effects, close), el('div', { className: 'stage' }, canvas, status), el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
   document.body.append(picker);
   dialog.setAttribute('aria-label', `${YEAR} Rewind`);
   close.onclick = () => dialog.close();
-  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); picker.close(); };
+  dialog.onclose = () => { opened++; cancelAnimationFrame(frame); picker.close(); sound.stop(); };
   back.onclick = () => move(-1);
   next.onclick = () => move(1);
   save.onclick = saveImage;
@@ -1316,12 +1361,14 @@ function loading(mine) {
 async function open() {
   const mine = ++opened;
   dialog.showModal();
+  sound.start();
   change.hidden = true;
   pages = [];
   at = 0;
   rolling = false;
   for (const button of [back, next, save]) button.disabled = true;
   const wait = loading(mine);
+  sound.reel(true);
   status.textContent = wait.text;
   count.replaceChildren(el('option', { textContent: `${YEAR} Rewind` }));
   count.disabled = true;
@@ -1354,6 +1401,7 @@ async function open() {
   if (mine !== opened) return;
   note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
   dialog.classList.remove('loading');
+  sound.reel(false);
   count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
   strip.replaceChildren(...pages.map(() => el('i')));
   count.disabled = false;
@@ -1382,6 +1430,7 @@ function move(by) {
   const page = pages[at];
   if (!page?.months || (by > 0 ? month === 1 : month === 0)) return go(at + by);
   const from = month, to = by > 0 ? 1 : 0;
+  if (to && !stillness()) sound.cue(series(16, 0, 0.9 / 16, 'tick')); // the films dropping into their months
   animate(stillness() ? 0 : 900, t => { month = from + (to - from) * t; paint(canvas); });
 }
 
@@ -1395,15 +1444,16 @@ function paint(target, time = Infinity, page = pages[at], saving = false) {
 
 const still = (page, time, saving) => {
   const shot = el('canvas', { width: 360 * SCALE, height: 640 * SCALE });
-  paint(shot, time, page, saving);
+  paint(shot, time === 0 && page.blank?.() ? Infinity : time, page, saving);
   return shot;
 };
 
 // Plays the page's own animation, once.
 function play() {
   cancelAnimationFrame(frame);
-  if (stillness()) return paint(canvas);
+  if (stillness() || pages[at].blank?.()) { sound.silence(); return paint(canvas); }
   const page = pages[at], began = performance.now();
+  sound.cue(page.cues?.() ?? []);
   const step = now => {
     const seconds = (now - began) / 1000;
     paint(canvas, seconds < page.length ? seconds : Infinity);
@@ -1446,6 +1496,7 @@ const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 function choose(slot) {
   const page = pages[at];
   if (!page.picks) return;
+  sound.silence();
   cancelAnimationFrame(frame);
   paint(canvas);
   changed = false;
@@ -1523,6 +1574,7 @@ function go(to, from = 0) {
   const by = Math.sign(to - at);
   cancelAnimationFrame(frame);
   if (!by) { label(); return play(); }
+  sound.silence();
   const before = still(pages[at]);
   at = to;
   month = 0;
