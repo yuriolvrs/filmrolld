@@ -11,6 +11,8 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 A refresh now keeps the uploaded films until the tab is closed (D-72); live. The first screen also takes a dragged ZIP and has a clearer username field; neither is tried on a phone. A Show titles switch on most layouts and the ticket counter overlap fix are live, not yet tried on a phone.
 
+Legal check (2026-12-28, not legal advice): TMDB's API terms forbid using TMDB "in connection with" an AI-based application. Nothing live uses AI. Settle this with TMDB or drop the AI pages before building them (D-75, D-15). A privacy note is in the footer. Also open: the first screen and link preview use real film posters.
+
 ## Stage 0: prove the data
 
 - [x] Owner decides D-20 (what the username path does)
