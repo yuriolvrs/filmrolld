@@ -1209,6 +1209,10 @@ function build() {
     #rewind-view[open] { display: flex; flex-direction: column; gap: 4px; }
     /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
     #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
+    #rewind-taps { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 2fr; pointer-events: none; font-weight: 800; text-align: center; line-height: 1.4; }
+    #rewind-taps[hidden] { display: none; }
+    #rewind-taps span { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 8px 18%; background: #000a; }
+    #rewind-taps span + span { border-left: 2px dashed #f1ead8; background: #0006; }
     #rewind-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     html:has(#rewind-view[open]) { overflow: hidden; }
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
@@ -1288,7 +1292,7 @@ function build() {
   change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
   change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
-    strip, el('div', { className: 'head' }, count, position, tunes, effects, close), el('div', { className: 'stage' }, canvas, status), el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, count, position, tunes, effects, close), el('div', { className: 'stage' }, canvas, status, tapHint), el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1299,6 +1303,8 @@ function build() {
   back.onclick = () => move(-1);
   next.onclick = () => move(1);
   save.onclick = saveImage;
+  // The first tap or key press anywhere takes the hint away, and it does what it would have done.
+  for (const type of ['pointerdown', 'keydown']) dialog.addEventListener(type, () => { if (!dialog.classList.contains('loading')) seeTaps(); }, true);
   dialog.onkeydown = event => {
     if (event.target === count) return; // the arrows choose from the menu
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
@@ -1361,6 +1367,7 @@ function loading(mine) {
 async function open() {
   const mine = ++opened;
   dialog.showModal();
+  tapHint.hidden = true;
   sound.start();
   change.hidden = true;
   pages = [];
@@ -1406,7 +1413,17 @@ async function open() {
   strip.replaceChildren(...pages.map(() => el('i')));
   count.disabled = false;
   go(0);
+  tapHint.hidden = tapsKnown;
 }
+
+// How to move by tapping, shown over the first page until the person touches something (once a visit).
+let tapsKnown = false;
+const tapHint = document.createElement('div');
+tapHint.id = 'rewind-taps';
+tapHint.hidden = true;
+tapHint.setAttribute('aria-hidden', 'true'); // the arrow buttons say the same to a screen reader
+tapHint.innerHTML = '<span>‹<br>Tap here to go back</span><span>›<br>Tap here for next</span>';
+const seeTaps = () => { if (!tapHint.hidden) { tapHint.hidden = true; tapsKnown = true; } };
 
 const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rolling = false;
@@ -1440,6 +1457,26 @@ function paint(target, time = Infinity, page = pages[at], saving = false) {
   ctx.textBaseline = 'alphabetic';
   const username = document.getElementById('showName').checked ? state.username : null;
   page.draw(ctx, { art: posters, photos: page.loaded, username, time, p: progress(time), saving }, page === pages[at] ? month : 0);
+  if (!saving && time >= page.length) pencils(ctx, page); // never on the saved image
+}
+
+// A small pencil on every pick that is filled in, so it is plain that it can be changed.
+const PENCIL = new Path2D('M-4.5 4.5l.8-3L2 -4.2a1.5 1.5 0 012.2 2.2L-1.5 3.7z');
+function pencils(ctx, page) {
+  const hits = page.hits?.();
+  for (const { slot, value } of hits ? page.picks() : []) {
+    if (!value || !hits[slot]) continue;
+    const [x, y, w] = hits[slot];
+    ctx.save();
+    ctx.translate(x + w - 8, y + 9);
+    ctx.fillStyle = '#35d17c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#08130d';
+    ctx.fill(PENCIL);
+    ctx.restore();
+  }
 }
 
 const still = (page, time, saving) => {
@@ -1599,6 +1636,8 @@ function go(to, from = 0) {
 // or back on the left third.
 function drag(target) {
   let start = null, pull = null;
+  // Phones send a "click" after a tap, to whatever is there by then: the picker's list, which picked a film by itself.
+  target.ontouchend = event => event.preventDefault();
   target.onpointerdown = event => {
     if (rolling || !pages.length) return; // nothing to pull while it loads
     start = { y: event.clientY, time: event.timeStamp };
