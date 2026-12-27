@@ -11,7 +11,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 A refresh now keeps the uploaded films until the tab is closed (D-72); live. The first screen also takes a dragged ZIP and has a clearer username field; neither is tried on a phone. A Show titles switch on most layouts and the ticket counter overlap fix are live, not yet tried on a phone.
 
-Legal check (2026-12-28, not legal advice): TMDB's API terms forbid using TMDB "in connection with" an AI-based application. Nothing live uses AI. Settle this with TMDB or drop the AI pages before building them (D-75, D-15). A privacy note is in the footer. Also open: the first screen and link preview use real film posters.
+Legal check (2026-12-28, not legal advice): TMDB's API terms forbid using TMDB "in connection with" an AI-based application, but TMDB staff have said on their forum that the rule is aimed at training AI models, and that sending film data to a model to get an answer "should be fine" (https://www.themoviedb.org/talk/6ac52980139e3595c9d6817c and /6ad372361e2def6740b406a5). Forum replies are not a change to the terms. For the AI pages: a free, non-commercial site, TMDB credited, and a model provider that does not train on what we send. A privacy note is in the footer. Posters: TMDB staff say free, non-earning apps may use them with credit, and that TMDB grants no rights from the studios. No staff answer on altered posters or on the examples on the first screen; kept as they are. Earning anything (ads, donations, subscriptions) needs TMDB's paid plan.
 
 ## Stage 0: prove the data
 
