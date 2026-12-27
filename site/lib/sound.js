@@ -3,7 +3,7 @@
 const KEYS = { music: 'filmrolld-rewind-no-music', effects: 'filmrolld-rewind-no-effects' };
 const FILES = { flash: 'sounds/flash.mp3', applause: 'sounds/applause.mp3', switch: 'sounds/switch.mp3', drum: 'sounds/drumroll.mp3' };
 
-let ac, master, fx, bed, noise, musicTimer = 0, reelTimer = 0;
+let ac, master, fx, bed, noise, musicTimer = 0;
 const samples = {};
 
 // Music and effects are switched off separately, and the choice is remembered.
@@ -150,19 +150,8 @@ export function start() {
 export function stop() {
   clearTimeout(musicTimer);
   musicTimer = 0;
-  reel(false);
   silence();
   ac?.suspend();
-}
-
-// The reel whirring while the films load.
-export function reel(on) {
-  clearInterval(reelTimer);
-  reelTimer = 0;
-  if (!ac || !on) return;
-  const whirr = () => times(8, i => { const t = ac.currentTime + i * 0.07; hiss(master, t, 0.04, 0.09, 2200, { q: 3 }); hiss(master, t + 0.03, 0.02, 0.05, 900); });
-  whirr();
-  reelTimer = setInterval(whirr, 560);
 }
 
 // The effects of the page on screen. Leaving the page cuts them off.

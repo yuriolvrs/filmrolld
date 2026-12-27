@@ -691,7 +691,7 @@ function favoritesPage(data) {
     picks: () => pick.map((value, i) => ({ slot: i, label: `Favorite ${i + 1}`, value: value ?? '', options, set: v => { pick[i] = v || null; } })),
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, 'Your favorites', 'Your four favorite films of the year.');
+      header(ctx, 'Your favorites', 'Your four favorite films that you watched this year.');
       pick.forEach((key, i) => {
         const [x, y] = box(i), f = find(key);
         arrive(ctx, m, 0.2 + i * 0.45, () => {
@@ -779,7 +779,7 @@ function bingoPage(data) {
     alt: `The big ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, `${seen} out of ${list.length}`, `Popular ${data.year} films you’ve seen.`);
+      header(ctx, `${seen} out of ${list.length}`, `You watched ${seen} of ${data.year}’s top ${list.length} films.`);
       rect(ctx, '#1f4d3a', 30, 100, 300, 30);
       ctx.letterSpacing = '8px';
       disp(ctx, `The big ${list.length}`, 184, 104, 20, { align: 'center' });
@@ -1108,7 +1108,13 @@ function startPage() {
         ctx.moveTo(180, 320);
         ctx.lineTo(180 + 128 * Math.sin(turn), 320 - 128 * Math.cos(turn));
         ctx.stroke();
-        disp(ctx, String(3 - Math.floor(m.time)), 180, 238, 120, { align: 'center' });
+        // Centred on the digit as inked: the font's own box sits it low and off to one side.
+        const digit = String(3 - Math.floor(m.time));
+        ctx.font = `400 120px ${DISPLAY}`;
+        ctx.textAlign = 'center';
+        const ink = ctx.measureText(digit);
+        disp(ctx, digit, 180 + (ink.actualBoundingBoxLeft - ink.actualBoundingBoxRight) / 2,
+          320 + (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2 - 120 * 1.03, 120, { align: 'center' });
       });
       const shown = m.p(3.2, 0.7);
       faded(ctx, shown, () => {
@@ -1213,13 +1219,14 @@ function build() {
     #rewind-view[open] { display: flex; flex-direction: column; gap: 4px; }
     /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
     #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
-    #rewind-taps { position: absolute; inset: 0; display: grid; grid-template: 1fr auto / 1fr 2fr; touch-action: none; user-select: none; background: #000e; color: #f1ead8; text-align: center; line-height: 1.4; }
+    #rewind-taps { position: absolute; inset: 0; display: grid; grid-template: auto 1fr / 1fr 2fr; touch-action: none; user-select: none; background: #000e; color: #f1ead8; text-align: center; line-height: 1.4; }
     #rewind-taps[hidden] { display: none; }
-    #rewind-taps div { grid-column: 1 / -1; align-self: center; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
-    #rewind-taps b { font-size: 3.5rem; line-height: 1; color: #35d17c; }
+    #rewind-taps div { grid-column: 1 / -1; margin: 0; padding: 6% 8px; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
+    #rewind-taps div b { font-size: 3.5rem; line-height: 1; color: #35d17c; }
     #rewind-taps strong { font-size: 1.6rem; }
-    #rewind-taps span { padding: 16px 8px 12%; font-size: .85rem; color: #b9b29f; border-top: 2px dashed #f1ead855; }
-    #rewind-taps span + span { border-left: 2px dashed #f1ead855; }
+    #rewind-taps span { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 8px 12px; font-size: .95rem; border-top: 2px dashed #f1ead866; background: #35d17c14; }
+    #rewind-taps span b { font-size: 3rem; line-height: 1; }
+    #rewind-taps span + span { border-left: 2px dashed #f1ead866; background: #f1ead812; }
     #rewind-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     html:has(#rewind-view[open]) { overflow: hidden; }
     #rewind-view .strip { display: flex; gap: 2px; height: 3px; flex: none; margin: 0 4px; }
@@ -1227,13 +1234,16 @@ function build() {
     #rewind-view .strip i.on { background: var(--text); }
     #rewind-view .head { display: flex; align-items: center; gap: 2px; }
     #rewind-view .head span { margin-left: 6px; }
-    @media (max-width: 420px) { #rewind-view .head span { font-size: 0; margin-left: 0; } } /* the strip on top shows it; the page name needs the room */
+    @media (max-width: 420px) { #rewind-view .head span:nth-of-type(1) { font-size: 0; margin-left: 0; } } /* the strip on top shows it; the page name needs the room */
     #rewind-view .head select { field-sizing: content; flex: 0 1 auto; min-width: 0; padding: 0 4px; background: none; border-color: transparent; font-weight: 800; font-size: 1.05rem; }
     #rewind-view .head select:hover:not(:disabled) { border-color: var(--edge); }
     #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #rewind-view .icon { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
     #rewind-view .icon.close { width: 44px; min-height: 44px; background: none; border-color: transparent; }
     #rewind-view .move { display: flex; gap: 8px; padding: 0 4px; }
+    #rewind-view .move .change { display: flex; align-items: center; justify-content: center; gap: 6px; border-color: #35d17c; }
+    #rewind-view .move .change[hidden] { display: none; }
+    #rewind-view .move .change svg { width: 1.1em; height: 1.1em; flex: none; }
     #rewind-view .move button:not(.icon) { flex: 1; min-width: 0; min-height: 48px; padding: 0 .25rem; font-size: .9rem; white-space: nowrap; }
     #rewind-view .save { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
     #rewind-view button:disabled { opacity: .4; cursor: default; }
@@ -1296,7 +1306,7 @@ function build() {
   strip = el('div', { className: 'strip' });
   strip.setAttribute('aria-hidden', 'true');
   position = el('span');
-  change = el('button', { type: 'button', textContent: 'Edit picks', hidden: true });
+  change = el('button', { type: 'button', className: 'change', hidden: true });
   change.onclick = () => choose();
   dialog = el('dialog', { id: 'rewind-view' },
     strip, el('div', { className: 'head' }, count, position, tunes, effects, close), el('div', { className: 'stage' }, canvas, status, tapHint), el('div', { className: 'move' }, back, change, save, next));
@@ -1382,7 +1392,6 @@ async function open() {
   rolling = false;
   for (const button of [back, next, save]) button.disabled = true;
   const wait = loading(mine);
-  sound.reel(true);
   status.textContent = wait.text;
   count.replaceChildren(el('option', { textContent: `${YEAR} Rewind` }));
   count.disabled = true;
@@ -1415,7 +1424,6 @@ async function open() {
   if (mine !== opened) return;
   note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
   dialog.classList.remove('loading');
-  sound.reel(false);
   count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
   strip.replaceChildren(...pages.map(() => el('i')));
   count.disabled = false;
@@ -1429,7 +1437,7 @@ const tapHint = document.createElement('div');
 tapHint.id = 'rewind-taps';
 tapHint.hidden = true;
 tapHint.setAttribute('aria-hidden', 'true'); // the arrow buttons say the same to a screen reader
-tapHint.innerHTML = '<div><b>↕</b><strong>Swipe up for next</strong>Swipe down to go back</div><span>Or tap here to go back</span><span>Or tap here for next</span>';
+tapHint.innerHTML = '<div><b>↕</b><strong>Swipe up for next</strong>Swipe down to go back</div><span><b>‹</b>Or tap anywhere on this side to go back</span><span><b>›</b>Or tap anywhere on this side for next</span>';
 const seeTaps = () => { if (!tapHint.hidden) { tapHint.hidden = true; tapsKnown = true; } };
 // A tap or swipe on the hint only closes it, so the first page is still there to watch.
 tapHint.onpointerup = () => { seeTaps(); play(); };
@@ -1467,26 +1475,6 @@ function paint(target, time = Infinity, page = pages[at], saving = false) {
   ctx.textBaseline = 'alphabetic';
   const username = document.getElementById('showName').checked ? state.username : null;
   page.draw(ctx, { art: posters, photos: page.loaded, username, time, p: progress(time), saving }, page === pages[at] ? month : 0);
-  if (!saving && time >= page.length) pencils(ctx, page); // never on the saved image
-}
-
-// A small pencil on every pick that is filled in, so it is plain that it can be changed.
-const PENCIL = new Path2D('M-4.5 4.5l.8-3L2 -4.2a1.5 1.5 0 012.2 2.2L-1.5 3.7z');
-function pencils(ctx, page) {
-  const hits = page.hits?.();
-  for (const { slot, value } of hits ? page.picks() : []) {
-    if (!value || !hits[slot]) continue;
-    const [x, y, w] = hits[slot];
-    ctx.save();
-    ctx.translate(x + w - 8, y + 9);
-    ctx.fillStyle = '#35d17c';
-    ctx.beginPath();
-    ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#08130d';
-    ctx.fill(PENCIL);
-    ctx.restore();
-  }
 }
 
 const still = (page, time, saving) => {
@@ -1532,7 +1520,10 @@ function label() {
   status.textContent = missing ?? note;
   status.className = '';
   saved(false);
-  change.hidden = !page.picks?.().length;
+  const choices = page.picks?.() ?? [];
+  change.hidden = !choices.length;
+  // Filled-in picks are only a suggestion: the button says they can be changed.
+  change.innerHTML = `${icon('M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z')}${choices.some(c => c.value) ? 'Change picks' : 'Make picks'}`;
 }
 
 // The person's own choices: a list of the page's slots, and a search for one of them.
