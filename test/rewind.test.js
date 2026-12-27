@@ -36,25 +36,25 @@ test('the recap is about last year until June', () => {
   assert.equal(rewindYear(new Date(2027, 6, 1)), 2027);
 });
 
-test('people: most watched, top rated with three films, and the rest', () => {
+test('people: the most watched, and the best rated with three films or more', () => {
   const films = [5, 1, 1, 1, 4, 4, 4].map((rating, i) => ({ key: String(i), rating }));
   const by = (...names) => ({ directors: names.map(name => ({ name })) });
   const details = new Map([['0', by('Once')], ['1', by('Busy', 'Two')], ['2', by('Busy', 'Two')], ['3', by('Busy')], ['4', by('Busy', 'Good')], ['5', by('Good')], ['6', by('Good')]]);
-  const { most, best, rest } = rankPeople(films, details, 'directors');
-  assert.equal(most.name, 'Busy');
-  assert.equal(best.name, 'Good');
-  assert.deepEqual(rest.map(p => p.name), ['Two']);
-  assert.equal(rankPeople(films.slice(0, 1), details, 'directors').most, null);
+  const { most, top } = rankPeople(films, details, 'directors');
+  assert.deepEqual(most.map(p => p.name), ['Busy', 'Good', 'Two']);
+  assert.deepEqual(top.map(p => p.name), ['Good', 'Busy']);
+  assert.deepEqual(rankPeople(films.slice(0, 1), details, 'directors').most, []);
 });
 
 test('details: cinema date beats the premiere, directors only from the crew', () => {
   const d = shapeDetails({
     runtime: 100, release_date: '2025-09-05', genres: [{ name: 'Horror' }],
     release_dates: { results: [{ release_dates: [{ type: 1, release_date: '2025-09-05T00:00:00Z' }, { type: 3, release_date: '2026-05-15T00:00:00Z' }] }] },
-    credits: { crew: [{ job: 'Director', name: 'X' }, { job: 'Writer', name: 'Y' }], cast: [{ name: 'Z', profile_path: '/z.jpg' }] },
+    credits: { crew: [{ job: 'Director', name: 'X' }, { job: 'Writer', name: 'Y' }, { job: 'Original Music Composer', name: 'M' }], cast: [{ name: 'Z', profile_path: '/z.jpg' }] },
   });
   assert.equal(d.released, '2026-05-15');
   assert.deepEqual(d.directors.map(p => p.name), ['X']);
+  assert.deepEqual(d.composers.map(p => p.name), ['M']);
   assert.equal(d.cast[0].photo, 'https://image.tmdb.org/t/p/w342/z.jpg');
   assert.equal(shapeDetails({ release_date: '2000-01-01' }).released, '2000-01-01');
 });

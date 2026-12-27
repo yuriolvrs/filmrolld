@@ -42,7 +42,7 @@ The ballot's six awards: film, director, actor of the year, performance, screenp
 
 ## Build order
 
-Started early, on 2026-12-27, hidden behind `?rewind`. The month version still comes first. Times are Claude's working time and do not include the owner's phone checks or judging model answers.
+The look is a film reel (D-79). Started early, on 2026-12-27, hidden behind `?rewind`. The month version still comes first. Times are Claude's working time and do not include the owner's phone checks or judging model answers.
 
 | Step | What | Time |
 |---|---|---|

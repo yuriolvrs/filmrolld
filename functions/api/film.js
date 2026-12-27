@@ -34,7 +34,7 @@ export async function onRequestGet({ request, env }) {
   const year = /^\d{4}$/.test(p.get('year')) ? Number(p.get('year')) : null;
   const reply = body => Response.json(body, { headers: { 'cache-control': 'public, max-age=604800' } });
   const answer = async film => {
-    if (film && p.get('details') === '1') {
+    if (film && p.has('details')) {
       const full = await tmdb(key, `${film.tv ? 'tv' : 'movie'}/${film.tmdbId}`, { append_to_response: 'credits,keywords,release_dates' });
       if (full) film.details = shapeDetails(full);
     }

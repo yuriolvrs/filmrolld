@@ -81,6 +81,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-76 | A line quoted from a review is copied word for word, with "…" on any side where the review goes on (2026-12-27) | Owner's instruction |
 | D-77 | People reach the year recap from a card on the results page, shown after the upload. With only a username, the card asks for the ZIP (2026-12-27) | Owner picked mockup A |
 | D-78 | The year recap is called 2026 Rewind. The card reads "Your 2026 Rewind is ready" (2026-12-27) | Owner's pick: short, a film word and a familiar kind of recap |
+| D-79 | 2026 Rewind is a film reel: black film frames with sprocket holes that move up and down, each with its own movie object and no orange. It adds frames for time watched, your composer, your ratings and "Now showing", which opens the 2026 releases (2026-12-27) | Owner's choice from mockups, with their changes |
+| D-80 | Each Rewind frame animates what it shows, for under 5 seconds, then stops. The reel follows a finger up and down. With animations turned off on the device, frames appear finished and change with a short fade. The longest review is typed onto a phone screen, not a paper script (2026-12-27) | Owner's request; respecting the device setting is common web practice |
 
 ## Why D-20
 

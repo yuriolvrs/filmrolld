@@ -38,7 +38,7 @@ export function yearData(all, latest, year) {
   };
 }
 
-// The person in the most films, the best rated one with three or more, and the three after them.
+// The three people in the most films (two or more), and the three best rated with three or more.
 export function rankPeople(films, details, role) {
   const people = new Map();
   for (const film of films) for (const person of details.get(film.key)?.[role] ?? []) {
@@ -46,17 +46,18 @@ export function rankPeople(films, details, role) {
     if (!found.films.includes(film)) found.films.push(film);
     people.set(person.name, found);
   }
-  for (const p of people.values()) {
+  const all = [...people.values()];
+  for (const p of all) {
     const rated = p.films.filter(f => f.rating);
     p.average = rated.reduce((sum, f) => sum + f.rating, 0) / (rated.length || 1);
     p.films.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   }
-  const byCount = [...people.values()].filter(p => p.films.length > 1)
-    .sort((a, b) => b.films.length - a.films.length || b.average - a.average || a.name.localeCompare(b.name));
-  const most = byCount[0] ?? null;
-  const best = byCount.filter(p => p !== most && p.films.length > 2 && p.average)
-    .sort((a, b) => b.average - a.average || b.films.length - a.films.length)[0] ?? null;
-  return { most, best, rest: byCount.filter(p => p !== most && p !== best).slice(0, 3) };
+  const by = (first, then) => (a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name);
+  all.forEach(p => { p.count = p.films.length; });
+  return {
+    most: all.filter(p => p.count > 1).sort(by('count', 'average')).slice(0, 3),
+    top: all.filter(p => p.count > 2 && p.average).sort(by('average', 'count')).slice(0, 3),
+  };
 }
 
 const person = p => ({ name: p.name, photo: p.profile_path ? `https://image.tmdb.org/t/p/w342${p.profile_path}` : null });
@@ -71,6 +72,7 @@ export function shapeDetails(m) {
     genres: (m.genres ?? []).map(g => g.name),
     directors: (m.created_by ?? m.credits?.crew?.filter(c => c.job === 'Director') ?? []).map(person),
     cast: (m.credits?.cast ?? []).slice(0, 10).map(person),
+    composers: (m.credits?.crew ?? []).filter(c => c.job === 'Original Music Composer').map(person),
     released: cinemas[0] ?? (m.release_date || m.first_air_date || null),
     keywords: (m.keywords?.keywords ?? m.keywords?.results ?? []).map(k => k.name),
     series: m.belongs_to_collection?.name ?? null,
