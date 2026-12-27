@@ -68,4 +68,4 @@ The ZIP is read in the browser. Only titles and years leave the device, for post
 - Usernames are validated against a strict pattern before they are put in a URL.
 - Film titles and review text are untrusted. They are drawn as text, never inserted as HTML.
 - API keys stay in Cloudflare environment variables, never in the repo or the browser.
-- Lookup endpoints must be rate limited before release. Not done yet.
+- Lookup endpoints are rate limited per visitor in `functions/api/_middleware.js`. The counts are kept in one server's memory, so it slows abuse down without stopping it.

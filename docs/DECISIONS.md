@@ -12,15 +12,15 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-06 | Phone first, desktop works too | Stories are posted from phones |
 | D-07 | A few switches, no full editor. Light and dark options | |
 | D-08 | ZIP upload ships in version 1 | Heavy watchers need their full month |
-| D-09 | Claude writes all the code. The owner decides on evals and testing | |
+| D-09 | The owner decides on evals and testing | |
 | D-10 | Version 1 layouts: grid, calendar, contact sheet, film strips, shelf. Others only if easy | |
 | D-11 | Users can include or exclude any film | |
 | D-12 | One image up to about 60 films, then numbered images | |
 | D-13 | Dark by default | Posters stand out better |
 | D-14 | No stored usernames or uploads, anonymous visit counts only | |
 | D-15 | AI headline is version 2, optional on every layout | The image must be useful without it |
-| D-16 | Strictly free models. Compare two or three with evals and pick from results | Owner's budget, and useful resume evidence |
-| D-17 | Project lives in `C:\Users\yuri\Desktop\GitHub\movie-recap`. Public GitHub repo later, only after the owner asks | |
+| D-16 | Strictly free models. Compare two or three with evals and pick from results | Owner's budget, and a measured comparison to choose by |
+| D-17 | Public GitHub repo later, only after the owner asks | |
 | D-18 | Claude is not listed as co-author in commits or pull requests | Owner's instruction |
 | D-19 | Name is chosen later and will not contain "Letterboxd" | Avoid looking official |
 | D-20 | Both username and ZIP upload. Username gives the last 10 films; users can edit and add films afterwards. No reading of diary pages (2026-12-26) | Feed limit, and Letterboxd's terms. Details below |
