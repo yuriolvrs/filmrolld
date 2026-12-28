@@ -279,7 +279,7 @@ function pick(ctx, m, images, at) {
   const fav = m.films.includes(m.favorite) ? m.favorite : null, rest = m.films.filter(f => f !== fav);
   let top = at.y;
   if (fav) {
-    const fh = m.size === 'post' ? 460 : 560, pw = fh / 1.5, w = 1000 - pw - 30, inner = w - 56;
+    const fh = { story: 560, post: 460, square: 340 }[m.size], pw = fh / 1.5, w = 1000 - pw - 30, inner = w - 56;
     standee(ctx, fav, images.get(fav), 50, at.y, pw, fh);
     ctx.save();
     ctx.translate(50 + pw + 30, at.y + 12);
@@ -299,9 +299,10 @@ function pick(ctx, m, images, at) {
     top += fh + 30;
   }
   if (!rest.length) return;
-  const space = at.y + at.h - top, label = m.ratings ? 40 : 8;
+  const crowded = m.size === 'square' && rest.length > 30; // no room for stars under them
+  const space = at.y + at.h - top, label = m.ratings && !crowded ? 40 : 8;
   let g = { w: 0 };
-  for (let cols = 4; cols <= 14; cols++) {
+  for (let cols = 4; cols <= (crowded ? 20 : 14); cols++) {
     const rows = Math.ceil(rest.length / cols), w = Math.min(1000 / cols - 12, (space / rows - label) / 1.5);
     if (w > g.w) g = { w, cols, rows };
   }
@@ -311,7 +312,7 @@ function pick(ctx, m, images, at) {
     const x = 540 - (inRow * (g.w + 12) - 12) / 2 + (i % g.cols) * (g.w + 12), y = y0 + row * tall;
     dvd(ctx, film, images.get(film), x, y, g.w, g.w * 1.5);
     const stars = m.ratings ? starText(film.rating) : '';
-    if (stars) text(ctx, stars, x + g.w / 2, y + g.w * 1.5 + 27, Math.min(24, g.w * 0.19), { color: m.star, align: 'center', max: g.w });
+    if (stars && !crowded) text(ctx, stars, x + g.w / 2, y + g.w * 1.5 + 27, Math.min(24, g.w * 0.19), { color: m.star, align: 'center', max: g.w });
   });
 }
 

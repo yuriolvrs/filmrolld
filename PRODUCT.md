@@ -44,7 +44,7 @@ The user opens the site on their phone, gets their films in, picks a layout, adj
 - A film picker to include or exclude any film, at any count.
 - Opens on the current month, labelled "so far". During days 1 to 7 it opens on the previous month.
 - Layouts: poster grid, poster calendar, contact sheet, film strips, video store shelf, black tickets, cinema tickets, printed tickets, cinema hall. None uses fonts common in AI-generated design.
-- Story (9:16) and post (4:5) sizes.
+- Story (9:16), post (4:5) and square (1:1) sizes.
 - Share button (phone share menu), save button, and "copy link". The site address is printed small on the image.
 - Dark by default, with a light option.
 - Always shown: month, film count, average rating, username, rating per film. Username and ratings can be hidden.

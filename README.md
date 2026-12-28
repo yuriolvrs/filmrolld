@@ -11,7 +11,7 @@ Turn your month or year of films into images you can post.
 - Takes your films from a Letterboxd export (ZIP) or your Letterboxd username. A username only gets your latest 10 diary entries. Without Letterboxd, you can add films by hand.
 - Draws the month in 26 layouts: diary grids, paper and modern tickets, cinema scenes and a video store.
 - Lets you fix a wrong match, pick another poster, leave films out and add missing ones.
-- Saves images in Story and Post sizes, dark or light.
+- Saves images in Story, Post and Square sizes, dark or light.
 - With an export, it also shows a 2026 Rewind of your year.
 
 ## Your data

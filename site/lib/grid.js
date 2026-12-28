@@ -1,6 +1,6 @@
 // The grid images (D-35); the cinema tickets are in tickets.js. Drawn in a 360-wide space; the canvas is scaled 3x to 1080.
 export const LAYOUTS = { big: 'Headline', wall: 'Poster wall', clean: 'Logged', fav: 'Top pick', row: 'Favorites' };
-export const SIZES = { story: 640, post: 450 };
+export const SIZES = { story: 640, post: 450, square: 360 };
 export const SCALE = 3;
 export const PER_IMAGE = 60; // D-12
 const SAFE = 42; // story top and bottom, under Instagram's own buttons (D-36)
@@ -151,7 +151,9 @@ export function drawGrid(ctx, m, images) {
   const picksOnly = m.layout === 'row' && films.length > 30;
   const type = lists && m.titles ? (films.length <= 12 ? 10 : films.length <= 30 || picksOnly ? 8 : 6) : 0;
   const under = rated + (type ? type * 2 + 6 : 0);
-  const label = picksOnly ? rated : under;
+  // A full square has no height to spare: the stars sit on the Favorites layout's posters instead.
+  const tight = m.layout === 'row' && m.size === 'square' && films.length > 20;
+  const label = tight ? 0 : picksOnly ? rated : under;
   const labelOf = i => (i < faves.length ? under : label);
   const wall = m.layout === 'wall', gap = wall ? 0 : 4;
   // Height of capital letters, so the space above a title is measured from the ink.
@@ -200,7 +202,7 @@ export function drawGrid(ctx, m, images) {
   let cells;
   if (faves.length) {
     const rest = films.length - faves.length;
-    const w = !story && rest > 16 ? 66 : 82, h = w * 1.5 + under;
+    const w = m.size === 'square' && rest ? (rest > 16 ? 52 : 60) : !story && rest > 16 ? 66 : 82, h = w * 1.5 + under;
     let used = 0;
     if (rest) {
       const grid = fit(box.w, box.h - HEAD - h - SPLIT, rest, { gap, label });
@@ -294,7 +296,7 @@ export function drawGrid(ctx, m, images) {
       ctx.lineWidth = 2;
       ctx.strokeRect(art.x + 1, art.y + 1, art.w - 2, art.h - 2);
     }
-    if (type && (!picksOnly || i < faves.length)) {
+    if (type && labelOf(i) && (!picksOnly || i < faves.length)) {
       ctx.font = `600 ${type}px ${sans}`;
       wrap(t => ctx.measureText(t).width, film.title, art.w, 2).forEach((line, n) =>
         write(ctx, line, art.x + art.w / 2, art.y + art.h + rated + type + 1 + n * (type + 1), { size: type, weight: 600, color: c.fg, align: 'center', max: art.w }));

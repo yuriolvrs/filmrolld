@@ -256,7 +256,7 @@ function card(ctx, m, images, box) {
 // The favorite on gold, with everyone else's tickets piled below.
 function golden(ctx, m, images, box) {
   const fav = m.films.includes(m.favorite) ? m.favorite : null;
-  const rest = m.films.filter(f => f !== fav), post = m.size === 'post', fh = fav ? (post ? 330 : 460) : -24;
+  const rest = m.films.filter(f => f !== fav), post = m.size !== 'story', fh = fav ? (post ? 330 : 460) : -24;
   if (fav) gold(ctx, m, images, fav, { ...box, h: fh });
   const n = rest.length;
   if (!n) return;
@@ -297,7 +297,7 @@ function golden(ctx, m, images, box) {
 }
 
 function gold(ctx, m, images, film, { x, y, w, h }) {
-  const ink = '#3a2600', post = m.size === 'post';
+  const ink = '#3a2600', post = m.size !== 'story';
   ctx.save();
   bitten(ctx, x, y, w, h, [[x, y + h / 2], [x + w, y + h / 2]], 26);
   const shine = ctx.createLinearGradient(x, y, x + w, y + h);
@@ -464,7 +464,7 @@ const DRAW = { roll, stubs, card, golden, printed, upright, ...STORE_DRAW };
 export function drawTickets(ctx, m, images) {
   if (m.layout in CINEMA_LAYOUTS) return drawCinema(ctx, m, images);
   if (m.layout in MODERN_LAYOUTS) return drawCinema(ctx, m, images, MODERN_DRAW[m.layout], MODERN_FACE);
-  const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'post' ? 44 : 135; // D-36
+  const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'story' ? 135 : 44; // D-36
   const k = (m.scale ?? SCALE) / SCALE;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';

@@ -19,7 +19,7 @@ function fake() {
 }
 
 test('every ticket layout draws short and long months', () => {
-  for (const layout of Object.keys(TICKETS)) for (const size of ['story', 'post']) for (const n of [1, 2, 16, 32, 60]) {
+  for (const layout of Object.keys(TICKETS)) for (const size of ['story', 'post', 'square']) for (const n of [1, 2, 16, 32, 60]) {
     const films = Array.from({ length: n }, (_, i) => ({ title: `A rather long film title ${i}`, rating: 4.5, watchedDate: '2026-11-07' }));
     drawTickets(fake(), { layout, size, theme: 'dark', month: 'November', year: 2026, films, favorite: films[0], review: 'Loved it.',
       count: `${n} films`, average: '4.0', username: 'someone', ratings: true, page: 1, pageCount: 1, seed: 3 }, new Map());
@@ -37,7 +37,7 @@ test('layouts draw with ratings, username and review off, and half or missing ra
 test('every font a layout draws with is one it asks to have loaded', () => {
   const genres = [28, 878, 16, 35, 80, 18, 10749, 27, 37, undefined];
   const films = genres.map((genre, i) => ({ title: 'Heat', genre, rating: 4.5, watchedDate: `2026-11-${10 + i}` }));
-  for (const layout of Object.keys({ ...LAYOUTS, ...TICKETS })) for (const size of ['story', 'post']) {
+  for (const layout of Object.keys({ ...LAYOUTS, ...TICKETS })) for (const size of ['story', 'post', 'square']) {
     const used = new Set(), ctx = fake();
     const spy = new Proxy(ctx, { set: (t, k, v) => { if (k === 'font') used.add(v.match(/px '([^']+)'/)?.[1]); return Reflect.set(t, k, v); } });
     (layout in TICKETS ? drawTickets : drawGrid)(spy, { layout, size, theme: 'dark', month: 'November', year: 2026, films, favorite: films[0], faves: films.slice(0, 4),

@@ -47,6 +47,7 @@ Done when: the owner's current month lists correctly.
 - [x] Grid layouts in both sizes, dark and light, with username and ratings optional
 - [x] Split into numbered images past about 60 (grid; layout tested, not seen with a real 60+ month)
 - [ ] Save, share menu, address on the image (D-25, D-50): saving works; sharing works on iPad Safari, not on Android Firefox, which cannot share images from a website (the app says to save instead). Android Chrome not tried
+- [x] Square size for the monthly recap (D-90): all 26 layouts looked at with 2, 16 and 60 films
 - [x] Confirm the story margins with a test story (D-36)
 
 Done when: the owner would post it.
@@ -100,7 +101,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] Card and page viewer
 - [x] The pages without AI, built (20 frames with the film wall's month view counted once, plus the countdown and ticket, D-84)
 - [x] Film wall: the month by month view
-- [ ] The 5 share images
+- [ ] The 5 share images: mockups in Story, Post and Square are with the owner (D-90)
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone
 - [ ] Owner checks on a phone, release
