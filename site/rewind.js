@@ -236,8 +236,8 @@ function numbersPage(data) {
     name: 'numbers',
     hits: () => [runs.length > 1 ? [30, 273, 300, 55] : null, days.length > 1 ? [30, 408, 300, 50] : null],
     picks: () => [
-      ...runs.length > 1 ? [{ slot: 0, label: 'Longest run', value: data.streak[0].day, options: runs.map(s => [s[0].day, span(s)]), set: v => { mine[0] = v; data.streak = runs.find(s => s[0].day === v); } }] : [],
-      ...days.length > 1 ? [{ slot: 1, label: 'Busiest day', value: data.busiest.day, options: days.map(d => [d.day, long(d.day)]), set: v => { mine[1] = v; data.busiest = days.find(d => d.day === v); } }] : [],
+      ...runs.length > 1 ? [{ slot: 0, label: 'Longest run (Tied)', value: data.streak[0].day, options: runs.map(s => [s[0].day, span(s)]), set: v => { mine[0] = v; data.streak = runs.find(s => s[0].day === v); } }] : [],
+      ...days.length > 1 ? [{ slot: 1, label: 'Busiest day (Tied)', value: data.busiest.day, options: days.map(d => [d.day, long(d.day)]), set: v => { mine[1] = v; data.busiest = days.find(d => d.day === v); } }] : [],
     ],
     length: 3.8,
     cues: () => [...series(16, 0, 1.4 / 16, 'tick'), ...series(data.streak.slice(-7).length, 1.4, 0.12, 'glow'),
@@ -349,7 +349,7 @@ function peoplePage(data, details, role, { heading, noun, who }) {
     const now = ranked();
     return [['most', now.most, now.allMost, p => p.count, 'Most films', 84], ['top', now.top, now.allTop, p => p.average, 'Highest rated', 322]]
       .flatMap(([key, shown, all, score, label, y], block) => shown.map((person, i) => ({
-        slot: block * 3 + i, key, shown, i, label: `${label}, number ${i + 1}`, value: person.name,
+        slot: block * 3 + i, key, shown, i, label: `${label}, number ${i + 1} (Tied)`, value: person.name,
         tied: all.filter(p => score(p) === score(person)),
         box: i ? [30, y + 152 + i * 19, 300, 19] : [130, y + 15, 200, 52],
       }))).filter(place => place.tied.length > 1);
@@ -371,7 +371,7 @@ function peoplePage(data, details, role, { heading, noun, who }) {
   const slots = () => [...places().map(placeSlot), ...posters()];
   return {
     // The share images show who holds the most-films places.
-    shared: () => places().filter(p => p.key === 'most').map(p => ({ ...placeSlot(p), label: `${heading}, number ${p.i + 1}` })),
+    shared: () => places().filter(p => p.key === 'most').map(p => ({ ...placeSlot(p), label: `${heading}, number ${p.i + 1} (Tied)` })),
     name: cast ? 'actors' : 'directors',
     length: 2.6,
     cues: () => series(2, 0, 0.9, 'reveal'),
@@ -437,7 +437,7 @@ function composerPage(data, details) {
     get alt() { return `Your composer: ${current().name}, in ${count} films`; },
     hits() { return boxes(this.picks()); },
     picks: () => [
-      ...tied.length > 1 ? [{ slot: 0, label: 'Your composer', value: current().name, box: [40, 385, 280, 36], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
+      ...tied.length > 1 ? [{ slot: 0, label: 'Your composer (Tied)', value: current().name, box: [40, 385, 280, 36], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
       ...posterSlots(current(), 3, 1, k => [180 - (slots * 70 - 6) / 2 + k * 70, 438, 64, 96]),
     ],
     draw(ctx, m) {
@@ -952,7 +952,7 @@ function mostSeenPage(data, out) {
     picks: () => {
       const films = best(current()), across = Math.min(count, 4);
       return [
-        ...tied.length > 1 ? [{ slot: 0, label: 'Most seen actor', value: current().name, box: [92, 350, 176, 34], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
+        ...tied.length > 1 ? [{ slot: 0, label: 'Most seen actor (Tied)', value: current().name, box: [92, 350, 176, 34], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
         ...posterSlots({ name: current().name, films }, 4, 1, k => [180 - (across * 66 - 6) / 2 + k * 66, 486, 60, 90]),
       ];
     },
