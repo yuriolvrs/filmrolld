@@ -241,15 +241,42 @@ function panel(film) {
 let editing = null;
 const filmButtons = new Map(), favoriteButtons = new Map();
 
+// PC layout, the same width as in index.html (D-96).
+const wide = matchMedia('(min-width: 72rem)');
+const editor = $('editor'); // held, because redrawing the poster grid takes it out of the page for a moment
+
 function point() {
-  const button = $('film-rail').querySelector('[aria-pressed=true]'), box = $('editor');
+  const button = $('film-rail').querySelector(':scope > [aria-pressed=true]'), box = editor;
   if (!button || !box.offsetWidth) return;
   const b = button.getBoundingClientRect(), o = box.getBoundingClientRect(), at = b.left + b.width / 2 - o.left;
   box.style.setProperty('--x', `${at}px`);
   box.classList.toggle('off', at < 24 || at > o.width - 24);
 }
+// The details sit below the posters; on PC they open under the picked film's row.
+function place() {
+  const rail = $('film-rail'), picked = wide.matches && rail.querySelector(':scope > [aria-pressed=true]');
+  const after = picked ? [...rail.querySelectorAll(':scope > button')].filter(b => b.offsetTop === picked.offsetTop).at(-1) : rail;
+  if (after.nextElementSibling !== editor) after.after(editor);
+  point();
+}
 $('film-rail').onscroll = point;
-addEventListener('resize', point);
+addEventListener('resize', place);
+
+// On PC the layout picker is its own column on the left.
+function dock() {
+  if (wide.matches) $('results').prepend($('thumbs'));
+  else $('thumbs-cue').before($('thumbs'));
+}
+wide.onchange = () => { dock(); draw(); place(); };
+dock();
+
+// The picked poster stays under the mouse while the details move to its row.
+function pickFilm(film) {
+  const button = filmButtons.get(film), top = button.getBoundingClientRect().top;
+  state.picked = film;
+  draw();
+  $('sections').scrollTop += button.getBoundingClientRect().top - top;
+}
 
 // The rail keeps a button's first handler, so this reads the layout and picks at tap time.
 function pickFavorite(film) {
@@ -266,24 +293,27 @@ function pickFavorite(film) {
 
 function draw() {
   if (!state) return;
+  const focused = document.activeElement;
   const films = shown(), included = films.filter(f => !f.excluded);
   if (!films.includes(state.picked)) state.picked = films[0];
 
-  rail($('film-rail'), filmButtons, films, film => { state.picked = film; draw(); }, (film, button, note) => {
+  rail($('film-rail'), filmButtons, films, pickFilm, (film, button, note) => {
     button.className = film.excluded ? 'out' : '';
     button.setAttribute('aria-pressed', film === state.picked);
     note.textContent = film.excluded ? 'Left out' : stars(film.rating) + (film.rewatch ? ' ↻' : '');
   });
   $('film-hint').hidden = !films.length;
-  if (!state.picked) { editing = null; $('editor').replaceChildren(); }
+  $('film-hint').textContent = wide.matches ? 'Click a film to edit it.' : 'Swipe and tap a film to edit it below.';
+  if (!state.picked) { editing = null; editor.replaceChildren(); }
   else if (editing?.film !== state.picked || editing.tmdbId !== state.picked.tmdbId) {
     editing = panel(state.picked);
-    $('editor').replaceChildren(editing.node);
+    editor.replaceChildren(editing.node);
     fade(editing.node);
   }
-  $('editor').hidden = !state.picked;
+  editor.hidden = !state.picked;
   editing?.sync();
-  requestAnimationFrame(point);
+  place();
+  if (focused !== document.activeElement && focused?.isConnected) focused.focus({ preventScroll: true });
 
   const layout = document.querySelector('input[name=layout]:checked').value;
   const isFavorite = ['fav', 'golden', 'pick', 'vending', 'wallet'].includes(layout);
@@ -298,7 +328,7 @@ function draw() {
   const chosen = state.front = many ? (layout === 'row' ? faves : screens) : [];
   $('fav-section').hidden = !(isFavorite || many) || !included.length;
   $('fav-title').textContent = layout === 'row' ? 'Favorites' : many ? 'Now showing' : 'Favorite of the month';
-  $('fav-hint').textContent = !many ? 'Swipe and tap to pick your favorite.'
+  $('fav-hint').textContent = !many ? (wide.matches ? 'Click to pick your favorite.' : 'Swipe and tap to pick your favorite.')
     : layout === 'counter' && !chosen.length ? 'Pick up to three. Until then, your highest rated are showing.'
     : `Pick up to ${many.word.toLowerCase()}. ${chosen.length} picked.`;
   // The vending machine and wallet show the favorite without a review.
@@ -492,6 +522,7 @@ const addFilm = () => openSearch('Add a film', '', match => {
   $('reviewed').checked = false; // or the new film, which has no review, would be hidden
   refresh();
   $('film-rail').scrollLeft = $('film-rail').scrollWidth;
+  if (wide.matches) filmButtons.get(film)?.scrollIntoView({ block: 'nearest' });
 }, true);
 $('add').onclick = addFilm;
 $('by-hand').onclick = () => {

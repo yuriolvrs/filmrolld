@@ -20,7 +20,7 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 - The Rewind has its own fonts: Limelight for titles, Archivo wide for numbers and names, Instrument Sans for the rest (D-93).
 - Controls: 8px corners, at least 44px tall, standard browser behaviour.
 - Posters: 4px corners.
-- Results page (D-40): sections are blocks with a dark gap between. Narrow screens stack them; wide screens keep the image on the left and the sections on the right. Save stays at the bottom of the screen.
+- Results page (D-40): sections are blocks with a dark gap between. Screens under 72rem stack them. Wider screens have three columns: a Layouts list, the image, then the sections (D-96); the page does not scroll, only the outer columns do, and posters wrap into grids. Save stays at the bottom of the screen.
 - Size and Theme are text choices with a green underline on the selected one.
 - Save is the only filled button.
 - First visit: the name, one sentence, the upload button outlined in green, the export steps open, then the username option. A made-up January Recap in three layouts sits beside them on wide screens and above them on narrow ones (D-34). Once films load, only the results page shows.

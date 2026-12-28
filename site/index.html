@@ -131,13 +131,13 @@
 
   /* A row of posters you swipe through. */
   .rail { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: thin; }
-  .rail button { flex: none; width: 84px; padding: 0; border: 0; background: none; font-size: .75rem; line-height: 1.2; color: var(--accent); align-self: flex-start; }
-  .rail img, .rail .card { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
+  .rail > button { flex: none; width: 84px; padding: 0; border: 0; background: none; font-size: .75rem; line-height: 1.2; color: var(--accent); align-self: flex-start; }
+  .rail > button img, .rail .card { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
   .rail .card { display: grid; place-items: center; background: var(--control); border: 1px solid var(--edge); color: var(--text); padding: 4px; overflow: hidden; overflow-wrap: anywhere; }
   .rail b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.4em; margin-top: 4px; color: var(--text); font-weight: 600; }
   .rail small { display: block; font-size: .75rem; }
-  .rail button.out img, .rail button.out .card { opacity: .25; }
-  .rail button.out small { color: var(--muted); }
+  .rail > button.out img, .rail > button.out .card { opacity: .25; }
+  .rail > button.out small { color: var(--muted); }
   #fav-rail [aria-pressed=true] :is(img, .card) { outline: 3px solid var(--favorite); outline-offset: -3px; }
   #film-rail [aria-pressed=true] :is(img, .card), .posters [aria-pressed=true] img { outline: 2px solid var(--accent); outline-offset: -2px; }
 
@@ -155,7 +155,7 @@
   .panel .quiet { display: block; min-height: 44px; font-weight: 400; font-size: .8125rem; }
   .panel .label { margin: 0; padding: 8px 12px 4px; color: var(--muted); font-size: .8125rem; }
   .posters { padding: 4px 12px 8px; }
-  .posters button { width: 56px; }
+  .posters > button { width: 56px; }
   .results { list-style: none; margin: 0; padding: 0; }
   .results button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 4px 0; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
   .results img { width: 32px; }
@@ -172,15 +172,39 @@
   .foot div { display: flex; gap: 10px; }
   #save { flex: 1; min-height: 50px; font-weight: 700; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   #save:hover { background: var(--accent-hover); }
-  button:hover:not(#save, .quiet, .rail button) { filter: brightness(1.15); }
+  button:hover:not(#save, .quiet, .rail > button) { filter: brightness(1.15); }
 
-  @media (min-width: 64rem) {
-    .loaded main { max-width: 70rem; }
-    .loaded #results:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 28rem; column-gap: 12px; align-items: start; }
-    .look { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 0; }
-    #preview canvas { max-height: calc(100vh - 17rem); }
-    #sections { grid-column: 2; grid-row: 1; }
-    .foot { grid-column: 2; grid-row: 2; }
+  .picker-title { display: none; }
+  /* PC (D-96): the page holds still. Layouts, image and options are three columns; only the outer two scroll.
+     The same width is in app.js. Narrower windows get the phone layout. */
+  @media (min-width: 72rem) {
+    body.loaded { height: 100dvh; overflow: hidden; }
+    .loaded main { max-width: 90rem; }
+    .loaded footer { margin: 0; }
+    .loaded #results:not([hidden]) { display: grid; height: 100dvh; grid-template-columns: 17rem minmax(0, 1fr) 31rem; grid-template-rows: minmax(0, 1fr) auto; column-gap: 12px; }
+    #thumbs { grid-column: 1; grid-row: 1 / 3; min-height: 0; flex-direction: column; justify-content: flex-start; align-items: stretch; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; padding: 0 8px 8px; background: var(--bg); }
+    .picker-title { display: block; margin: 0; padding: 16px 8px 8px; }
+    .group { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; row-gap: 8px; }
+    #thumbs .group .cover { grid-column: 1 / -1; width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; font-size: .875rem; }
+    #thumbs .cover canvas { margin: 0; width: 56px; }
+    #thumbs .group label { width: 100%; margin: 0; }
+    #thumbs label span { width: auto; }
+    #thumbs .group:not(.open) label { display: none; }
+    #thumbs-cue { display: none; }
+    .look { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; min-height: 0; margin: 0; overflow-y: auto; }
+    .look > :not(#image) { flex: none; }
+    #image { flex: 1; display: flex; flex-direction: column; min-height: 240px; }
+    #preview { flex: 1; min-height: 0; justify-content: safe center; align-items: center; padding: 12px 16px; }
+    #preview canvas { max-height: 100%; }
+    #sections { grid-column: 3; grid-row: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+    .foot { grid-column: 3; grid-row: 2; position: static; }
+    /* Posters wrap, so nothing scrolls sideways. */
+    .rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    .rail > button { width: auto; }
+    .posters { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .posters > button { width: auto; }
+    #film-rail > #editor { grid-column: 1 / -1; margin: 0; }
+    #editor::before { transition: none; }
   }
 
   /* First-visit example: three made-up recaps. Sizes in cqw so they scale with each picture. */
@@ -262,6 +286,7 @@
       <div id="image">
         <div id="preview"></div>
         <div id="thumbs">
+          <h2 class="picker-title">Layouts</h2>
           <div class="group open" role="group" aria-label="Diary"><button type="button" class="cover" aria-expanded="true"><canvas width="140" height="150" aria-hidden="true"></canvas><span>Diary</span></button><label><input type="radio" name="layout" value="clean" checked><canvas width="90" height="160" aria-hidden="true"></canvas><span>Logged</span></label><label><input type="radio" name="layout" value="row"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Favorites</span></label><label><input type="radio" name="layout" value="fav"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Top pick</span></label><label><input type="radio" name="layout" value="big"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Headline</span></label><label><input type="radio" name="layout" value="wall"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Poster wall</span></label></div>
           <div class="group" role="group" aria-label="Paper tickets"><button type="button" class="cover" aria-expanded="false"><canvas width="140" height="150" aria-hidden="true"></canvas><span>Paper tickets</span></button><label><input type="radio" name="layout" value="roll"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Ticket roll</span></label><label><input type="radio" name="layout" value="stubs"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Stub collection</span></label><label><input type="radio" name="layout" value="golden"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Golden ticket</span></label><label><input type="radio" name="layout" value="printed"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Printed tickets</span></label><label><input type="radio" name="layout" value="upright"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Upright stubs</span></label></div>
           <div class="group" role="group" aria-label="Modern tickets"><button type="button" class="cover" aria-expanded="false"><canvas width="140" height="150" aria-hidden="true"></canvas><span>Modern tickets</span></button><label><input type="radio" name="layout" value="pass"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Poster pass</span></label><label><input type="radio" name="layout" value="punched"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Punched poster</span></label><label><input type="radio" name="layout" value="wide"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Black wide</span></label><label><input type="radio" name="layout" value="black"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Black upright</span></label><label><input type="radio" name="layout" value="white"><canvas width="90" height="160" aria-hidden="true"></canvas><span>White upright</span></label><label><input type="radio" name="layout" value="wallet"><canvas width="90" height="160" aria-hidden="true"></canvas><span>Wallet</span></label></div>
