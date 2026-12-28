@@ -33,7 +33,7 @@ Done when: we know both input paths work, or what has to change.
 - [x] Choose a different poster for a film (D-32)
 - [x] First-visit screen: three numbered steps ending in upload, username folded below (D-101, 2026-12-28)
 - [x] Example on the first screen: a made-up January Recap in three layouts (D-34)
-- [x] The year's share image in the middle of the first screen and the link preview (D-100). To check on a phone
+- [x] The year's share image in the middle of the first screen and the link preview (D-102). To check on a phone
 - [x] Replace those example sketches with real output (D-53)
 - [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
 - [x] Export and upload tutorial (owner checked the steps on a phone). Redrawn 2026-12-28 (D-101) to say the app can't export, with a "Copy the link" fallback; not yet rechecked on a phone
