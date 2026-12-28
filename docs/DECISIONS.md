@@ -105,6 +105,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-99 | The Rewind ends out loud: the ticket says "Thanks for watching", and moving on from it shows "The end" for a moment before the images come up (2026-12-28) | Owner: make it obvious the Rewind is over |
 | D-100 | The first screen and the link preview show, left to right, the January Favorites recap, the 2026 Rewind year image (bigger, in front) and the January ticket roll, all made up. The year image replaces the Store rack (2026-12-28) | Owner: the examples should show the year too, like Spotify Wrapped; picked from mockups |
 | D-100 | Anything editable gets a green "Edit" button with a pencil, beside Save, on Rewind pages and on the save screen (2026-12-28) | Owner picked option A: the pencil circle was easy to miss |
+| D-101 | "Get your films" is a numbered path: open Letterboxd, press export, upload. It says the Letterboxd app cannot export and offers to copy the link if the app opens. The username form folds under one line (2026-12-28) | Owner: people tried to export from the app; picked option A from three mockups |
 
 ## Why D-20
 

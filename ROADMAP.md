@@ -31,12 +31,12 @@ Done when: we know both input paths work, or what has to change.
 - [x] Parse the ZIP and the feed into one film list, with tests
 - [x] Match films to posters
 - [x] Choose a different poster for a film (D-32)
-- [x] First-visit screen: upload first, with the export steps open (owner to review)
+- [x] First-visit screen: three numbered steps ending in upload, username folded below (D-101, 2026-12-28)
 - [x] Example on the first screen: a made-up January Recap in three layouts (D-34)
 - [x] The year's share image in the middle of the first screen and the link preview (D-100). To check on a phone
 - [x] Replace those example sketches with real output (D-53)
 - [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
-- [x] Export and upload tutorial (owner checked the steps on a phone)
+- [x] Export and upload tutorial (owner checked the steps on a phone). Redrawn 2026-12-28 (D-101) to say the app can't export, with a "Copy the link" fallback; not yet rechecked on a phone
 - [ ] Add films by hand, without Letterboxd (D-89): built; the owner tried it with the real film search (2026-12-28), not yet on a phone
 
 Done when: the owner's current month lists correctly.

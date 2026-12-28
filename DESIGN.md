@@ -23,7 +23,7 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 - Results page (D-40): sections are blocks with a dark gap between. Screens under 72rem stack them. Wider screens have three columns: a Layouts list, the image, then the sections (D-96); the page does not scroll, only the outer columns do, and posters wrap into grids. Save stays at the bottom of the screen.
 - Size and Theme are text choices with a green underline on the selected one.
 - Save is the only filled button.
-- First visit: the name, one sentence, the upload button outlined in green, the export steps open, then the username option. A made-up January Recap in three layouts sits beside them on wide screens and above them on narrow ones (D-34). Once films load, only the results page shows.
+- First visit: the name, one sentence, then "Get your films" as three numbered steps joined by a green-circled line (open Letterboxd, press export, upload in a dashed green box), with the username form folded under one line (D-101). A made-up January Recap in three layouts sits beside them on wide screens and above them on narrow ones (D-34). Once films load, only the results page shows.
 
 The mockup it came from is `.impeccable/mocks/decision/canon.html`, kept out of git.
 - Rewind controls: back arrow top left, one white pill for saving, a green Edit pill beside it when something can be changed, round buttons with their names. The save screen uses the app's colours, never the film strip (D-95).

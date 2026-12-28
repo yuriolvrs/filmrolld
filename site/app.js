@@ -525,6 +525,16 @@ const addFilm = () => openSearch('Add a film', '', match => {
   if (wide.matches) filmButtons.get(film)?.scrollIntoView({ block: 'nearest' });
 }, true);
 $('add').onclick = addFilm;
+// A pasted address stays in the browser; a tapped link can open the Letterboxd app.
+$('copy-link').onclick = async e => {
+  const link = $('help').querySelector('a').href;
+  try {
+    await navigator.clipboard.writeText(link);
+    e.target.textContent = 'Link copied';
+  } catch {
+    e.target.replaceWith(link); // no clipboard access: show the address to copy by hand
+  }
+};
 $('by-hand').onclick = () => {
   load({ films: [], username: '', source: 'manual' });
   addFilm();
