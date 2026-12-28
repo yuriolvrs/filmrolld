@@ -110,6 +110,18 @@
   .row > :first-child { color: var(--muted); }
   .row select, .row input[type=date] { border: 0; background: none; font-weight: 600; text-align: right; }
   label.row { cursor: pointer; }
+  .row.sizes { display: block; padding: 12px 0; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; margin: 8px 0 0; padding: 0; }
+  .tiles label { position: relative; cursor: pointer; }
+  .tiles input { position: absolute; opacity: 0; }
+  .tiles span { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 10px 4px; border: 2px solid var(--line); border-radius: 8px; color: var(--muted); line-height: 1.3; }
+  .tiles i { width: 36px; aspect-ratio: 9 / 16; margin-block: auto; border: 2px solid; border-radius: 4px; }
+  .tiles [value=post] + span i { aspect-ratio: 4 / 5; }
+  .tiles [value=square] + span i { aspect-ratio: 1; }
+  .tiles b { margin-top: 8px; font-weight: 600; }
+  .tiles input:checked + span { color: var(--text); border-color: var(--accent); }
+  .tiles input:checked + span i { border-color: var(--accent); }
+  .tiles input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 3px; }
   .seg { display: flex; gap: 18px; border: 0; margin: 0; padding: 0; }
   .seg label { position: relative; min-width: 44px; text-align: center; cursor: pointer; }
   .seg span { display: block; line-height: 42px; color: var(--muted); border-bottom: 2px solid transparent; }
@@ -271,7 +283,7 @@
 
       <section class="block" aria-labelledby="image-title">
         <div class="head"><h2 id="image-title">Image</h2></div>
-        <div class="row"><span id="size-label">Size</span><fieldset class="seg" aria-labelledby="size-label"><label><input type="radio" name="size" value="story" checked><span>Story</span></label><label><input type="radio" name="size" value="post"><span>Post</span></label><label><input type="radio" name="size" value="square"><span>Square</span></label></fieldset></div>
+        <div class="row sizes"><span id="size-label">Size</span><fieldset class="tiles" aria-labelledby="size-label"><label><input type="radio" name="size" value="story" checked><span><i aria-hidden="true"></i><b>Story</b><small>9:16</small></span></label><label><input type="radio" name="size" value="post"><span><i aria-hidden="true"></i><b>Post</b><small>4:5</small></span></label><label><input type="radio" name="size" value="square"><span><i aria-hidden="true"></i><b>Square</b><small>1:1</small></span></label></fieldset></div>
         <div class="row"><span id="theme-label">Theme</span><fieldset class="seg" aria-labelledby="theme-label"><label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label></fieldset></div>
         <div class="row" id="shuffle-row" hidden><span id="shuffle-label">Ticket colors</span><button type="button" class="quiet" id="shuffle">Shuffle</button></div>
         <label class="row" id="titles-row" hidden><span>Show titles</span><input type="checkbox" id="showTitles"></label>

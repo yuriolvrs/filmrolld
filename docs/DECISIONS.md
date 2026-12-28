@@ -93,6 +93,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-88 | Bingo is renamed Sweet 16 (replaces the name in D-86). The ticket's four films can be changed. Title lists skip a leading The, A or An; director and performer lists sort by the person's name (2026-12-28) | Owner's feedback |
 | D-89 | People without Letterboxd can add their films by hand, from a quiet link under the username box. The list starts empty, offers the past 12 months, and the search stays open until Done. No year recap for a hand-made list (2026-12-28) | Owner asked for it for people without Letterboxd |
 | D-90 | The monthly recap also saves as a square (1:1). In square, Favorites puts the stars on the posters past 20 films, and Staff pick drops the other films' stars past 31 films. The share images will come in Story, Post and Square too (2026-12-28) | Owner asked for it |
+| D-91 | Sizes are picked from three tiles, each showing the shape, its name and its ratio. The share images use the Rewind's film reel look (replaces the colors in the earlier share mockups) (2026-12-28) | Owner found Story and Post unclear; asked for the Rewind theme |
 
 ## Why D-20
 

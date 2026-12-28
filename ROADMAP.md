@@ -101,7 +101,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] Card and page viewer
 - [x] The pages without AI, built (20 frames with the film wall's month view counted once, plus the countdown and ticket, D-84)
 - [x] Film wall: the month by month view
-- [ ] The 5 share images: mockups in Story, Post and Square are with the owner (D-90)
+- [ ] The 5 share images: mockups in the film reel style, in Story, Post and Square, are with the owner (D-90, D-91)
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone
 - [ ] Owner checks on a phone, release
