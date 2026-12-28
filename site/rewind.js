@@ -1381,7 +1381,7 @@ function build() {
     #rewind-card { display: flex; gap: 12px; align-items: center; margin: 4px 12px 8px; padding: 12px; width: calc(100% - 24px); text-align: left; border: 2px solid var(--accent); border-radius: 10px; }
     #rewind-card b { display: block; font-weight: 800; font-size: 1.1rem; }
     #rewind-card mark { background: none; color: var(--accent); }
-    #rewind-card small { display: block; color: var(--muted); font-size: .875rem; }
+    #rewind-card small { display: block; color: var(--text); font-size: .875rem; }
     #rewind-view { width: 100%; max-width: 30rem; height: 100%; height: 100dvh; max-height: 100%; max-height: 100dvh; margin: auto; padding: 8px 4px; border: 0; background: var(--gap); color: var(--text); }
     #rewind-view[open] { display: flex; flex-direction: column; gap: 4px; }
     /* The canvas sits out of the layout, so its 1080 x 1920 size can never push the buttons off a phone. */
