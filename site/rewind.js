@@ -1484,9 +1484,12 @@ function build() {
     #rewind-view .stage { flex: 1; min-height: 0; position: relative; }
     #rewind-taps { position: absolute; inset: 0; display: grid; grid-template: auto 1fr / 1fr 2fr; touch-action: none; user-select: none; background: #000e; color: #f1ead8; text-align: center; line-height: 1.4; }
     #rewind-taps[hidden] { display: none; }
-    #rewind-taps div { grid-column: 1 / -1; margin: 0; padding: 6% 8px; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
+    #rewind-taps div { grid-column: 1 / -1; margin: 0; padding: 100px 8px 6%; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
     #rewind-taps div b { font-size: 3.5rem; line-height: 1; color: #35d17c; }
     #rewind-taps strong { font-size: 1.6rem; }
+    /* Sits under the ⋮ button: the 44px arrow box lines up with it, placed the same way as .head. */
+    #rewind-taps small { position: absolute; top: 60px; right: calc((100% - var(--wide)) / 2 + var(--wide) * .06); max-width: 13rem; font-size: .95rem; text-align: right; text-wrap: balance; }
+    #rewind-taps small::before { content: '↑'; display: block; width: 44px; margin-left: auto; text-align: center; font-size: 2.5rem; line-height: 1; color: #35d17c; }
     #rewind-taps span { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 8px 12px; font-size: .95rem; border-top: 2px dashed #f1ead866; background: #35d17c14; }
     #rewind-taps span b { font-size: 3rem; line-height: 1; }
     #rewind-taps span + span { border-left: 2px dashed #f1ead866; background: #f1ead812; }
@@ -1817,8 +1820,9 @@ const tapHint = document.createElement('div');
 tapHint.id = 'rewind-taps';
 tapHint.hidden = true;
 tapHint.setAttribute('aria-hidden', 'true'); // the arrow buttons say the same to a screen reader
-tapHint.innerHTML = '<div><b>↕</b><strong>Swipe up for next</strong>Swipe down to go back</div><span><b>‹</b>Or tap anywhere on this side to go back</span><span><b>›</b>Or tap anywhere on this side for next</span>';
-const seeTaps = () => { if (!tapHint.hidden) { tapHint.hidden = true; tapsKnown = true; } };
+tapHint.innerHTML = '<div><b>↕</b><strong>Swipe up for next</strong>Swipe down to go back<small>Mute sounds or hide your username here</small></div><span><b>‹</b>Or tap anywhere on this side to go back</span><span><b>›</b>Or tap anywhere on this side for next</span>';
+// Not "seen" while the save screen covers it, or pressing Replay there would use it up.
+const seeTaps = () => { if (tapHint.checkVisibility()) { tapHint.hidden = true; tapsKnown = true; } };
 // A tap or swipe on the hint only closes it, so the first page is still there to watch.
 tapHint.onpointerup = () => { seeTaps(); play(); };
 tapHint.ontouchend = event => event.preventDefault();
