@@ -39,7 +39,8 @@
   /* First visit: one centred column. */
   main { max-width: 32rem; margin: 0 auto; padding: 2rem 1.25rem 0; }
   .intro { font-size: min(1.2rem, 5.2vw); margin: 0; text-wrap: balance; }
-  footer { max-width: 32rem; margin: 2rem auto 0; padding: 0 1.25rem 1.5rem; color: var(--muted); font-size: .875rem; }
+  footer { max-width: 32rem; margin: 2rem auto 0; padding: 0 1.25rem 1rem; color: var(--muted); font-size: .8125rem; }
+  footer > p { margin: 0 0 .25rem; }
   #status:empty { margin: 0; }
   footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .upload { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; font-weight: 700; font-size: 1.1rem; background: var(--control); border: 2px dashed var(--accent); border-radius: 8px; }
@@ -67,8 +68,14 @@
   .go:hover { background: var(--accent-hover); }
   .go svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #copy-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-size: .875rem; text-decoration: underline; }
-  #name-way { margin-top: 0; border-top: 1px solid var(--line); padding-top: 8px; }
-  #name-way summary { color: var(--muted); font-size: .875rem; }
+  /* The two other ways in: a matching pair of rows. */
+  #name-way { border-top: 1px solid var(--line); }
+  #name-way summary, #by-hand { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; color: var(--text); font-size: .9375rem; }
+  #name-way summary { list-style: none; }
+  #name-way summary::-webkit-details-marker { display: none; }
+  #name-way summary::after, #by-hand::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--muted); border-width: 2px 2px 0 0; rotate: 45deg; }
+  #name-way[open] summary::after { rotate: 135deg; }
+  #name-way[open] { padding-bottom: 12px; }
   #byname label { display: block; margin-bottom: .5rem; font-weight: 600; }
   #user { width: 100%; min-height: 52px; font-size: 1.1rem; border-radius: 8px; }
   #user::placeholder { color: var(--muted); opacity: 1; }
@@ -77,7 +84,8 @@
   #byname:has(#user:valid) button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   #byname button:disabled { opacity: .6; cursor: wait; }
   #user-hint { margin: .5rem 0 0; font-size: .875rem; }
-  #by-hand { display: block; margin: .75rem auto 0; }
+
+  #source #by-hand { width: 100%; padding: 0; text-align: left; text-decoration: none; background: none; border: solid var(--line); border-width: 1px 0; border-radius: 0; }
 
   /* Films loaded: each section is a block, with a dark gap between. */
   .loaded { background: var(--gap); }
