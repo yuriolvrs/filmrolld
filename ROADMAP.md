@@ -34,7 +34,7 @@ Done when: we know both input paths work, or what has to change.
 - [x] Replace those example sketches with real output (D-53)
 - [x] Month selection, "reviewed only", rewatch marks, film picker, edit and add films
 - [x] Export and upload tutorial (owner checked the steps on a phone)
-- [ ] Add films by hand, without Letterboxd (D-89): built; tested with a stand-in film search, not yet with the real one or on a phone
+- [ ] Add films by hand, without Letterboxd (D-89): built; the owner tried it with the real film search (2026-12-28), not yet on a phone
 
 Done when: the owner's current month lists correctly.
 

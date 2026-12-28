@@ -166,7 +166,7 @@ function openSearch(title, initial, choose, several) {
   const { node, input, next } = search(initial, match => {
     if (!several) $('search-dialog').close();
     choose(match);
-    if (several) next(`Added ${named(match)}. Search for the next one.`);
+    if (several) next(`Added ${named(match)}.`);
   });
   $('search-dialog').querySelector('form button').textContent = several ? 'Done' : 'Close';
   $('search-title').textContent = title;
