@@ -186,10 +186,10 @@
   /* First-visit example: three made-up recaps. Sizes in cqw so they scale with each picture. */
   .sample { margin: 1.5rem 0 0; }
   .stage { display: flex; justify-content: center; align-items: flex-start; }
-  .shot { flex: 0 1 220px; min-width: 0; }
-  .shot:nth-child(1) { rotate: -4deg; margin: 26px -10px 0 0; }
-  .shot:nth-child(2) { z-index: 1; align-self: center; flex-basis: 300px; }
-  .shot:nth-child(3) { rotate: 4deg; margin: 26px 0 0 -10px; }
+  .shot { align-self: center; min-width: 0; }
+  .shot:nth-child(1) { flex: 0 1 245px; rotate: -5deg; margin-right: -10px; }
+  .shot:nth-child(2) { flex: 0 1 280px; z-index: 1; }
+  .shot:nth-child(3) { flex: 0 1 205px; rotate: 5deg; margin-left: -10px; }
   .shot p, .sample figcaption { text-align: center; margin: .6rem 0 0; font-size: .875rem; }
   .shot p { font-weight: 600; }
   .sample figcaption { color: var(--muted); }
@@ -217,11 +217,11 @@
 
   <p class="intro">Turn your month or year of films<br> into images you can post.</p>
 
-  <figure class="sample" role="img" aria-label="Example recaps of a made-up January in three layouts: ticket roll, favorites and store rack">
+  <figure class="sample" role="img" aria-label="Examples with made-up films: a January recap as favorites, a 2026 Rewind of the year, and the January recap as a ticket roll">
     <div class="stage" aria-hidden="true">
-      <div class="shot"><canvas id="sample-roll" width="720" height="1280"></canvas><p>Ticket roll</p></div>
       <div class="shot"><canvas id="sample-favorites" width="720" height="900"></canvas><p>Favorites</p></div>
-      <div class="shot"><canvas id="sample-rack" width="720" height="1280"></canvas><p>Store rack</p></div>
+      <div class="shot"><canvas id="sample-year" width="720" height="1280"></canvas><p>2026 Rewind</p></div>
+      <div class="shot"><canvas id="sample-roll" width="720" height="1280"></canvas><p>Ticket roll</p></div>
     </div>
     <figcaption aria-hidden="true">Pick the look you want from several options</figcaption>
   </figure>

@@ -4,7 +4,7 @@ Turn your month or year of films into images you can post.
 
 **Try it: [filmrolld.pages.dev](https://filmrolld.pages.dev/)**
 
-![Three example recaps of a made-up January: a ticket roll, a favorites grid and a video store rack](site/preview.jpg)
+![Three examples with made-up films: a favorites grid, a 2026 Rewind of the year and a ticket roll](site/preview.jpg)
 
 ## What it does
 

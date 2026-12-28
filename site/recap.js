@@ -1,7 +1,9 @@
 // Draws the image and the layout thumbnails, and saves or shares them.
 import { LAYOUTS, SIZES, SCALE, fontsFor, pages, drawGrid } from './lib/grid.js';
 import { TICKETS, drawTickets } from './lib/tickets.js';
-import { stats } from './lib/films.js';
+import { stats, filmKey } from './lib/films.js';
+import { yearData } from './lib/rewind.js';
+import { shareCards } from './share.js';
 import { fade } from './motion.js';
 
 const $ = id => document.getElementById(id);
@@ -142,7 +144,7 @@ $('share').onclick = async () => {
   }
 };
 
-// First screen: three real recaps of a made-up January.
+// First screen: two real recaps of a made-up January and the year's share image (D-100).
 const sampleTitles = ['Project Hail Mary', 'Spider-Man: Brand New Day', 'Obsession', 'The Odyssey', 'Michael', 'Backrooms',
   'Disclosure Day', 'The Super Mario Galaxy Movie', 'Resident Evil', 'Toy Story 5', "Lee Cronin's The Mummy",
   'Mortal Kombat II', 'Supergirl', 'The End of Oak Street', 'War Machine', 'The Devil Wears Prada 2'];
@@ -157,12 +159,35 @@ const sampleRatings = [4, 4.5, 3, 5, 3.5, 4, 2.5, 4.5, 5, 3, 4, 3.5, 4.5, 2, 4, 
 async function sample() {
   const films = sampleTitles.map((title, i) => ({ title, rating: sampleRatings[i], watchedDate: `2026-01-${String(i * 2 + 1).padStart(2, '0')}` }));
   const images = new Map(await Promise.all(films.map(async (f, i) => [f, await image(`https://image.tmdb.org/t/p/w342/${samplePosters[i]}`)])));
-  await fonts('roll', 'row', 'rack');
+  await fonts('roll', 'row');
   for (const [id, draw, layout, size, username] of [['sample-roll', drawTickets, 'roll', 'story', null],
-    ['sample-favorites', drawGrid, 'row', 'post', null], ['sample-rack', drawTickets, 'rack', 'story', null]]) {
+    ['sample-favorites', drawGrid, 'row', 'post', null]]) {
     draw($(id).getContext('2d'), { scale: 2, layout, size, theme: 'dark', month: 'January', year: 2026, films,
       faves: [films[3], films[8], films[15], films[1]], review: '', count: '16 films', average: '3.9', fiveStars: 3,
       username, ratings: true, page: 1, pageCount: 1, seed: 7 }, images);
   }
+  await sampleYear(images.get(films[0]));
+}
+
+// The made-up year is written out here, so a first visit asks for no film details.
+async function sampleYear(poster) {
+  const cast = ['Florence Pugh', 'Timothée Chalamet', 'Anne Hathaway'];
+  const directors = ['Christopher Nolan', 'Greta Gerwig', 'Denis Villeneuve'];
+  const faces = ['qqDsryavx9rwSMhDAxW6OC7oNQg.jpg', 'xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg'].map(file => `https://image.tmdb.org/t/p/w342/${file}`);
+  const top = [0, 1, 3, 2, 4].map(i => sampleTitles[i]);
+  const watches = Array.from({ length: 128 }, (_, i) => ({ title: top[i] ?? `Film ${i}`, year: null, rating: i < 5 ? 5 : 3.5,
+    watchedDate: new Date(Date.UTC(2026, 0, 1 + Math.floor(i * 2.8))).toISOString().slice(0, 10) }));
+  // The first four films share people, so each list has a first, second and third.
+  const people = (names, i) => names.filter((_, k) => i < 4 - k).map(name => ({ name, photo: faces[name === cast[0] ? 0 : 1] }));
+  const details = new Map(watches.map((w, i) => [filmKey(w), { runtime: 116, genres: ['Adventure'], cast: people(cast, i), directors: people(directors, i) }]));
+  const data = yearData(watches, null, 2026);
+  // TMDB's image server can answer one address without the header a canvas needs; a second address gets it.
+  const loadedFaces = new Map(await Promise.all(faces.map(async url => [url, await image(url) ?? await image(`${url}?again`)])));
+  await Promise.all(["400 30px Limelight", "800 30px Archivo", "700 30px 'Instrument Sans'"].map(font => document.fonts.load(font))).catch(() => {});
+  const { cards } = shareCards({ data, details, out: [], takes: [], yearKeys: () => data.films.slice(0, 5).map(f => f.key),
+    topKeys: () => null, won: () => [], poster: () => poster, face: url => loadedFaces.get(url) });
+  const ctx = $('sample-year').getContext('2d');
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  cards.find(card => card.id === 'year').draw(ctx, 'story', null);
 }
 sample();
