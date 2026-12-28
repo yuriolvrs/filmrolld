@@ -85,7 +85,8 @@ export function rankPeople(films, details, role, picked = {}) {
   all.forEach(p => { p.count = p.films.length; });
   const allMost = all.filter(p => p.count > 1).sort(by('count', 'average'));
   const allTop = all.filter(p => p.count > 2 && p.average).sort(by('average', 'count'));
-  return { most: order(allMost, p => p.count, picked.most), top: order(allTop, p => p.average, picked.top), allMost, allTop };
+  const everyone = [...all].sort(by('count', 'average')); // one film is enough to be someone's favorite
+  return { most: order(allMost, p => p.count, picked.most), top: order(allTop, p => p.average, picked.top), allMost, allTop, everyone };
 }
 
 const person = p => ({ id: p.id, name: p.name, photo: p.profile_path ? `https://image.tmdb.org/t/p/w342${p.profile_path}` : null });
@@ -127,23 +128,24 @@ export function actorYear(credits, year, today) {
     .sort((a, b) => b.popularity - a.popularity).map(c => c.title))].slice(0, 5);
 }
 
-// Bingo: the 16 releases of 2026 with the most votes on TMDB on 2026-12-27. [TMDB id, title, poster]
+// Sweet 16 (the code still says bingo): the 16 films of 2026 at the top of Letterboxd's popularity order,
+// read by the owner on 2026-12-29 (D-105). [TMDB id, title, poster]
 // shortcut: a fixed list, redo it for another year.
 export const BINGO = { 2026: [
+  [1368337, 'The Odyssey', '5rhTDKUhPYvpdQIijFIs5VoWsON'],
   [687163, 'Project Hail Mary', 'kWZ7RkvFqxjgmSzveIF4NwOG9qW'],
   [969681, 'Spider-Man: Brand New Day', 'bjiS5ipwxb9JFy3XRRN4OAilSeX'],
   [1339713, 'Obsession', 'bRwnj8WEKBCvmfeUNOukJPwB43K'],
-  [1368337, 'The Odyssey', '5rhTDKUhPYvpdQIijFIs5VoWsON'],
-  [936075, 'Michael', 'dueFqKLvjftnELZaGYwY7xinfaI'],
-  [1083381, 'Backrooms', 'rhGx6E3qRNMgj3i5su2oukNHwIQ'],
-  [1275779, 'Disclosure Day', 'AnJ8IQJI23hNpYXVNaythu061Ru'],
-  [1226863, 'The Super Mario Galaxy Movie', 'eJGWx219ZcEMVQJhAgMiqo8tYY'],
+  [1325734, 'The Drama', 'rnIOUhzwJDfgQakx8EjoNyItKgs'],
+  [1003596, 'Avengers: Doomsday', '3DSrNTHvf7Kiaz6yCqx1665pm9T'],
+  [1300968, 'The Hunger Games: Sunrise on the Reaping', '5ffVOGY3x3Sn3jovzvycJeizpks'],
   [1423191, 'Resident Evil', 'gAgWJhUSQWCgtKR8170nMkYlBda'],
-  [1084244, 'Toy Story 5', 'sfQtVlIHljToOwYjhe21KPGzZWK'],
-  [1304313, "Lee Cronin's The Mummy", 'oIiP1EaBwjK2XNoSDHwpKMUe5Wm'],
-  [931285, 'Mortal Kombat II', 'hwRdDFIhaEmpRgoki805YvyyjZf'],
-  [1081003, 'Supergirl', 'uhzRnTW4DM13UQBvZP3eVNzQTuz'],
-  [1101383, 'The End of Oak Street', '7DmtuAK5gYGlMFA45Oxkl1bEpIC'],
-  [1265609, 'War Machine', 'rFhKkXhk7ClU03jQ5rHIApJDwev'],
+  [1765072, 'You Can See Everything', '1CfIdJEAm3m1bgZ0jgjmZRxiCi5'],
+  [936075, 'Michael', 'dueFqKLvjftnELZaGYwY7xinfaI'],
+  [1375441, 'Primetime', 'lmrulvLbmaejTix1YaMxo1oGhH1'],
   [1314481, 'The Devil Wears Prada 2', 'fCAURTUx3YfsJ8k9I0UamjSILiR'],
+  [1316092, 'Wuthering Heights', 'tHEUPDaoE9qZHNT6d6Bo4jKedbr'],
+  [1170608, 'Dune: Part Three', 'd43fvHQsIMa4kpyhKXw0haEJIvI'],
+  [950028, 'The Invite', 'b7Dr8Chzse8VagexAporUu2RtLx'],
+  [1084244, 'Toy Story 5', 'sfQtVlIHljToOwYjhe21KPGzZWK'],
 ] };

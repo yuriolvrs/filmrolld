@@ -156,35 +156,56 @@ function topCard({ data, releases, art }) {
   };
 }
 
-function peopleCard({ people, art }) {
-  const sides = [['Actor', people.cast], ['Director', people.directors]].filter(([, list]) => list.length);
+// faves(): the people the person picked, number one first, each with their films in the order to show.
+// Number one shows three films, the others one. With one actor and one director, both are drawn large.
+function peopleCard({ data, faves, art }) {
+  const picked = faves();
+  const sides = [['actor', picked.cast], ['director', picked.directors]].filter(([, list]) => list.length);
   if (!sides.length) return null;
   return (ctx, f) => {
     const { pick, story, start, bottom } = f;
-    head(ctx, f, 'Who I watched', 'By number of films this year');
-    const big = pick(175, 110, 82), small = pick(92, 70, 54), gap = pick(20, 8, 4), fh = pick(66, 48, 36), after = pick(10, 6, 4);
-    const two = story ? 23 : 0, tall = two + big + pick(64, 48, 42) + fh + after + gap + small + pick(46, 40, 37);
-    const y0 = start + (bottom - start - tall) / 2;
-    const size = fit(ctx, sides.map(s => s[1][0].name), pick(19, 16, 13), 140);
-    const both = Math.min(...sides.map(s => whole(ctx, s[1][0].name, 19, 146, 10)[0]));
+    head(ctx, f, 'Favorite faces', `From everything I watched in ${data.year}`);
+    const solo = sides.every(([, list]) => list.length === 1), more = sides.some(([, list]) => list.length > 1);
+    const main = solo ? pick(146, 130, 100) : pick(128, 88, 58), fw = solo ? pick(46, 44, 34) : pick(40, 34, 28);
+    const small = pick(40, 30, 25), gap = pick(10, 7, 4), labelled = pick(17, 14, 12);
+    const base = pick(14, 13, 11.5);
+    const names = sides.map(([, list]) => whole(ctx, list[0].name, base, 146, base - 5));
+    const size = Math.min(...names.map(n => n[0])), lh = size * 1.15;
+    const parts = sides.map(([, list]) => lines(ctx, list[0].name, size, 146));
+    const nameH = Math.max(...parts.map(p => p.length)) * lh;
+    const restRow = story ? small * 1.5 + 8 : small * 1.5 + 26;
+    const restH = more ? gap * 2 + (story ? Math.max(...sides.map(([, list]) => list.length - 1)) * restRow : restRow) : 0;
+    const tall = labelled + main * 1.5 + gap + nameH + gap + fw * 1.5 + restH;
+    const y0 = start + Math.max(0, (bottom - 8 - start - tall) / 2);
     sides.forEach(([role, [first, ...rest]], c) => {
-      const x = sides.length === 1 ? 107 : 30 + c * 154, w = big / 1.5;
-      cover(ctx, art.face(first.photo), x + (146 - w) / 2, y0, w, big);
-      let y = y0 + big + pick(8, 5, 4);
-      write(ctx, `${role} · ${plural(first.films.length, 'film')}`, x + 73, y, pick(11, 10, 9), { color: HI, weight: 700, align: 'center', max: 146 });
-      const name = story ? lines(ctx, first.name, both, 146) : [first.name];
-      name.forEach((part, k) => disp(ctx, part, x + 73, y + pick(18, 14, 12) + k * 23, story ? both : size, { align: 'center', max: 146 }));
-      y = y0 + big + pick(64, 48, 42) + two;
-      const seen = first.films.slice(0, 3), fw = fh / 1.5, left = x + 73 - (seen.length * (fw + 4) - 4) / 2; // their best rated
-      seen.forEach((film, i) => cover(ctx, art.poster(film), left + i * (fw + 4), y, fw, fh));
-      y += fh + after + gap;
+      const x = sides.length === 1 ? 107 : 30 + c * 154, mid = x + 73;
+      write(ctx, `Favorite ${role}${rest.length ? 's' : ''}`, mid, y0, pick(11, 10, 9), { color: HI, weight: 700, align: 'center', max: 146 });
+      let y = y0 + labelled;
+      cover(ctx, art.face(first.photo), mid - main / 2, y, main, main * 1.5);
+      y += main * 1.5 + gap;
+      parts[c].forEach((part, k) => disp(ctx, part, mid, y + k * lh - size * 0.25, size, { align: 'center', max: 146 }));
+      y += nameH + gap;
+      const seen = first.films.slice(0, 3), left = mid - (seen.length * (fw + 3) - 3) / 2;
+      seen.forEach((film, i) => cover(ctx, art.poster(film), left + i * (fw + 3), y, fw, fw * 1.5));
+      y += fw * 1.5;
+      if (!rest.length) return;
+      rect(ctx, '#f1ead833', x, y + gap, 146, 1);
+      y += gap * 2;
       rest.forEach((p, i) => {
-        const fw = small / 1.5, cx = x + 36 + i * 74, fs = pick(10.5, 9.5, 9), lh = fs + 2;
-        cover(ctx, art.face(p.photo), cx - fw / 2, y, fw, small);
-        const [a, ...b] = p.name.split(' ');
-        write(ctx, `${i + 2}. ${a}`, cx, y + small + 4, fs, { align: 'center', max: 68 });
-        if (b.length) write(ctx, b.join(' '), cx, y + small + 4 + lh, fs, { align: 'center', max: 68 });
-        write(ctx, plural(p.films.length, 'film'), cx, y + small + 5 + lh * 2, fs - 0.5, { color: SOFT, align: 'center' });
+        if (story) { // a row each: face, film, then the name beside them
+          const ry = y + i * restRow, tx = x + small * 2 + 7, room = x + 146 - tx;
+          cover(ctx, art.face(p.photo), x, ry, small, small * 1.5);
+          if (p.films[0]) cover(ctx, art.poster(p.films[0]), x + small + 3, ry, small, small * 1.5);
+          const [fs, name] = whole(ctx, p.name, 10.5, room, 8, 3, SANS, 600), top = ry + (small * 1.5 - (name.length + 1) * (fs + 2)) / 2;
+          write(ctx, `${i + 2}`, tx, top, fs, { color: GOLD, weight: 700 });
+          name.forEach((part, k) => write(ctx, part, tx, top + (k + 1) * (fs + 2), fs, { max: room }));
+          return;
+        }
+        const cx = x + 36 + i * 74, ih = small * 1.5;
+        cover(ctx, art.face(p.photo), cx - small - 1, y, small, ih);
+        if (p.films[0]) cover(ctx, art.poster(p.films[0]), cx + 1, y, small, ih);
+        const [fs, name] = whole(ctx, `${i + 2}. ${p.name}`, pick(0, 10, 9), 70, 7.5, 2, SANS, 600);
+        name.forEach((part, k) => write(ctx, part, cx, y + ih + 3 + k * (fs + 1.5), fs, { align: 'center', max: 70 }));
       });
     });
   };
@@ -329,7 +350,7 @@ function awardsCard({ data, won }) {
 }
 
 const CARDS = [
-  ['year', 'The year', yearCard], ['top-four', 'Top four', topCard], ['people', 'Who I watched', peopleCard],
+  ['year', 'The year', yearCard], ['top-four', 'Top four', topCard], ['people', 'Favorite faces', peopleCard],
   ['months', 'Month by month', monthCard], ['ratings', 'How I rated', tasteCard], ['awards', 'My awards', awardsCard],
 ];
 
@@ -339,7 +360,7 @@ export const byRating = (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.watches
  * data, details and out as for the Rewind's pages. takes: the biggest disagreements with TMDB users.
  * topKeys(): the person's Top 10 order. won(): their awards. poster(film) and face(url) give loaded images.
  */
-export function shareCards({ data, details, out, takes, yearKeys, topKeys, picked = () => {}, won, poster, face }) {
+export function shareCards({ data, details, out, takes, yearKeys, topKeys, picked = () => {}, faves = () => ({ cast: [], directors: [] }), won, poster, face }) {
   const films = [...data.films].sort(byRating);
   // The Top 10's order when there is one, so the two never disagree.
   const releases = () => {
@@ -352,7 +373,7 @@ export function shareCards({ data, details, out, takes, yearKeys, topKeys, picke
   const people = () => ({ cast: ranked('cast'), directors: ranked('directors') });
   const facts = yearFacts(data, details);
   const art = { poster, face };
-  const base = { data, facts, films, takes, won, art, yearKeys };
+  const base = { data, facts, films, takes, won, art, yearKeys, faves };
   const now = () => ({ ...base, people: people(), releases: releases() });
   return {
     cards: CARDS.flatMap(([id, label, make]) => {
