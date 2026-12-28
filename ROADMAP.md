@@ -106,6 +106,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] Film wall: the month by month view
 - [x] The 6 share images (D-92, D-94), each in Story, Post and Square, on their own save screen after the Rewind (D-95). To check on a phone
 - [x] "Favorite faces" replaces the "Who I watched" image: top 3 actors and directors, editable (D-104). To check on a phone
+- [x] "Now showing" opens with curtains as the break before this year's releases (D-106); Sweet 16 follows Letterboxd's popularity order (D-105). To check on a phone
 - [x] Choose who takes a tied place in the Rewind (D-103). To check on a phone
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone

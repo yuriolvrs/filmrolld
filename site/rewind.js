@@ -103,16 +103,18 @@ function say(ctx, text, y, size = 13, { x = 30, width = 300, color = CREAM, weig
 const progress = time => (start, length = 0.3) => time === Infinity ? 1 : 1 - (1 - Math.min(1, Math.max(0, (time - start) / length))) ** 3;
 
 // Black film with holes down both edges. The footer goes on with it.
-function film(ctx, m, foot = true) {
+function film(ctx, m, foot = true, holes = true) {
   rect(ctx, FILM, 0, 0, 360, 640);
-  for (let y = 8; y < 640; y += 32) { rect(ctx, CREAM, 7, y, 11, 12); rect(ctx, CREAM, 342, y, 11, 12); }
+  for (let y = 8; holes && y < 640; y += 32) { rect(ctx, CREAM, 7, y, 11, 12); rect(ctx, CREAM, 342, y, 11, 12); }
   // Everything but the film and its holes is drawn a little smaller, clear of Instagram's top and bottom (D-36).
   ctx.translate(180, 320);
   ctx.scale(0.9, 0.9);
   ctx.translate(-180, -321);
   rect(ctx, '#f1ead840', 28, 8, 304, 1);
   rect(ctx, '#f1ead840', 28, 633, 304, 1);
-  if (!foot) return;
+  if (foot) footer(ctx, m);
+}
+function footer(ctx, m) {
   if (m.username) write(ctx, `@${m.username}`, 30, 612, 10, { weight: 800, max: 150 });
   write(ctx, 'filmrolld.pages.dev', 330, 612, 10, { weight: 800, align: 'right', max: 150 });
 }
@@ -611,19 +613,60 @@ function ratingsPage(data) {
   };
 }
 
-// F11: opens the part about this year's releases (D-77's top 10 and the rest follow it).
+// Red stage curtains and the drape above them, pulled apart by "open", from 0 to 1.
+function curtains(ctx, open) {
+  for (const side of [0, 1]) {
+    ctx.save();
+    if (side) { ctx.translate(360, 0); ctx.scale(-1, 1); }
+    ctx.translate(-180 * 0.88 * open, 0);
+    ctx.shadowColor = '#000000';
+    ctx.shadowBlur = 30;
+    rect(ctx, '#5e0f16', 0, 0, 180, 640);
+    ctx.shadowBlur = 0;
+    for (let x = 0; x < 180; x += 36) {
+      const fold = ctx.createLinearGradient(x, 0, x + 36, 0);
+      [[0, '#5e0f16'], [0.5, '#9b1c27'], [1, '#5e0f16']].forEach(stop => fold.addColorStop(...stop));
+      rect(ctx, fold, x, 0, 36, 640);
+    }
+    ctx.restore();
+  }
+  const drape = ctx.createLinearGradient(0, 0, 0, 40);
+  drape.addColorStop(0, '#5e0f16');
+  drape.addColorStop(1, '#9b1c27');
+  rect(ctx, drape, 0, 0, 360, 40);
+  ctx.fillStyle = '#9b1c27';
+  for (let x = 30; x < 360; x += 60) {
+    ctx.beginPath();
+    ctx.ellipse(x, 40, 30, 14, 0, 0, Math.PI);
+    ctx.fill();
+  }
+}
+
+// F11: opens the part about this year's releases (D-77's top 10 and the rest follow it). Curtains, no film holes (D-106).
 function openerPage(data, details) {
   const fresh = data.films.filter(f => details.get(f.key)?.released?.startsWith(`${data.year}-`));
   return fresh.length ? {
     name: 'now-showing',
-    length: 2.2,
-    cues: () => series(Math.min(fresh.length, 9), 0.3, 0.18, 'glow'),
-    alt: `Now showing: you watched ${plural(fresh.length, 'film')} released in ${data.year}`,
+    length: 1.3,
+    cues: () => [[0.1, 'reveal']],
+    alt: `Part two. Now showing ${data.year}: only films released this year. You watched ${fresh.length}.`,
     draw(ctx, m) {
-      film(ctx, m);
-      titled(ctx, 'Now showing', 180, 70, 46, { align: 'center' });
-      say(ctx, `From here on, only films released in ${data.year}. You watched ${fresh.length}.`, 142, 14, { align: 'center' });
-      fresh.slice(0, 9).forEach((f, i) => lit(ctx, m, 0.3 + i * 0.18, f, 58 + (i % 3) * 84, 190 + Math.floor(i / 3) * 122, 76, 114));
+      const full = ctx.getTransform();
+      film(ctx, m, false, false);
+      const arrive = (start, draw) => {
+        const p = m.p(start, 0.45);
+        faded(ctx, p, () => { ctx.save(); ctx.translate(0, 14 * (1 - p)); draw(); ctx.restore(); });
+      };
+      const middle = { align: 'center' };
+      arrive(0.3, () => { ctx.letterSpacing = '3px'; disp(ctx, 'Part two', 180, 188, 13, { color: GOLD, ...middle }); ctx.letterSpacing = '0px'; });
+      arrive(0.4, () => ['Now', 'showing'].forEach((word, i) => titled(ctx, word, 180, 216 + i * 46, 44, middle)));
+      arrive(0.55, () => disp(ctx, `${data.year}`, 180, 320, 66, middle));
+      arrive(0.7, () => ['Only films released this year.', `You watched ${fresh.length}.`].forEach((line, i) => write(ctx, line, 180, 408 + i * 22, 15, { weight: 700, ...middle })));
+      const shrunk = ctx.getTransform();
+      ctx.setTransform(full);
+      curtains(ctx, m.p(0.1, 0.8));
+      ctx.setTransform(shrunk);
+      footer(ctx, m);
     },
   } : null;
 }
