@@ -252,7 +252,7 @@ function numbersPage(data) {
       const heading = (text, y) => say(ctx, text, y, 13);
       const posters = (watches, y, start) => watches.slice(0, 7).forEach((w, i) => lit(ctx, m, start + i * 0.12, thumb(w), 30 + i * 43, y, 39, 58));
       heading('You watched a film on', 50);
-      disp(ctx, plural(Math.round(data.days * m.p(0, 1.4)), 'day'), 30, 68, 52, { color: HI });
+      disp(ctx, plural(Math.round(data.days * m.p(0, 1.4)), 'day'), 30, 62, 52, { color: HI });
       'JFMAMJJASOND'.split('').forEach((letter, month) => {
         write(ctx, letter, 30, 130 + month * 9, 8, { color: SOFT });
         for (let d = 1; d <= new Date(Date.UTC(data.year, month + 1, 0)).getUTCDate(); d++) {
@@ -264,14 +264,14 @@ function numbersPage(data) {
         }
       });
       heading('Your longest run was', 258);
-      disp(ctx, `${plural(data.streak.length, 'day')} in a row`, 30, 276, 30, { color: HI });
+      disp(ctx, `${plural(data.streak.length, 'day')} in a row`, 30, 273, 30, { color: HI });
       if (data.streak.length > 1) write(ctx, `${long(data.streak[0].day)} to ${long(data.streak.at(-1).day)}.`, 30, 313, 11, { color: SOFT });
       posters(data.streak.slice(-7).map(s => s.watch), 332, 1.4);
       heading(`Your busiest day was ${long(busy.day)}, with`, 408);
-      disp(ctx, plural(busy.watches.length, 'film'), 30, 426, 30, { color: HI });
+      disp(ctx, plural(busy.watches.length, 'film'), 30, 423, 30, { color: HI });
       posters(busy.watches, 464, 2.3);
       heading(tops.length > 1 && tops.length < 4 ? 'Your film nights were' : 'Your film night was', 538);
-      disp(ctx, nights, 30, 556, 30, { color: HI, max: 150 });
+      disp(ctx, nights, 30, 553, 30, { color: HI, max: 150 });
       [1, 2, 3, 4, 5, 6, 0].forEach((weekday, i) => {
         const height = data.weekdays[weekday] / most * 30 * m.p(2.8 + i * 0.08, 0.45), x = 190 + i * 20;
         rect(ctx, tops.includes(weekday) ? HI : '#f1ead855', x, 584 - height, 16, height);
@@ -297,7 +297,7 @@ function timePage(data, details) {
     draw(ctx, m) {
       film(ctx, m);
       say(ctx, 'You spent', 22);
-      disp(ctx, plural(Math.round(hours * m.p(0, reels * apart)), 'hour'), 30, 40, 52, { color: HI });
+      disp(ctx, plural(Math.round(hours * m.p(0, reels * apart)), 'hour'), 30, 34, 52, { color: HI });
       say(ctx, `watching films. Back to back, that would take ${days < 1 ? 'less than a day' : `almost ${plural(reels, 'day')}`}.`, 98);
       say(ctx, 'Each reel below is one full day.', 140, 11, { color: SOFT });
       for (let i = 0; i < reels; i++) {
@@ -356,10 +356,11 @@ function peoplePage(data, details, role, { heading, noun, who }) {
         const start = i * 0.9;
         if (cast) bulbs(ctx, 33, y + 25, 86, 132, 22, m.p(start, 0.9));
         faded(ctx, m.p(start, 0.5), () => poster(ctx, { title: person.name }, m.photos[i], { x: photo[0], y: photo[1], w: photo[2], h: photo[3] }, 0, 0.2));
-        disp(ctx, person.name, 134, y + 24, person.name.length > 15 ? 19 : 23, { max: 196 });
-        write(ctx, count(person), 134, y + 53, 13, { color: HI, weight: 800, max: 196 });
-        person.films.slice(0, 3).forEach((f, k) => lit(ctx, m, start + 0.4 + k * 0.18, f, 134 + k * 50, y + 97, 46, 69));
-        if (person.films.length > 3) faded(ctx, m.p(start + 0.95), () => more(ctx, m, person.films[3], person.films.length - 3, 284, y + 97, 46, 69));
+        const top = photo[1], under = photo[1] + photo[3] - 69, big = person.name.length > 15 ? 19 : 23;
+        disp(ctx, person.name, 134, top - big * 0.31, big, { max: 196 }); // capitals level with the photo's top
+        write(ctx, count(person), 134, top + 25, 13, { color: HI, weight: 800, max: 196 });
+        person.films.slice(0, 3).forEach((f, k) => lit(ctx, m, start + 0.4 + k * 0.18, f, 134 + k * 50, under, 46, 69));
+        if (person.films.length > 3) faded(ctx, m.p(start + 0.95), () => more(ctx, m, person.films[3], person.films.length - 3, 284, under, 46, 69));
         rest.forEach((p, k) => {
           write(ctx, p.name, 30, y + 171 + k * 19, 12, { max: 170 });
           write(ctx, next(p), 330, y + 171 + k * 19, 12, { color: SOFT, align: 'right', max: 120 });
@@ -474,16 +475,16 @@ function fivePage(data) {
     alt: `${plural(five.length, 'film')} you gave five stars`,
     draw(ctx, m) {
       film(ctx, m);
-      bulbs(ctx, 34, 18, 292, 80, 18, m.p(0, 1.2));
-      for (let i = 0; i < 5; i++) faded(ctx, m.p(0.3 + i * 0.18), () => star(ctx, MARK, 138 + i * 17, 26, 15));
+      bulbs(ctx, 34, 14, 292, 96, 18, m.p(0, 1.2));
+      for (let i = 0; i < 5; i++) faded(ctx, m.p(0.3 + i * 0.18), () => star(ctx, MARK, 138 + i * 17, 30, 15));
       const apart = Math.min(0.07, 2 / five.length);
-      titled(ctx, 'Five stars', 180, 44, 32, { align: 'center' });
-      write(ctx, `You gave ${plural(five.length, 'film')} five stars.`, 180, 81, 11, { align: 'center' });
+      titled(ctx, 'Five stars', 180, 49, 32, { align: 'center' });
+      write(ctx, `You gave ${plural(five.length, 'film')} five stars.`, 180, 86, 11, { align: 'center' });
       if (five.length > 25) {
-        place({ x: 30, y: 112, w: 300, h: 478 }, five.length, { gap: 4 }).forEach((c, i) => lit(ctx, m, 0.9 + i * apart, five[i], c.x, c.y, c.w, c.h));
+        place({ x: 30, y: 122, w: 300, h: 468 }, five.length, { gap: 4 }).forEach((c, i) => lit(ctx, m, 0.9 + i * apart, five[i], c.x, c.y, c.w, c.h));
       } else five.forEach((f, i) => {
         const row = Math.floor(i / 5), inRow = Math.min(5, five.length - row * 5);
-        lit(ctx, m, 0.9 + i * apart, f, 180 - (inRow * 60 - 4) / 2 + (i % 5) * 60, 112 + row * 88, 56, 84);
+        lit(ctx, m, 0.9 + i * apart, f, 180 - (inRow * 60 - 4) / 2 + (i % 5) * 60, 122 + row * 88, 56, 84);
       });
     },
   } : null;
@@ -1092,14 +1093,17 @@ function topPage(data, out) {
       pick.slice(framed + 1).forEach((key, i) => {
         const y = 497 + i * 17.5, rank = String(i + framed + 2), name = find(key).title.toUpperCase();
         arrive(ctx, m, credit(i), () => {
+          let size = 14;
+          const measure = () => { ctx.font = `800 ${size}px ${DISPLAY}`; return ctx.measureText(name).width; };
           ctx.letterSpacing = '1.6px';
-          ctx.font = `800 14px ${DISPLAY}`;
-          const wide = Math.min(270, ctx.measureText(name).width);
+          if (measure() > 270) ctx.letterSpacing = '0.4px'; // a long title gives up its spacing before its size
+          while (size > 8 && measure() > 270) size -= 0.5;
+          const wide = Math.min(270, measure()), line = y + 15.4; // the line both of them stand on
           ctx.font = "400 10px 'Limelight', serif";
           const numbered = ctx.measureText(rank).width + 9;
           const x = 180 - (numbered + wide) / 2;
-          write(ctx, rank, x, y + 5, 10, { family: "'Limelight', serif", weight: 400, color: GOLD });
-          write(ctx, name, x + numbered, y + 1, 14, { family: DISPLAY, weight: 800, max: 270 });
+          write(ctx, rank, x, line - 10.3, 10, { family: "'Limelight', serif", weight: 400, color: GOLD });
+          write(ctx, name, x + numbered, line - size * 1.03, size, { family: DISPLAY, weight: 800, max: 270 });
           ctx.letterSpacing = '0px';
         }, { y: 8 });
       });
@@ -1120,7 +1124,7 @@ function awardsPage(data, out) {
   const slots = [['film', 'Best film', filmOptions], ['director', 'Best director', directors], ['performance', 'Best performance', roles],
     ['screenplay', 'Best screenplay', filmOptions], ['camera', 'Best cinematography', filmOptions], ['actor', 'Actor of the year', actors]];
   const won = key => slots.find(s => s[0] === key)[2].find(o => o.id === pick[key]);
-  const box = i => i === 5 ? [40, 494, 280, 108] : [i < 3 ? 36 + i * 99 : 85 + (i - 3) * 100, i < 3 ? 132 : 312, 90, 170];
+  const box = i => i === 5 ? [40, 494, 280, 108] : [i < 3 ? 36 + i * 99 : 85 + (i - 3) * 100, i < 3 ? 132 : 322, 90, 170]; // room for a name and a film's name on two lines each
   let listed = null; // the actor's films this year
   return {
     name: 'awards',
@@ -1256,7 +1260,7 @@ function ticketPage(data) {
       keys[i] = v;
       own.splice(0, keys.length, ...keys);
     } })),
-    get alt() { return `Your ${YEAR} ticket: ${stats.map(([n, t]) => `${n} ${t}`).join(', ')}, with ${four().map(f => f.title).join(', ')}`; },
+    get alt() { return `Thanks for watching! Your ${YEAR} ticket: ${stats.map(([n, t]) => `${n} ${t}`).join(', ')}, with ${four().map(f => f.title).join(', ')}`; },
     draw(ctx, m) {
       film(ctx, m, false);
       const ink = '#17130c';
@@ -1272,8 +1276,9 @@ function ticketPage(data) {
       });
       for (let x = 30; x < 330; x += 12) rect(ctx, FILM, x, 410, 8, 3);
       for (const x of [40, 320]) dot(ctx, FILM, x, 411, 11);
-      for (let x = 70; x < 290; x += 11) { rect(ctx, ink, x, 440, 2, 64); rect(ctx, ink, x + 5, 440, 4, 64); }
-      write(ctx, 'filmrolld.pages.dev', 180, 520, 12, { align: 'center', color: ink, weight: 800 });
+      write(ctx, 'Thanks for watching!', 180, 430, 18, { align: 'center', color: ink, max: 250 });
+      for (let x = 70; x < 290; x += 11) { rect(ctx, ink, x, 470, 2, 44); rect(ctx, ink, x + 5, 470, 4, 44); }
+      write(ctx, 'filmrolld.pages.dev', 180, 530, 12, { align: 'center', color: ink, weight: 800 });
     },
   };
 }
@@ -1415,6 +1420,9 @@ function build() {
     #rewind-view .move .round svg { box-sizing: content-box; width: 22px; height: 22px; padding: 13px; border-radius: 50%; background: var(--control); }
     #rewind-view .move .save { flex: 1; min-width: 0; min-height: 52px; padding: 0 .5rem; border-radius: 999px; font-weight: 800; white-space: nowrap; }
     #rewind-view .move .save { background: #fff; border-color: #fff; color: #000; }
+    /* Edit is the one green button, so anything that can be changed shows at a glance. */
+    #rewind-view .move .change { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 16px; border-radius: 999px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
+    #rewind-view .move .change svg { width: 1.15em; height: 1.15em; }
     #rewind-view .move [hidden], #rewind-view .stage[hidden] { display: none; }
     /* The images to keep: the app's own page rather than the reel, going sideways. */
     #rewind-view.saving { background: var(--panel); }
@@ -1535,7 +1543,7 @@ function build() {
   };
   back = round('Back', 'Previous page', 'M12 19V5M6 11l6-6 6 6');
   next = round('Next', 'Next page', 'M12 5v14M6 13l6 6 6-6');
-  save = el('button', { type: 'button', className: 'save', textContent: 'Save this page' });
+  save = el('button', { type: 'button', className: 'save', textContent: 'Save page' });
   replay = round('Replay', 'Replay the Rewind', 'M4 12a8 8 0 108-8H7M10 1L7 4l3 3');
   replay.classList.add('replay');
   replay.hidden = true;
@@ -1546,8 +1554,8 @@ function build() {
   strip = el('div', { className: 'strip' });
   strip.setAttribute('aria-hidden', 'true');
   position = el('span');
-  change = round('Picks', 'Change picks', 'M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z');
-  change.hidden = true;
+  change = el('button', { type: 'button', className: 'change', hidden: true, innerHTML: `${icon('M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z')}Edit` });
+  change.setAttribute('aria-label', 'Edit picks');
   change.onclick = () => choose();
   // The save screen: the images side by side, and their shape (D-91).
   gallery = el('div', { className: 'gallery' });
@@ -1574,7 +1582,7 @@ function build() {
   stage = el('div', { className: 'stage' }, canvas, status, tapHint);
   dialog = el('dialog', { id: 'rewind-view' }, menu,
     strip, el('div', { className: 'head' }, close, count, position, el('strong', { innerHTML: '<b>F</b>ilmrolld' }), more), stage, saveScreen,
-    el('div', { className: 'move' }, back, replay, save, share, change, next));
+    el('div', { className: 'move' }, back, replay, change, save, share, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1805,7 +1813,6 @@ function screen(saving) {
   replay.hidden = !saving;
   // Only where the phone or browser can share a picture, as on the month page (D-25).
   share.hidden = !saving || !navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
-  change.querySelector('span').textContent = saving ? 'Edit' : 'Picks';
   back.hidden = next.hidden = saving;
   (saving ? saveScreen.querySelector('.wrap') : stage).append(status);
 }
@@ -1825,8 +1832,6 @@ function controls() {
   saved(false);
   const choices = page.picks?.() ?? [];
   change.hidden = !choices.length;
-  // Filled-in picks are only a suggestion: the button says they can be changed.
-  change.setAttribute('aria-label', choices.some(c => c.value) ? 'Change picks' : 'Make picks');
 }
 
 function drawGallery(page) {
@@ -1939,6 +1944,7 @@ function go(to, from = 0) {
   const by = Math.sign(to - at);
   cancelAnimationFrame(frame);
   if (!by) { label(); return play(); }
+  if (pages[to].shot && to === at + 1) return finish(to);
   // The save screen is not on the film: no reel movement in or out.
   if (pages[at].shot || pages[to].shot) { sound.silence(); at = to; month = 0; label(); return play(); }
   sound.silence();
@@ -1960,6 +1966,37 @@ function go(to, from = 0) {
   }
   const after = still(pages[at], 0);
   animate(450 * (1 - from), t => roll(before, after, by, from + (1 - from) * t), done);
+}
+
+// The reel runs out: "The end" holds for a moment, then the images come up.
+function finish(to) {
+  sound.silence();
+  const before = still(pages[at]), end = el('canvas', { width: 360 * SCALE, height: 640 * SCALE }), ctx = end.getContext('2d');
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  film(ctx, {}, false);
+  titled(ctx, 'The end', 180, 268, 56, { align: 'center' });
+  write(ctx, 'Now, your images to keep.', 180, 346, 15, { align: 'center', color: SOFT });
+  rolling = true;
+  // "The end" leaves upwards and the images come up after it. With animations off, the two only fade.
+  const shift = y => ({ opacity: 0, transform: stillness() ? 'none' : `translateY(${y})` });
+  const rest = { opacity: 1, transform: 'none' }, mine = opened;
+  const arriveThere = () => stage.animate([rest, shift('-35%')], { duration: 400, easing: 'ease-in' }).finished.then(() => {
+    rolling = false;
+    if (mine !== opened) return; // closed meanwhile
+    at = to;
+    month = 0;
+    label();
+    play();
+    saveScreen.animate([shift('35%'), rest], { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+  });
+  const hold = () => animate(1300, () => {}, arriveThere);
+  if (stillness()) {
+    const screen = canvas.getContext('2d');
+    screen.setTransform(1, 0, 0, 1, 0, 0);
+    screen.drawImage(end, 0, 0);
+    return hold();
+  }
+  animate(500, t => roll(before, end, 1, t), hold);
 }
 
 // A finger (or mouse) pulls the reel up and down; letting go finishes the move or drops back. A tap goes on,
@@ -2052,5 +2089,5 @@ function saved(done) {
   if (done) {
     save.innerHTML = `${icon('M5 13l4 4L19 7')}Saved`;
     untick = setTimeout(() => saved(false), 2000);
-  } else save.textContent = pages[at]?.shot ? 'Save image' : 'Save this page';
+  } else save.textContent = pages[at]?.shot ? 'Save image' : 'Save page';
 }

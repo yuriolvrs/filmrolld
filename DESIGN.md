@@ -26,4 +26,4 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 - First visit: the name, one sentence, the upload button outlined in green, the export steps open, then the username option. A made-up January Recap in three layouts sits beside them on wide screens and above them on narrow ones (D-34). Once films load, only the results page shows.
 
 The mockup it came from is `.impeccable/mocks/decision/canon.html`, kept out of git.
-- Rewind controls: back arrow top left, one white pill for saving, round buttons with their names. The save screen uses the app's colours, never the film strip (D-95).
+- Rewind controls: back arrow top left, one white pill for saving, a green Edit pill beside it when something can be changed, round buttons with their names. The save screen uses the app's colours, never the film strip (D-95).

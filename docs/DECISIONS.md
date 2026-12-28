@@ -101,6 +101,8 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-96 | The Rewind page fills the screen, with the progress bar, page menu and buttons laid over the bands it leaves empty for Instagram (D-36). Back is on the left, Next on the right (2026-12-28) | Bigger pages, controls where nothing is drawn |
 | D-97 | On the save screen: the title is "Save your 2026 Rewind images" under the site's wordmark; the year image's five films, the top four (the top of the Top 10) and the awards can be changed; a Share button shows where the browser can share pictures (2026-12-28) | Owner's requests; Share matches the month page (D-25) |
 | D-98 | Once someone reaches the save screen, the same upload opens there next time. The browser keeps only a short fingerprint of the upload for this, after the tab is closed too. Picks are kept until the tab is closed, like other choices (D-72) (2026-12-28) | Owner's request |
+| D-99 | The Rewind ends out loud: the ticket says "Thanks for watching", and moving on from it shows "The end" for a moment before the images come up (2026-12-28) | Owner: make it obvious the Rewind is over |
+| D-100 | Anything editable gets a green "Edit" button with a pencil, beside Save, on Rewind pages and on the save screen (2026-12-28) | Owner picked option A: the pencil circle was easy to miss |
 
 ## Why D-20
 
