@@ -713,8 +713,11 @@ function dayOnePage(data, out) {
   const list = out.filter(r => r.after === 0).sort((a, b) => (b.film.rating ?? 0) - (a.film.rating ?? 0));
   if (!list.length) return null;
   const waited = out.filter(r => r.after > 0).sort((a, b) => b.after - a.after)[0];
-  const slim = list.length > 3, step = slim ? 68 : 136, h = slim ? 60 : 124, pw = slim ? 36 : 72, ph = slim ? 54 : 108;
+  const slim = list.length > 3, step = slim ? 68 : 136, h = slim ? 60 : 124, pw = slim ? 40 : 83;
   const shown = list.slice(0, list.length > 6 ? 5 : 6), apart = slim ? 0.35 : 0.7;
+  // The tickets sit in the middle of the room above the longest wait.
+  const used = shown.length * step - (step - h) + (list.length > shown.length ? 32 : 0);
+  const top = 100 + Math.max(0, ((waited ? 510 : 600) - 100 - used) / 2);
   return {
     name: 'day-one',
     length: 0.8 + shown.length * apart + 0.5,
@@ -724,40 +727,44 @@ function dayOnePage(data, out) {
       film(ctx, m);
       header(ctx, 'Day one', `You saw ${plural(list.length, 'film')} the day ${list.length === 1 ? 'it' : 'they'} came out.`);
       shown.forEach(({ film: f, seen }, i) => {
-        const y = 104 + i * step, cut = slim ? 268 : 245, p = m.p(0.2 + i * apart, 0.6);
+        const y = top + i * step, cut = 250, p = m.p(0.2 + i * apart, 0.6);
         if (!p) return;
         ctx.save();
         ctx.beginPath();
         ctx.rect(30, y - 8, 300 * p, h + 16); // printed from the left
         ctx.clip();
-        rect(ctx, '#efe9da', 30, y, 300, h, 6);
-        art(ctx, m, f, 38, y + (h - ph) / 2, pw, ph);
-        ctx.strokeStyle = '#17130c55';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.moveTo(cut + 7, y + 8);
-        ctx.lineTo(cut + 7, y + h - 8);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        for (const at of [y, y + h]) dot(ctx, FILM, cut + 7, at, 7);
-        const x = 48 + pw, width = cut - x - 4, ink = '#17130c';
-        const n = heading(ctx, f.title, x, y + h / 2 - (slim ? 17 : 28), slim ? 13 : 16, width, slim ? 1 : 3, { color: ink });
-        write(ctx, day(seen), x, y + h / 2 - (slim ? 17 : 28) + n * (slim ? 15 : 19) + 5, slim ? 10 : 11, { color: ink });
-        if (f.rating && slim) {
-          write(ctx, String(f.rating), 309, y + 21, 17, { family: DISPLAY, weight: 400, color: '#1f4d3a', align: 'right' });
-          star(ctx, '#1f4d3a', 311, y + 24, 13);
-        } else if (f.rating) {
-          write(ctx, String(f.rating), 291, y + 34, 30, { family: DISPLAY, weight: 400, color: '#1f4d3a', align: 'center', max: 70 });
-          stars(ctx, 262, y + 78, f.rating, 11, '#1f4d3a', '#17130c33');
+        ctx.roundRect(30, y, 300, h, 8);
+        ctx.clip();
+        rect(ctx, '#efe9da', 30, y, 300, h);
+        rect(ctx, '#1f4d3a', cut, y, 330 - cut, h); // the stub that tears off holds the rating
+        art(ctx, m, f, 30, y, pw, h);
+        for (const at of [y, y + h]) dot(ctx, FILM, cut, at, 8);
+        for (let at = y + 14; at < y + h - 10; at += 9) dot(ctx, FILM, cut, at, 1.5);
+        const x = 30 + pw + 12, width = cut - x - 10, ink = '#17130c', size = slim ? 13 : 17, most = slim ? 1 : 3;
+        ctx.font = `400 ${size}px ${DISPLAY}`;
+        const n = wrap(t => ctx.measureText(t).width, f.title.toUpperCase(), width, most).length;
+        const from = y + (h - n * size * 1.18 - (slim ? 15 : 22)) / 2;
+        heading(ctx, f.title, x, from, size, width, most, { color: ink });
+        write(ctx, day(seen), x, from + n * size * 1.18 + (slim ? 3 : 8), slim ? 10 : 11, { color: '#1f4d3a', weight: 800, max: width });
+        const mid = (cut + 330) / 2;
+        if (!f.rating) write(ctx, 'No rating', mid, y + h / 2 - 7, 11, { align: 'center', color: SOFT, max: 66 });
+        else if (slim) {
+          write(ctx, String(f.rating), mid + 4, y + 18, 20, { family: DISPLAY, weight: 400, align: 'right' });
+          star(ctx, GOLD, mid + 8, y + 22, 15);
+        } else {
+          write(ctx, String(f.rating), mid, y + 24, 46, { family: DISPLAY, weight: 400, align: 'center', max: 66 });
+          stars(ctx, mid - 32, y + 88, f.rating, 12, GOLD, '#f1ead833');
         }
         ctx.restore();
       });
-      if (list.length > shown.length) write(ctx, `+${list.length - shown.length} more`, 180, 104 + 5 * step + 20, 13, { align: 'center' });
+      if (list.length > shown.length) write(ctx, `+${list.length - shown.length} more`, 180, top + shown.length * step + 2, 13, { align: 'center' });
       if (waited) faded(ctx, m.p(0.6 + shown.length * apart), () => {
-        write(ctx, 'Your longest wait', 30, 526, 11, { color: MARK });
-        heading(ctx, waited.film.title, 30, 542, 18, 300, 1);
-        write(ctx, `${plural(waited.after, 'day')} after it came out.`, 30, 572, 12);
+        rect(ctx, '#f1ead840', 30, 514, 300, 1);
+        art(ctx, m, waited.film, 30, 526, 47, 70);
+        write(ctx, 'Your longest wait', 89, 532, 11, { color: MARK });
+        heading(ctx, waited.film.title, 89, 549, 18, 241, 1);
+        write(ctx, `${plural(waited.after, 'day')} after it came out.`, 89, 576, 12, { max: 241 });
       });
     },
   };
@@ -779,7 +786,7 @@ function bingoPage(data) {
     alt: `Sweet ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, `${seen} out of ${list.length}`, `You watched ${seen} of ${data.year}’s top ${list.length} films.`);
+      header(ctx, `${seen} out of ${list.length}`, `You watched ${seen} of ${data.year}’s ${list.length} most popular films.`);
       rect(ctx, '#1f4d3a', 30, 100, 300, 30);
       ctx.letterSpacing = '8px';
       disp(ctx, `Sweet ${list.length}`, 184, 104, 20, { align: 'center' });
