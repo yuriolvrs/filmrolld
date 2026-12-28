@@ -5,7 +5,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 ## Status
 
 - Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
-- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 22 film reel frames with animations (D-79 to D-84) are on for everyone after an upload (D-83), not yet checked on a phone. Next: owner's checks, then the share images.
+- Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 21 film reel frames with animations (D-79 to D-84) are on for everyone after an upload (D-83), not yet checked on a phone. Next: owner's checks, then the share images.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing now. For the year recap: a Cloudflare sign-in for the model test.
 
@@ -107,6 +107,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] The 6 share images (D-92, D-94), each in Story, Post and Square, on their own save screen after the Rewind (D-95). To check on a phone
 - [x] "Favorite faces" replaces the "Who I watched" image: top 3 actors and directors, editable (D-104). To check on a phone
 - [x] "Now showing" opens with curtains as the break before this year's releases (D-106); Sweet 16 follows Letterboxd's popularity order (D-105). To check on a phone
+- [x] New page order (D-108), composer page removed (D-107), and pages and share images adapt when someone has only a few films (D-109). To check on a phone
 - [x] Choose who takes a tied place in the Rewind (D-103). To check on a phone
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone

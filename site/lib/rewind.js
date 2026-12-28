@@ -101,7 +101,6 @@ export function shapeDetails(m) {
     genres: (m.genres ?? []).map(g => g.name),
     directors: (m.created_by ?? m.credits?.crew?.filter(c => c.job === 'Director') ?? []).map(person),
     cast: (m.credits?.cast ?? []).slice(0, 10).map(person),
-    composers: (m.credits?.crew ?? []).filter(c => c.job === 'Original Music Composer').map(person),
     released: cinemas[0] ?? (m.release_date || m.first_air_date || null),
     keywords: (m.keywords?.keywords ?? m.keywords?.results ?? []).map(k => k.name),
     series: m.belongs_to_collection?.name ?? null,

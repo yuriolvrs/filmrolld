@@ -424,58 +424,6 @@ function peoplePage(data, details, role, { heading, noun, who }) {
   };
 }
 
-// F9: the composer you heard most, on a record.
-function composerPage(data, details) {
-  const all = rankPeople(data.films, details, 'composers').allMost;
-  if (!all.length) return null;
-  const mine = chosen('composers', []), count = all[0].count, slots = Math.min(count, 4);
-  const tied = all.filter(p => p.count === count);
-  const current = () => order(tied, p => p.count, mine, 1)[0];
-  return {
-    name: 'composer',
-    length: 4.8,
-    cues: () => [[0, 'swell']],
-    needs: () => [current().photo],
-    get alt() { return `Your composer: ${current().name}, in ${count} films`; },
-    hits() { return boxes(this.picks()); },
-    picks: () => [
-      ...tied.length > 1 ? [{ slot: 0, label: 'Your composer (Tied)', value: current().name, person: current().name, box: [40, 385, 280, 36], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
-      ...posterSlots(current(), 3, 1, k => [180 - (slots * 70 - 6) / 2 + k * 70, 438, 64, 96]),
-    ],
-    draw(ctx, m) {
-      const person = current(), films = featured(person), shown = films.slice(0, 3);
-      film(ctx, m);
-      title(ctx, 'Your composer');
-      say(ctx, `You heard music by ${person.name} in ${count} films, ${tied.length > 1 ? 'as many as any' : 'more than any other'} composer.`, 68);
-      dot(ctx, '#111', 180, 245, 125);
-      ctx.strokeStyle = '#2a2a2d';
-      ctx.lineWidth = 2;
-      for (let r = 53; r < 124; r += 4) { ctx.beginPath(); ctx.arc(180, 245, r, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.strokeStyle = '#f1ead855';
-      ctx.beginPath();
-      ctx.arc(180, 245, 125, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(180, 245);
-      ctx.rotate(m.p(0, 4.8) * Math.PI * 4); // two turns, ending upright
-      ctx.translate(-180, -245);
-      ctx.strokeStyle = '#ffffff1f';
-      ctx.lineWidth = 70;
-      for (const from of [-0.5, Math.PI - 0.5]) { ctx.beginPath(); ctx.arc(180, 245, 88, from, from + 0.35); ctx.stroke(); }
-      ctx.beginPath();
-      ctx.arc(180, 245, 50, 0, Math.PI * 2);
-      ctx.clip();
-      picture(ctx, person.photo, '', 130, 195, 100, 100);
-      ctx.restore();
-      dot(ctx, FILM, 180, 245, 4);
-      disp(ctx, person.name, 180, 390, 28, { align: 'center' });
-      const x = 180 - (slots * 70 - 6) / 2;
-      shown.forEach((f, i) => lit(ctx, m, 0.3 + i * 0.2, f, x + i * 70, 438, 64, 96));
-      if (count > 3) faded(ctx, m.p(0.9), () => more(ctx, m, films[3], count - 3, x + 210, 438, 64, 96));
-    },
-  };
-}
-
 // F6: the longest review, word for word, typed out on a phone.
 function reviewPage(data) {
   if (!data.longest) return null;
@@ -542,7 +490,8 @@ function fivePage(data) {
         place({ x: 30, y: 122, w: 300, h: 468 }, five.length, { gap: 4 }).forEach((c, i) => lit(ctx, m, 0.9 + i * apart, five[i], c.x, c.y, c.w, c.h));
       } else five.forEach((f, i) => {
         const row = Math.floor(i / 5), inRow = Math.min(5, five.length - row * 5);
-        lit(ctx, m, 0.9 + i * apart, f, 180 - (inRow * 60 - 4) / 2 + (i % 5) * 60, 122 + row * 88, 56, 84);
+        const down = five.length > 10 ? 0 : (440 - Math.ceil(five.length / 5) * 88) / 2; // a few sit mid-page
+        lit(ctx, m, 0.9 + i * apart, f, 180 - (inRow * 60 - 4) / 2 + (i % 5) * 60, 122 + down + row * 88, 56, 84);
       });
     },
   } : null;
@@ -554,6 +503,8 @@ function ratingsPage(data) {
   if (!rated.length) return null;
   const steps = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map(value => ({ value, count: rated.filter(f => f.rating === value).length }));
   const top = steps.reduce((best, s) => s.count > best.count ? s : best);
+  const alone = steps.filter(s => s.count === top.count).length === 1; // a few films often tie
+  const said = rated.length === 1 ? `You rated one film, ${top.value} stars.` : alone ? `You gave ${top.value} stars more than any other rating, to ${plural(top.count, 'film')}.` : 'No single rating came out on top.';
   const mean = rated.reduce((sum, f) => sum + f.rating, 0) / rated.length;
   const rows = per => steps.map(s => Math.max(1, Math.ceil(s.count / per)));
   const sum = list => list.reduce((a, b) => a + b);
@@ -573,11 +524,11 @@ function ratingsPage(data) {
     name: 'ratings',
     length: 3,
     cues: () => series(10, 0, 0.22, 'tick'),
-    alt: `Your ratings: you gave ${top.value} stars more than any other, to ${top.count} films. Average ${mean.toFixed(1)}.`,
+    alt: `Your ratings. ${said} Average ${mean.toFixed(1)}.`,
     draw(ctx, m) {
       film(ctx, m);
       title(ctx, 'Your ratings');
-      say(ctx, `You gave ${top.value} stars more than any other rating, to ${plural(top.count, 'film')}.`, 68);
+      say(ctx, said, 68);
       ctx.save();
       ctx.shadowColor = '#f1ead855';
       ctx.shadowBlur = 16 * SCALE;
@@ -592,7 +543,7 @@ function ratingsPage(data) {
       ctx.letterSpacing = '0px';
       let y = 146;
       steps.forEach((step, row) => {
-        const best = step === top, middle = y + lines[row] * pitch / 2 - 8;
+        const best = alone && step === top, middle = y + lines[row] * pitch / 2 - 8;
         write(ctx, `${step.value} ★`, 30, middle, 11, { weight: 800, color: best ? HI : step.count ? CREAM : SOFT });
         write(ctx, String(step.count), 330, middle, 11, { weight: 800, align: 'right', color: best ? HI : SOFT });
         for (let i = 0; i < lines[row] * per; i++) {
@@ -603,7 +554,7 @@ function ratingsPage(data) {
         }
         y += lines[row] * pitch + 6;
       });
-      [[62, HI, 'Most given'], [160, '#8fa6d8', 'A film'], [232, '#222327', 'Empty']].forEach(([x, color, label]) => {
+      [...alone ? [[62, HI, 'Most given']] : [], [160, '#8fa6d8', 'A film'], [232, '#222327', 'Empty']].forEach(([x, color, label]) => {
         rect(ctx, color, x, 558, 10, 10, 3);
         if (label === 'Empty') { ctx.strokeStyle = '#6b7989'; ctx.lineWidth = 1; ctx.stroke(); }
         write(ctx, label, x + 15, 556, 10, { max: 70 });
@@ -829,24 +780,29 @@ function monthlyPage(data) {
 
 // F14: four lit poster cases, filled by the person.
 function favoritesPage(data) {
-  if (data.films.length < 4) return null;
-  const pick = chosen('favorites', [null, null, null, null]);
-  const box = i => [34 + (i % 2) * 150, 104 + Math.floor(i / 2) * 236, 142, 226];
+  const n = Math.min(4, data.films.length);
+  if (!n) return null;
+  const pick = chosen('favorites', [null, null, null, null]), shown = () => pick.slice(0, n);
+  const heading = n === 1 ? 'Your favorite' : 'Your favorites';
+  const line = n === 1 ? 'Your favorite film that you watched this year.' : `Your ${['two', 'three', 'four'][n - 2]} favorite films that you watched this year.`;
+  // One row sits mid-page; a case on its own in a row is centred.
+  const box = i => [i === n - 1 && i % 2 === 0 ? 109 : 34 + (i % 2) * 150, (n < 3 ? 222 : 104) + Math.floor(i / 2) * 236, 142, 226];
   const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)])];
   const find = key => data.films.find(f => f.key === key);
   return {
     name: 'favorites',
+    label: heading,
     length: 2.3,
-    cues: () => series(4, 0.2, 0.45, 'glow').filter(([, , i]) => find(pick[i])),
-    blank: () => !pick.some(find),
-    get alt() { return `Your favorites: ${pick.map(find).filter(Boolean).map(f => f.title).join(', ') || 'none picked yet'}`; },
-    missing: () => pick.every(find) ? null : 'Pick all four to save this page.',
-    hits: () => pick.map((_, i) => box(i)),
-    picks: () => pick.map((value, i) => ({ slot: i, label: `Favorite ${i + 1}`, value: value ?? '', options, set: v => { pick[i] = v || null; } })),
+    cues: () => series(n, 0.2, 0.45, 'glow').filter(([, , i]) => find(pick[i])),
+    blank: () => !shown().some(find),
+    get alt() { return `${heading}: ${shown().map(find).filter(Boolean).map(f => f.title).join(', ') || 'none picked yet'}`; },
+    missing: () => shown().every(find) ? null : n === 1 ? 'Pick a film to save this page.' : `Pick all ${['two', 'three', 'four'][n - 2]} to save this page.`,
+    hits: () => shown().map((_, i) => box(i)),
+    picks: () => shown().map((value, i) => ({ slot: i, label: n === 1 ? 'Favorite' : `Favorite ${i + 1}`, value: value ?? '', options, set: v => { pick[i] = v || null; } })),
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, 'Your favorites', 'Your four favorite films that you watched this year.');
-      pick.forEach((key, i) => {
+      header(ctx, heading, line);
+      shown().forEach((key, i) => {
         const [x, y] = box(i), f = find(key);
         arrive(ctx, m, 0.2 + i * 0.45, () => {
           rect(ctx, '#3a3b40', x, y, 142, 226);
@@ -940,7 +896,7 @@ function bingoPage(data) {
     alt: `Sweet ${list.length}: you've seen ${seen} of ${list.length} popular ${data.year} films`,
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, `${seen} out of ${list.length}`, `You watched ${seen} of ${data.year}’s ${list.length} most popular films.`);
+      header(ctx, `${seen} out of ${list.length}`, seen ? `You watched ${seen} of ${data.year}’s ${list.length} most popular films.` : `You haven’t watched any of ${data.year}’s ${list.length} most popular films yet.`);
       rect(ctx, '#1f4d3a', 30, 100, 300, 30);
       ctx.letterSpacing = '8px';
       disp(ctx, `Sweet ${list.length}`, 184, 104, 20, { align: 'center' });
@@ -1087,7 +1043,8 @@ function takesPage(data, out) {
     alt: `Hot takes. ${list.map(r => `${r.film.title}: you ${r.film.rating}, TMDB users ${r.d.score.toFixed(1)}`).join('. ')}`,
     draw(ctx, m) {
       film(ctx, m);
-      header(ctx, 'Hot takes', 'Your biggest disagreements with TMDB users.');
+      header(ctx, 'Hot takes', `Your biggest disagreement${list.length > 1 ? 's' : ''} with TMDB users.`);
+      ctx.translate(0, (3 - list.length) * 83);
       list.forEach(({ film: f, d }, i) => {
         const y = 100 + i * 166;
         arrive(ctx, m, i * 0.8, () => {
@@ -1148,7 +1105,7 @@ function tiersPage(data, out) {
 // F15: number one in a lit case, two to four on a strip of film, the rest rolling like end credits.
 // The person can reorder and swap.
 function topPage(data, out) {
-  if (out.length < 3) return null;
+  if (!out.length) return null;
   const films = out.map(r => r.film).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   const size = Math.min(10, films.length);
   const start = films.slice(0, size).map(f => f.key);
@@ -1157,6 +1114,8 @@ function topPage(data, out) {
   if (pick.length !== size || !pick.every(find)) pick.splice(0, Infinity, ...start); // a lookup failed this time
   const options = films.map(f => [f.key, named(f, data.year)]); // by cinema date, all this year
   const framed = Math.min(3, size - 1), listed = size - 1 - framed; // on the strip, in the credits
+  const heading = size === 1 ? 'Your number one' : `Your top ${size}`;
+  const drop = listed ? (6 - listed) * 8.75 : framed ? 55 : 125; // a short list sits mid-page
   const left = i => 180 - (framed * 98 - 24) / 2 + i * 98;
   // Counted down: the credits from the bottom, then the strip, then number one.
   const credit = i => (listed - 1 - i) * 0.18, onStrip = i => 1.2 + (framed - 1 - i) * 0.3;
@@ -1176,20 +1135,22 @@ function topPage(data, out) {
   const lime = (ctx, text, x, y, size) => write(ctx, text, x, y, size, { family: "'Limelight', serif", weight: 400, color: GOLD, align: 'center' });
   return {
     name: 'top-10',
+    label: size === 1 ? 'Number one' : `Top ${size}`,
     length: 3.2,
     cues: () => [
       ...Array.from({ length: listed }, (_, i) => [credit(i), 'tick', listed - 1 - i]),
       ...Array.from({ length: framed }, (_, i) => [onStrip(i), 'glow', framed - 1 - i]),
       [2.4, 'chime']],
-    get alt() { return `Your top ${size}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
-    hits: () => pick.map((_, i) => i === 0 ? [101, 94, 158, 247] : i <= framed ? [left(i - 1), 363, 74, 111] : [30, 497 + (i - 1 - framed) * 17.5, 300, 17.5]),
+    get alt() { return `${heading}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
+    hits: () => pick.map((_, i) => i === 0 ? [101, 94 + drop, 158, 247] : i <= framed ? [left(i - 1), 363 + drop, 74, 111] : [30, 497 + drop + (i - 1 - framed) * 17.5, 300, 17.5]),
     picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => trade(pick, i, v) })),
     draw(ctx, m) {
       film(ctx, m);
       ctx.letterSpacing = '1px';
-      titled(ctx, `Your top ${size}`, 180, 20, 42, { align: 'center' });
+      titled(ctx, heading, 180, 20, size === 1 ? 34 : 42, { align: 'center' });
       ctx.letterSpacing = '0px';
-      write(ctx, `Your favorite films released in ${data.year}.`, 180, 70, 11, { color: SOFT, align: 'center' });
+      write(ctx, size === 1 ? `The one film released in ${data.year} you watched.` : `Your favorite films released in ${data.year}.`, 180, 70, 11, { color: SOFT, align: 'center' });
+      ctx.translate(0, drop);
 
       // Number one's case, waiting unlit.
       shadowed(ctx, 18, 34, () => rect(ctx, '#17140d', 101, 94, 158, 223, 4));
@@ -1206,6 +1167,7 @@ function topPage(data, out) {
       ctx.strokeRect(160.5, 311.5, 39, 29);
       lime(ctx, '1', 180, 313, 22);
 
+      if (!framed) return; // one film: no strip, no credits
       ctx.save(); // the strip's shadow stays off the reel's holes on either side
       ctx.beginPath();
       ctx.rect(0, 320, 360, 200);
@@ -1375,18 +1337,20 @@ function ticketPage(data) {
   const find = key => data.films.find(f => f.key === key);
   const four = () => {
     for (const keys of [own, favorites]) {
-      const picked = keys.map(find);
+      const picked = keys.slice(0, Math.min(4, data.films.length)).map(find);
       if (picked.every(Boolean)) return picked;
     }
     return spare;
   };
   const options = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
-  const stats = [[data.films.length, 'films'], [data.watches.length, 'watches'], [data.days, 'days']];
+  const stats = [[data.films.length, 'film'], [data.watches.length, 'watch'], [data.days, 'day']]
+    .map(([n, word]) => [n, n === 1 ? word : word === 'watch' ? 'watches' : `${word}s`]);
+  const at = i => 180 - (four().length * 62 - 4) / 2 + i * 62; // the posters stay centred
   return {
     name: 'ticket',
     length: 1.8,
     cues: () => [[0.3, 'tear'], [1.6, 'stamp']],
-    hits: () => four().map((_, i) => [58 + i * 62, 206, 58, 87]),
+    hits: () => four().map((_, i) => [at(i), 206, 58, 87]),
     picks: () => four().map((f, i) => ({ slot: i, label: `Film ${i + 1}`, value: f.key, options, set: v => {
       const keys = four().map(x => x.key), other = keys.indexOf(v); // already on the ticket, so the two trade places
       if (other >= 0) keys[other] = keys[i];
@@ -1402,7 +1366,7 @@ function ticketPage(data) {
       logo(ctx, 180, 66, 34, ink, '#1f7a4a');
       titled(ctx, `${YEAR} Rewind`, 180, 116, 44, { align: 'center', color: ink, max: 260 });
       write(ctx, m.username ? `Admit one: @${m.username}` : 'Admit one', 180, 174, 12, { align: 'center', color: ink, max: 260 });
-      four().forEach((f, i) => art(ctx, m, f, 58 + i * 62, 206, 58, 87));
+      four().forEach((f, i) => art(ctx, m, f, at(i), 206, 58, 87));
       stats.forEach(([n, t], i) => {
         disp(ctx, String(n), 87 + i * 93, 320, 30, { align: 'center', color: ink });
         write(ctx, t, 87 + i * 93, 354, 10, { align: 'center', color: ink });
@@ -1487,7 +1451,7 @@ function sharePage(data, details, out, awards, top, { numbers, directors, actors
 // For the page menu.
 const NAMES = {
   start: 'Start', ticket: 'Your ticket',
-  wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
+  wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
   'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Sweet 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
   'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards', share: 'Save images',
@@ -1500,15 +1464,14 @@ function buildPages(data, details, out = releases(data.films, details, data.year
   return [
   startPage(),
   wallPage(data),
+  monthlyPage(data),
   numbers,
   timePage(data, details),
-  directors,
   actors,
-  composerPage(data, details),
-  reviewPage(data),
-  fivePage(data),
+  directors,
   ratingsPage(data),
-  monthlyPage(data),
+  fivePage(data),
+  reviewPage(data),
   favoritesPage(data),
   openerPage(data, details),
   // The releases part, in the owner's order.
@@ -1875,7 +1838,7 @@ async function open() {
   if (mine !== opened) return;
   note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
   dialog.classList.remove('loading');
-  count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
+  count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: page.label ?? NAMES[page.name] })));
   strip.replaceChildren(...pages.filter(page => !page.shot).map(() => el('i')));
   count.disabled = false;
   tapHint.hidden = tapsKnown;

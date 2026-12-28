@@ -50,11 +50,10 @@ test('details: cinema date beats the premiere, directors only from the crew', ()
   const d = shapeDetails({
     runtime: 100, release_date: '2025-09-05', genres: [{ name: 'Horror' }],
     release_dates: { results: [{ release_dates: [{ type: 1, release_date: '2025-09-05T00:00:00Z' }, { type: 3, release_date: '2026-05-15T00:00:00Z' }] }] },
-    credits: { crew: [{ job: 'Director', name: 'X' }, { job: 'Writer', name: 'Y' }, { job: 'Original Music Composer', name: 'M' }], cast: [{ name: 'Z', profile_path: '/z.jpg' }] },
+    credits: { crew: [{ job: 'Director', name: 'X' }, { job: 'Writer', name: 'Y' }], cast: [{ name: 'Z', profile_path: '/z.jpg' }] },
   });
   assert.equal(d.released, '2026-05-15');
   assert.deepEqual(d.directors.map(p => p.name), ['X']);
-  assert.deepEqual(d.composers.map(p => p.name), ['M']);
   assert.equal(d.cast[0].photo, 'https://image.tmdb.org/t/p/w342/z.jpg');
   assert.equal(shapeDetails({ release_date: '2000-01-01' }).released, '2000-01-01');
 });

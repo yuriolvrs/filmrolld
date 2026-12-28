@@ -71,12 +71,12 @@ function whole(ctx, text, size, width, floor, most = 2, family = DISPLAY, weight
 // ---------- the six cards: each returns a draw function, or null when the year has too little for it ----------
 
 function yearCard({ data, facts, films, people, art, yearKeys }) {
-  if (films.length < 5) return null;
+  if (!films.length) return null;
   return (ctx, f) => {
     const { pick, story, bottom } = f;
     // The five the person picked, or their highest rated.
     const chosen = yearKeys().map(key => films.find(film => film.key === key)).filter(Boolean);
-    const five = chosen.length === 5 ? chosen : films.slice(0, 5);
+    const five = chosen.length === Math.min(5, films.length) ? chosen : films.slice(0, 5);
     titled(ctx, `My ${data.year}`, 30, pick(20, 14, 10), pick(46, 34, 26), { color: SOFT });
     const count = String(data.films.length), words = data.films.length === 1 ? 'film' : 'films';
     const about = [facts.hours && plural(facts.hours, 'hour'), facts.genre && `mostly ${facts.genre.toLowerCase()}`].filter(Boolean).join(', ');
@@ -111,7 +111,7 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
     const x = 30 + pw + 9, row = ph / 5, tx = x + 13, room = 330 - tx;
     const ls = pick(14.5, 12.5, 11), lh = ls + 2;
     five.forEach((film, i) => {
-      const mid = top + i * row + row / 2, num = pick(14, 12.5, 10.5);
+      const mid = top + (5 - five.length) * row / 2 + i * row + row / 2, num = pick(14, 12.5, 10.5);
       const [fs, parts] = whole(ctx, film.title, ls, room, ls - 3.5, row >= 2 * lh + 2 ? 2 : 1, SANS, 600);
       disp(ctx, `${i + 1}`, x, mid - num * 0.62, num, { color: GOLD });
       parts.forEach((part, k) => write(ctx, part, tx, mid - fs * 0.65 + (k - (parts.length - 1) / 2) * lh, fs, { max: room }));
@@ -119,21 +119,23 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
   };
 }
 
+const topName = n => ['number one', 'top two', 'top three', 'top four'][n - 1];
 function topCard({ data, releases, art }) {
-  if (releases.length < 4) return null;
-  const list = releases.slice(0, 4);
+  if (!releases.length) return null;
+  const list = releases.slice(0, 4), n = list.length;
   return (ctx, f) => {
     const { pick, sq, start, bottom } = f;
-    head(ctx, f, `My top four of ${data.year}`, 'From the films released this year');
+    head(ctx, f, `My ${topName(n)} of ${data.year}`, 'From the films released this year');
     const space = bottom - start;
     const rating = (film, x, y, size) => { if (film.rating) stars(ctx, x, y, film.rating, size, HI); };
     if (sq) { // number one large, the other three down the side: a 2 by 2 grid is too small here
       const h = Math.min(space - 28, 240), w = h / 1.5, y = start + (space - h - 28) / 2, row = (h + 4) / 3;
-      cover(ctx, art.poster(list[0]), 30, y, w, h);
+      const left = n === 1 ? 180 - w / 2 : 30;
+      cover(ctx, art.poster(list[0]), left, y, w, h);
       const [fs, first] = whole(ctx, list[0].title, 10, w, 8, 2, SANS, 600);
-      first.forEach((part, k) => write(ctx, part, 30 + w / 2, y + h + 5 + k * 12, fs, { align: 'center', max: w }));
+      first.forEach((part, k) => write(ctx, part, left + w / 2, y + h + 5 + k * 12, fs, { align: 'center', max: w }));
       list.slice(1).forEach((film, i) => {
-        const ry = y + i * (row + 6), rw = row / 1.5, rx = 30 + w + 10, tx = rx + rw + 8;
+        const ry = y + (4 - n) * (row + 6) / 2 + i * (row + 6), rw = row / 1.5, rx = 30 + w + 10, tx = rx + rw + 8;
         cover(ctx, art.poster(film), rx, ry, rw, row);
         const parts = lines(ctx, film.title, 10, 330 - tx, 3, SANS, 600);
         const ty = ry + (row - (parts.length * 12 + 13)) / 2;
@@ -143,10 +145,11 @@ function topCard({ data, releases, art }) {
       return;
     }
     const cap = pick(49, 41), gap = 6, y = start - pick(0, 4), room = space + pick(0, 6);
-    const w = Math.min((300 - gap) / 2, ((room - gap) / 2 - cap) / 1.5), h = w * 1.5;
-    const top = y + (room - 2 * (h + cap) - gap) / 2;
+    const rows = Math.ceil(n / 2);
+    const w = Math.min(n === 1 ? 230 : (300 - gap) / 2, ((room - gap * (rows - 1)) / rows - cap) / 1.5), h = w * 1.5;
+    const top = y + (room - rows * (h + cap) - gap * (rows - 1)) / 2;
     list.forEach((film, i) => {
-      const x = 180 - w - gap / 2 + (i % 2) * (w + gap), at = top + Math.floor(i / 2) * (h + cap + gap);
+      const x = i === n - 1 && i % 2 === 0 ? 180 - w / 2 : 180 - w - gap / 2 + (i % 2) * (w + gap), at = top + Math.floor(i / 2) * (h + cap + gap);
       cover(ctx, art.poster(film), x, at, w, h);
       const [fs, parts] = whole(ctx, film.title, pick(11, 10), w, 8, 2, SANS, 600);
       parts.forEach((part, k) => write(ctx, part, x + w / 2, at + h + 5 + k * (fs + 2), fs, { align: 'center', max: w }));
@@ -380,7 +383,7 @@ export function shareCards({ data, details, out, takes, yearKeys, topKeys, picke
       const draw = make(now());
       if (!draw) return [];
       return [{
-        id, label,
+        id, label: id === 'top-four' && out.length < 4 ? `${topName(out.length)[0].toUpperCase()}${topName(out.length).slice(1)}` : label,
         // Made again each time: the Top 10 may have been reordered since.
         draw(ctx, size, username) {
           const f = frame(size);
