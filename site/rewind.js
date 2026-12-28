@@ -1567,12 +1567,17 @@ function build() {
     #rewind-picker h2 { margin: 0; outline: 0; }
     #rewind-picker input { flex: none; min-height: 44px; font-size: 1rem; }
     #rewind-picker .results { flex: 1; min-height: 0; overflow-y: auto; }
-    #rewind-picker .results > div { margin-bottom: 8px; font-size: .875rem; }
     #rewind-picker button { flex: none; min-height: 44px; }
-    #rewind-picker .slot, #rewind-picker .option { display: block; width: 100%; text-align: left; }
-    #rewind-picker .slot { margin-top: 4px; }
-    #rewind-picker .option { background: none; border-color: transparent; border-bottom-color: var(--line); border-radius: 0; }
-    #rewind-picker .option[aria-current] { color: var(--accent); font-weight: 800; }
+    #rewind-picker .how { margin: 0; padding: 0; position: static; background: none; text-align: left; color: var(--muted); font-size: .875rem; }
+    #rewind-picker .slot, #rewind-picker .option { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 10px 14px; text-align: left; background: var(--hover); border: 1px solid var(--edge); border-radius: 12px; overflow-wrap: anywhere; }
+    #rewind-picker .slot span { flex: 1; min-width: 0; }
+    #rewind-picker .slot small { display: block; color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    #rewind-picker .slot b { display: block; font-size: 1rem; }
+    #rewind-picker .slot i { flex: none; color: var(--muted); font-style: normal; font-size: .875rem; font-weight: 600; }
+    #rewind-picker .slot.empty { border-style: dashed; }
+    #rewind-picker .slot.empty b { color: var(--muted); font-weight: 600; }
+    #rewind-picker .option[aria-current] { border-color: var(--accent); font-weight: 800; }
+    #rewind-picker .option[aria-current]::after { content: '✓'; margin-left: auto; color: var(--accent); }
     #rewind-view.loading .move, #rewind-view.loading .strip { visibility: hidden; }
     #rewind-view.loading p { opacity: 0; } /* the page itself says it; this is for screen readers */
     /* Messages lie over the frame, so they never make it smaller. */
@@ -1972,11 +1977,13 @@ function choose(slot) {
     picker.classList.remove('searching');
     const rows = page.picks().map(one => {
       const text = one.options.find(([value]) => value === one.value)?.[1] ?? '';
-      const open = press(text, () => search(one, false), 'slot');
+      const open = press('', () => search(one, false), one.value ? 'slot' : 'slot empty');
+      open.append(el('span', {}, el('small', { textContent: one.label }), el('b', { textContent: text })), el('i', { textContent: one.value ? 'Change ›' : 'Choose ›' }));
       open.setAttribute('aria-label', `${one.label}: ${text}`);
-      return { slot: one.slot, open, row: el('div', {}, el('span', { textContent: one.label }), open) };
+      return { slot: one.slot, open };
     });
-    picker.replaceChildren(el('h2', { textContent: 'Your picks' }), el('div', { className: 'results' }, ...rows.map(x => x.row)),
+    picker.replaceChildren(el('h2', { textContent: 'Your picks' }), el('p', { className: 'how', textContent: 'Tap one to change it.' }),
+      el('div', { className: 'results' }, ...rows.map(x => x.open)),
       press('Done', () => picker.close()));
     rows.find(x => x.slot === focus)?.open.focus();
   };

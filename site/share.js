@@ -59,6 +59,15 @@ function lines(ctx, text, size, width, most = 2, family = DISPLAY, weight = 800)
   return wrapLines(t => ctx.measureText(t).width, family === DISPLAY ? text.toUpperCase() : text, width, most);
 }
 
+// Shrinks, down to a floor, before anything is cut off with …
+function whole(ctx, text, size, width, floor, most = 2, family = DISPLAY, weight = 800) {
+  let parts;
+  for (;; size -= 0.5) {
+    parts = lines(ctx, text, size, width, most, family, weight);
+    if (size <= floor || !parts.some(p => p.endsWith('…'))) return [size, parts];
+  }
+}
+
 // ---------- the six cards: each returns a draw function, or null when the year has too little for it ----------
 
 function yearCard({ data, facts, films, people, art, yearKeys }) {
@@ -79,7 +88,10 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
     const small = fit(ctx, [words], big * 0.52, 330 - beside);
     // write() hangs letters 0.31 of their size below y, so this lines the tops up; the extra bit is because level tops look high.
     disp(ctx, words, beside, by + (big - small) * 0.31 + big * 0.07, small, { max: 330 - beside });
-    write(ctx, about, beside, by + big * 0.8, pick(12, 12, 10.5), { max: 330 - beside });
+    // A big letter starts further in from its x than a small one: line up the ink, not the x.
+    const inset = (font, text) => { ctx.font = font; ctx.textAlign = 'left'; return -ctx.measureText(text).actualBoundingBoxLeft; };
+    const under12 = pick(12, 12, 10.5), shift = inset(`800 ${small}px ${DISPLAY}`, words.toUpperCase()) - inset(`600 ${under12}px ${SANS}`, about || ' ');
+    write(ctx, about, beside + shift, by + big * 0.8, under12, { max: 330 - beside - shift });
     const under = by + big * 1.2 + pick(14, 6, 4);
     // Bottom up: the people with their number one's portrait, then the films take what is left.
     const sides = [['actors', people.cast], ['directors', people.directors]].filter(([, list]) => list.length);
@@ -96,15 +108,13 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
     const space = py - pick(30, 18, 12) - under;
     const pw = Math.min(space / 1.5, 132), ph = pw * 1.5, top = under + (space - ph) / 2;
     cover(ctx, art.poster(five[0]), 30, top, pw, ph);
-    const x = 30 + pw + 14, row = ph / 5;
-    let ls = pick(13, 11.5, 10);
-    const titles = five.map(film => film.title);
-    ctx.font = `600 ${ls}px ${SANS}`;
-    while (ls > 9 && titles.some(t => ctx.measureText(t).width > 330 - x - 18)) ctx.font = `600 ${ls -= 0.5}px ${SANS}`;
-    titles.forEach((title, i) => {
-      const mid = top + i * row + row / 2, num = pick(18, 16, 13);
+    const x = 30 + pw + 9, row = ph / 5, tx = x + 13, room = 330 - tx;
+    const ls = pick(14.5, 12.5, 11), lh = ls + 2;
+    five.forEach((film, i) => {
+      const mid = top + i * row + row / 2, num = pick(14, 12.5, 10.5);
+      const [fs, parts] = whole(ctx, film.title, ls, room, ls - 3.5, row >= 2 * lh + 2 ? 2 : 1, SANS, 600);
       disp(ctx, `${i + 1}`, x, mid - num * 0.62, num, { color: GOLD });
-      write(ctx, lines(ctx, title, ls, 330 - x - 18, 1, SANS, 600)[0], x + 18, mid - ls * 0.65, ls, { max: 330 - x - 18 });
+      parts.forEach((part, k) => write(ctx, part, tx, mid - fs * 0.65 + (k - (parts.length - 1) / 2) * lh, fs, { max: room }));
     });
   };
 }
@@ -118,9 +128,10 @@ function topCard({ data, releases, art }) {
     const space = bottom - start;
     const rating = (film, x, y, size) => { if (film.rating) stars(ctx, x, y, film.rating, size, HI); };
     if (sq) { // number one large, the other three down the side: a 2 by 2 grid is too small here
-      const h = Math.min(space - 16, 240), w = h / 1.5, y = start + (space - h - 16) / 2, row = (h + 4) / 3;
+      const h = Math.min(space - 28, 240), w = h / 1.5, y = start + (space - h - 28) / 2, row = (h + 4) / 3;
       cover(ctx, art.poster(list[0]), 30, y, w, h);
-      write(ctx, list[0].title, 30 + w / 2, y + h + 5, 9.5, { align: 'center', max: w });
+      const [fs, first] = whole(ctx, list[0].title, 10, w, 8, 2, SANS, 600);
+      first.forEach((part, k) => write(ctx, part, 30 + w / 2, y + h + 5 + k * 12, fs, { align: 'center', max: w }));
       list.slice(1).forEach((film, i) => {
         const ry = y + i * (row + 6), rw = row / 1.5, rx = 30 + w + 10, tx = rx + rw + 8;
         cover(ctx, art.poster(film), rx, ry, rw, row);
@@ -131,15 +142,16 @@ function topCard({ data, releases, art }) {
       });
       return;
     }
-    const cap = pick(36, 29), gap = 6, y = start - pick(0, 4), room = space + pick(0, 6);
+    const cap = pick(49, 41), gap = 6, y = start - pick(0, 4), room = space + pick(0, 6);
     const w = Math.min((300 - gap) / 2, ((room - gap) / 2 - cap) / 1.5), h = w * 1.5;
     const top = y + (room - 2 * (h + cap) - gap) / 2;
     list.forEach((film, i) => {
       const x = 180 - w - gap / 2 + (i % 2) * (w + gap), at = top + Math.floor(i / 2) * (h + cap + gap);
       cover(ctx, art.poster(film), x, at, w, h);
-      write(ctx, film.title, x + w / 2, at + h + 5, pick(11, 10), { align: 'center', max: w });
+      const [fs, parts] = whole(ctx, film.title, pick(11, 10), w, 8, 2, SANS, 600);
+      parts.forEach((part, k) => write(ctx, part, x + w / 2, at + h + 5 + k * (fs + 2), fs, { align: 'center', max: w }));
       const size = pick(12, 10);
-      rating(film, x + w / 2 - (5 * size + 4) / 2, at + h + pick(21, 18), size);
+      rating(film, x + w / 2 - (5 * size + 4) / 2, at + h + 8 + parts.length * (fs + 2), size);
     });
   };
 }
@@ -150,24 +162,28 @@ function peopleCard({ people, art }) {
   return (ctx, f) => {
     const { pick, story, start, bottom } = f;
     head(ctx, f, 'Who I watched', 'By number of films this year');
-    const big = pick(205, 144, 111), small = pick(105, 90, 69), gap = pick(20, 8, 4);
-    const two = story ? 23 : 0, tall = two + big + pick(64, 48, 42) + gap + small + pick(46, 40, 37);
+    const big = pick(175, 110, 82), small = pick(92, 70, 54), gap = pick(20, 8, 4), fh = pick(66, 48, 36), after = pick(10, 6, 4);
+    const two = story ? 23 : 0, tall = two + big + pick(64, 48, 42) + fh + after + gap + small + pick(46, 40, 37);
     const y0 = start + (bottom - start - tall) / 2;
     const size = fit(ctx, sides.map(s => s[1][0].name), pick(19, 16, 13), 140);
+    const both = Math.min(...sides.map(s => whole(ctx, s[1][0].name, 19, 146, 10)[0]));
     sides.forEach(([role, [first, ...rest]], c) => {
       const x = sides.length === 1 ? 107 : 30 + c * 154, w = big / 1.5;
       cover(ctx, art.face(first.photo), x + (146 - w) / 2, y0, w, big);
       let y = y0 + big + pick(8, 5, 4);
       write(ctx, `${role} · ${plural(first.films.length, 'film')}`, x + 73, y, pick(11, 10, 9), { color: HI, weight: 700, align: 'center', max: 146 });
-      const name = story ? lines(ctx, first.name, 19, 130) : [first.name];
-      name.forEach((part, k) => disp(ctx, part, x + 73, y + pick(18, 14, 12) + k * 23, story ? 19 : size, { align: 'center', max: 146 }));
-      y = y0 + big + pick(64, 48, 42) + gap + two;
+      const name = story ? lines(ctx, first.name, both, 146) : [first.name];
+      name.forEach((part, k) => disp(ctx, part, x + 73, y + pick(18, 14, 12) + k * 23, story ? both : size, { align: 'center', max: 146 }));
+      y = y0 + big + pick(64, 48, 42) + two;
+      const seen = first.films.slice(0, 3), fw = fh / 1.5, left = x + 73 - (seen.length * (fw + 4) - 4) / 2; // their best rated
+      seen.forEach((film, i) => cover(ctx, art.poster(film), left + i * (fw + 4), y, fw, fh));
+      y += fh + after + gap;
       rest.forEach((p, i) => {
         const fw = small / 1.5, cx = x + 36 + i * 74, fs = pick(10.5, 9.5, 9), lh = fs + 2;
         cover(ctx, art.face(p.photo), cx - fw / 2, y, fw, small);
         const [a, ...b] = p.name.split(' ');
-        write(ctx, `${i + 2}. ${a}`, cx, y + small + 4, fs, { align: 'center', max: 72 });
-        if (b.length) write(ctx, b.join(' '), cx, y + small + 4 + lh, fs, { align: 'center', max: 72 });
+        write(ctx, `${i + 2}. ${a}`, cx, y + small + 4, fs, { align: 'center', max: 68 });
+        if (b.length) write(ctx, b.join(' '), cx, y + small + 4 + lh, fs, { align: 'center', max: 68 });
         write(ctx, plural(p.films.length, 'film'), cx, y + small + 5 + lh * 2, fs - 0.5, { color: SOFT, align: 'center' });
       });
     });
@@ -198,8 +214,7 @@ function monthCard({ data, facts }) {
     rule(ctx, fy - 6);
     let vs = pick(30, 24, 20), widths;
     const measure = () => { widths = items.map(x => wide(ctx, x[1], vs)); };
-    for (measure(); vs > 10 && (story ? Math.max(...widths) > 150 : widths.reduce((a, b) => a + b) > 272); vs -= 0.5, measure());
-    const spare = (300 - widths.reduce((a, b) => a + b)) / 2;
+    for (measure(); vs > 10 && (Math.max(...widths) > (story ? 150 : 94)); vs -= 0.5, measure());
     items.forEach(([label, value, note], i) => {
       if (story) { // a row each: what it is on the left, the number on the right
         const y = fy + 4 + i * 49;
@@ -209,10 +224,10 @@ function monthCard({ data, facts }) {
         disp(ctx, value, 330, y + 20 - vs * 0.66, vs, { color: HI, align: 'right' });
         return;
       }
-      const x = 30 + widths.slice(0, i).reduce((a, b) => a + b, 0) + i * spare + widths[i] / 2;
+      const x = 80 + i * 100;
       write(ctx, label, x, fy + 2, pick(0, 10.5, 9), { align: 'center', weight: 700, max: 96 });
       disp(ctx, value, x, fy + pick(0, 20, 16), vs, { color: HI, align: 'center' });
-      write(ctx, note, x, fy + pick(0, 20, 16) + vs * 1.3 + pick(0, 8, 6), pick(0, 9.5, 9), { color: SOFT, align: 'center', max: 98 });
+      write(ctx, note, x, fy + pick(0, 20, 16) + vs * 1.3 + pick(0, 8, 6), pick(0, 9.5, 9), { color: SOFT, align: 'center', max: 94 });
     });
   };
 }
@@ -245,13 +260,15 @@ function tasteCard({ data, takes, art }) {
     const ph = th - 20, pw = ph / 1.5, x = 46 + pw + 14;
     cover(ctx, art.poster(take.film), 46, ty + 10, pw, ph);
     write(ctx, 'My hottest take', x, ty + th * 0.12, 10, { color: SOFT });
-    const size = fit(ctx, [take.film.title], pick(24, 19, 15), 318 - x);
-    disp(ctx, take.film.title, x, ty + th * 0.27, Math.max(size, 11), { max: 318 - x });
+    let size = fit(ctx, [take.film.title], pick(24, 19, 15), 318 - x), parts = [take.film.title];
+    if (size < 13) { size = pick(15, 13, 10.5); parts = lines(ctx, take.film.title, size, 318 - x); }
+    parts.forEach((part, k) => disp(ctx, part, x, ty + th * 0.27 + k * (size + 2), size, { max: 318 - x }));
+    const vy = ty + th * (parts.length > 1 && f.sq ? 0.62 : 0.55);
     const values = [['Me', take.film.rating, HI, x], ['TMDB users', take.d.score, CREAM, x + pick(76, 74, 80)]];
     const rs = fit(ctx, values.map(v => `${v[1].toFixed(1)}★`), pick(28, 22, 17), 64);
     values.forEach(([who, value, color, at]) => {
-      write(ctx, who, at, ty + th * 0.55, 10, { color: SOFT });
-      disp(ctx, `${value.toFixed(1)}★`, at, ty + th * 0.55 + 14, rs, { color });
+      write(ctx, who, at, vy, 10, { color: SOFT });
+      disp(ctx, `${value.toFixed(1)}★`, at, vy + (f.sq ? 11 : 14), rs, { color });
     });
   };
 }
@@ -267,35 +284,46 @@ function awardsCard({ data, won }) {
       return;
     }
     const space = bottom - start;
-    const words = ([label, name, film], x, at, w, size, ls) => {
+    const words = ([label, name, film], x, at, w, most, ls) => {
       write(ctx, label.replace(/ \w/g, c => c.toUpperCase()), x, at, ls, { color: GOLD, weight: 700, max: w });
-      const parts = lines(ctx, name, size, w), lh = size * 1.2;
+      const [size, parts] = whole(ctx, name, most, w, most - 4), lh = size * 1.2;
       parts.forEach((part, k) => disp(ctx, part, x, at + ls + 4 + k * lh, size, { max: w }));
-      if (film) write(ctx, film, x, at + ls + 7 + parts.length * lh, 9, { color: SOFT, max: w });
+      if (film) write(ctx, lines(ctx, film, 8, w, 1, SANS, 600)[0], x, at + ls + 7 + parts.length * lh, 8, { color: SOFT, max: w });
     };
-    const under = (award, x, y, w, size) => {
-      cover(ctx, award[3], x, y, w, w * 1.5); // 2 by 3, nothing cut off and nothing on top
-      words(award, x, y + w * 1.5 + 5, w, size, w > 120 ? 10 : 9);
+    const under = (award, x, y, w, size, k = 1) => {
+      cover(ctx, award[3], x + w * (1 - k) / 2, y, w * k, w * k * 1.5); // 2 by 3, nothing cut off and nothing on top
+      words(award, x, y + w * k * 1.5 + 5, w, size, w > 120 ? 10 : 9);
+    };
+    // How tall the words under a poster come out.
+    const tallness = ([, name, film], w, most, ls) => {
+      const [size, parts] = whole(ctx, name, most, w, most - 4);
+      return 5 + ls + 4 + parts.length * size * 1.2 + (film ? 16 : 4);
     };
     if (story) { // two large, the rest along the bottom
-      const cap = 58, upper = list.length > 1 ? [list[0], list[list.length > 2 ? 2 : 1]] : list;
+      const upper = list.length > 1 ? [list[0], list[list.length > 2 ? 2 : 1]] : list;
       const lower = list.filter(a => !upper.includes(a));
-      const tall = 220 + cap + (lower.length ? 10 + 144 + cap : 0), y = start + (space - tall) / 2;
-      upper.forEach((a, i) => under(a, upper.length === 1 ? 107 : 30 + i * 153, y, 147, 15));
+      const capU = Math.max(...upper.map(a => tallness(a, 147, 15, 10)));
+      const capL = lower.length ? Math.max(...lower.map(a => tallness(a, 96, 12, 9))) + 8 : 0;
+      const posters = 220 + (lower.length ? 144 : 0), k = Math.min(1, (space - capU - capL) / posters);
+      const y = start + (space - posters * k - capU - capL) / 2;
+      upper.forEach((a, i) => under(a, upper.length === 1 ? 107 : 30 + i * 153, y, 147, 15, k));
       const left = 180 - (lower.length * 102 - 6) / 2;
-      lower.forEach((a, i) => under(a, left + i * 102, y + 220 + cap + 10, 96, 12));
+      lower.forEach((a, i) => under(a, left + i * 102, y + 220 * k + capU + 8, 96, 12, k));
       return;
     }
     // Shorter shapes: the first large on the left, the others as rows beside it.
     const [first, ...rest] = list;
-    const w = Math.min(150, (space - 52) / 1.5), block = w * 1.5 + 52, top = start + (space - block) / 2;
+    let w = Math.min(150, (space - 52) / 1.5);
+    const cap = tallness(first, w, pick(0, 14, 13), w > 120 ? 10 : 9);
+    w = Math.min(150, (space - cap) / 1.5);
+    const block = w * 1.5 + cap, top = start + (space - block) / 2;
     const row = (block + 6) / 4, ph = row - 6, pw = ph / 1.5, x = rest.length ? 30 : 180 - w / 2, tx = 30 + w + 10 + pw + 7;
     under(first, x, top, w, pick(0, 14, 13));
     const size = pick(0, 12, 11);
     rest.forEach((a, i) => {
-      const y = top + i * row, n = lines(ctx, a[1], size, 330 - tx).length;
+      const y = top + i * row, [fs, parts] = whole(ctx, a[1], size, 330 - tx, size - 4), n = parts.length;
       cover(ctx, a[3], 30 + w + 10, y, pw, ph);
-      words(a, tx, y + Math.max(0, (ph - (12 + n * size * 1.2 + (a[2] ? 13 : 0))) / 2), 330 - tx, size, pick(0, 9, 8.5));
+      words(a, tx, y + Math.max(0, (ph - (12 + n * fs * 1.2 + (a[2] ? 13 : 0))) / 2), 330 - tx, size, pick(0, 9, 8.5));
     });
   };
 }
