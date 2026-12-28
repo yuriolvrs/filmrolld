@@ -2,12 +2,14 @@
 import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
 import { byName, filmKey } from './lib/films.js';
 import * as sound from './lib/sound.js';
-import { poster, place, wrap, SCALE } from './lib/grid.js';
+import { poster, place, wrap, SCALE, SIZES } from './lib/grid.js';
+import { shareCards } from './share.js';
 
 const YEAR = rewindYear();
 // A run of the same sound, one every "gap" seconds, numbered so it can climb.
 const series = (count, from, gap, name) => Array.from({ length: count }, (_, i) => [from + i * gap, name, i]);
-const SANS = "'Libre Franklin', system-ui, sans-serif", DISPLAY = "'Anton', Impact, sans-serif";
+// Page titles are in the site's own lettering; numbers and names in a wide bold, the rest in a plain sans (D-93).
+export const SANS = "'Instrument Sans', system-ui, sans-serif", DISPLAY = "'Archivo', system-ui, sans-serif", TITLE = "'Limelight', serif";
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -64,9 +66,9 @@ async function findAll(films, progress) {
 
 // ---------- drawing: each page is one 360 x 640 frame of film, as approved in the reel mockup (D-79) ----------
 
-const FILM = '#0b0b0c', CREAM = '#f1ead8', SOFT = '#b9b29f', MARK = '#e9e27a', HI = '#35d17c';
+export const FILM = '#0b0b0c', CREAM = '#f1ead8', SOFT = '#b9b29f', MARK = '#e9e27a', HI = '#35d17c';
 
-function rect(ctx, color, x, y, w, h, radius = 0) {
+export function rect(ctx, color, x, y, w, h, radius = 0) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
@@ -82,13 +84,13 @@ function faded(ctx, alpha, draw) {
 }
 
 // Text is placed by its top edge, as in the mockup.
-function write(ctx, text, x, y, size, { color = CREAM, family = SANS, weight = 600, align = 'left', max = 300 } = {}) {
+export function write(ctx, text, x, y, size, { color = CREAM, family = SANS, weight = 600, align = 'left', max = 300 } = {}) {
   do ctx.font = `${weight} ${size}px ${family}`; while (ctx.measureText(text).width > max && --size > 7);
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.fillText(text, x, y + size * 1.03, max);
 }
-const disp = (ctx, text, x, y, size, style) => write(ctx, text.toUpperCase(), x, y, size, { family: DISPLAY, weight: 400, ...style });
+export const disp = (ctx, text, x, y, size, style) => write(ctx, text.toUpperCase(), x, y, size, { family: DISPLAY, weight: 800, ...style });
 
 // A sentence over as many lines as it needs.
 function say(ctx, text, y, size = 13, { x = 30, width = 300, color = CREAM, weight = 600, align = 'left' } = {}) {
@@ -123,7 +125,8 @@ function logo(ctx, x, y, size, color = CREAM, first = HI) {
   write(ctx, 'ilmrolld', left + ctx.measureText('F').width, y, size, { family: "'Limelight', serif", weight: 400, color });
 }
 
-const title = (ctx, text) => disp(ctx, text, 30, 22, 36);
+const titled = (ctx, text, x, y, size, style) => disp(ctx, text, x, y, size, { family: TITLE, weight: 400, ...style });
+const title = (ctx, text) => titled(ctx, text, 30, 22, 34);
 const art = (ctx, m, f, x, y, w, h) => poster(ctx, { title: f.title }, m.art.get(f.key) ?? null, { x, y, w, h }, 0);
 // A poster lighting up out of the black.
 const lit = (ctx, m, start, f, ...box) => faded(ctx, m.p(start), () => art(ctx, m, f, ...box));
@@ -150,7 +153,7 @@ function bulbs(ctx, x, y, w, h, gap = 18, on = 1) {
   });
 }
 
-function star(ctx, color, x, y, size) {
+export function star(ctx, color, x, y, size) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 24, size / 24);
@@ -333,7 +336,7 @@ function peoplePage(data, details, role, { heading, noun, who }) {
       film(ctx, m);
       if (cast) { // an actor's dressing room
         bulbs(ctx, 34, 16, 292, 48, 18, m.p(0, 1));
-        disp(ctx, heading, 180, 23, 30, { align: 'center' });
+        titled(ctx, heading, 180, 23, 30, { align: 'center' });
       } else { // the back of a director's chair
         rect(ctx, CREAM, 30, 10, 9, 66, 4);
         rect(ctx, CREAM, 321, 10, 9, 66, 4);
@@ -344,7 +347,7 @@ function peoplePage(data, details, role, { heading, noun, who }) {
         for (const at of [19, 61]) { ctx.beginPath(); ctx.moveTo(36, at); ctx.lineTo(324, at); ctx.stroke(); }
         ctx.setLineDash([]);
         ctx.letterSpacing = '2px';
-        disp(ctx, heading, 180, 22, 30, { align: 'center' });
+        titled(ctx, heading, 180, 22, 30, { align: 'center' });
         ctx.letterSpacing = '0px';
       }
       blocks.forEach(({ y, lead, list: [person, ...rest], count, next }, i) => {
@@ -474,7 +477,7 @@ function fivePage(data) {
       bulbs(ctx, 34, 18, 292, 80, 18, m.p(0, 1.2));
       for (let i = 0; i < 5; i++) faded(ctx, m.p(0.3 + i * 0.18), () => star(ctx, MARK, 138 + i * 17, 26, 15));
       const apart = Math.min(0.07, 2 / five.length);
-      disp(ctx, 'Five stars', 180, 44, 32, { align: 'center' });
+      titled(ctx, 'Five stars', 180, 44, 32, { align: 'center' });
       write(ctx, `You gave ${plural(five.length, 'film')} five stars.`, 180, 81, 11, { align: 'center' });
       if (five.length > 25) {
         place({ x: 30, y: 112, w: 300, h: 478 }, five.length, { gap: 4 }).forEach((c, i) => lit(ctx, m, 0.9 + i * apart, five[i], c.x, c.y, c.w, c.h));
@@ -561,7 +564,7 @@ function openerPage(data, details) {
     alt: `Now showing: you watched ${plural(fresh.length, 'film')} released in ${data.year}`,
     draw(ctx, m) {
       film(ctx, m);
-      disp(ctx, 'Now showing', 180, 70, 46, { align: 'center' });
+      titled(ctx, 'Now showing', 180, 70, 46, { align: 'center' });
       say(ctx, `From here on, only films released in ${data.year}. You watched ${fresh.length}.`, 142, 14, { align: 'center' });
       fresh.slice(0, 9).forEach((f, i) => lit(ctx, m, 0.3 + i * 0.18, f, 58 + (i % 3) * 84, 190 + Math.floor(i / 3) * 122, 76, 114));
     },
@@ -586,7 +589,7 @@ const actorFilms = id => {
 
 const named = (f, year = f.year) => year ? `${f.title} (${year})` : f.title;
 const day = date => new Date(date).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-const GOLD = '#d9b65a';
+export const GOLD = '#d9b65a';
 
 // One part arriving: from an offset (x, y) or a size (s) around (cx, cy).
 function arrive(ctx, m, start, draw, { x = 0, y = 0, s = 1, cx = 180, cy = 320 } = {}) {
@@ -609,9 +612,15 @@ function lines(ctx, text, x, y, size, width, most, { family = SANS, weight = 600
   out.forEach((line, i) => write(ctx, line, align === 'center' ? x + width / 2 : x, y + i * size * 1.18, size, { family, weight, color, align, max: width }));
   return out.length;
 }
-const heading = (ctx, text, x, y, size, width, most, style) => lines(ctx, text.toUpperCase(), x, y, size, width, most, { family: DISPLAY, weight: 400, ...style });
+// A wide face cuts long titles short, so a heading gets smaller (to 60%) before it gives up words.
+function heading(ctx, text, x, y, size, width, most, style) {
+  const full = text.toUpperCase(), least = size * 0.6;
+  const cut = () => { ctx.font = `800 ${size}px ${DISPLAY}`; return wrap(t => ctx.measureText(t).width, full, width, most).at(-1).endsWith('…'); };
+  while (size > least && cut()) size -= 0.5;
+  return lines(ctx, full, x, y, size, width, most, { family: DISPLAY, weight: 800, ...style });
+}
 
-function stars(ctx, x, y, value, size, color, empty = '#4a4a45') {
+export function stars(ctx, x, y, value, size, color, empty = '#4a4a45') {
   for (let i = 0; i < 5; i++) {
     const part = Math.max(0, Math.min(1, value - i)), left = x + i * (size + 1);
     star(ctx, empty, left, y, size);
@@ -742,7 +751,7 @@ function dayOnePage(data, out) {
         for (const at of [y, y + h]) dot(ctx, FILM, cut, at, 8);
         for (let at = y + 14; at < y + h - 10; at += 9) dot(ctx, FILM, cut, at, 1.5);
         const x = 30 + pw + 12, width = cut - x - 10, ink = '#17130c', size = slim ? 13 : 17, most = slim ? 1 : 3;
-        ctx.font = `400 ${size}px ${DISPLAY}`;
+        ctx.font = `800 ${size}px ${DISPLAY}`;
         const n = wrap(t => ctx.measureText(t).width, f.title.toUpperCase(), width, most).length;
         const from = y + (h - n * size * 1.18 - (slim ? 15 : 22)) / 2;
         heading(ctx, f.title, x, from, size, width, most, { color: ink });
@@ -750,10 +759,10 @@ function dayOnePage(data, out) {
         const mid = (cut + 330) / 2;
         if (!f.rating) write(ctx, 'No rating', mid, y + h / 2 - 7, 11, { align: 'center', color: SOFT, max: 66 });
         else if (slim) {
-          write(ctx, String(f.rating), mid + 4, y + 18, 20, { family: DISPLAY, weight: 400, align: 'right' });
+          write(ctx, String(f.rating), mid + 4, y + 18, 20, { family: DISPLAY, weight: 800, align: 'right' });
           star(ctx, GOLD, mid + 8, y + 22, 15);
         } else {
-          write(ctx, String(f.rating), mid, y + 24, 46, { family: DISPLAY, weight: 400, align: 'center', max: 66 });
+          write(ctx, String(f.rating), mid, y + 24, 46, { family: DISPLAY, weight: 800, align: 'center', max: 66 });
           stars(ctx, mid - 32, y + 88, f.rating, 12, GOLD, '#f1ead833');
         }
         ctx.restore();
@@ -908,9 +917,11 @@ function gemPage(data, out) {
 }
 
 // F17: the three releases where the person and TMDB users disagreed most.
+const disagreements = out => out.filter(r => r.film.rating && r.d.score && r.d.votes >= 10)
+  .sort((a, b) => Math.abs(b.film.rating - b.d.score) - Math.abs(a.film.rating - a.d.score)).slice(0, 3);
+
 function takesPage(data, out) {
-  const list = out.filter(r => r.film.rating && r.d.score && r.d.votes >= 10)
-    .sort((a, b) => Math.abs(b.film.rating - b.d.score) - Math.abs(a.film.rating - a.d.score)).slice(0, 3);
+  const list = disagreements(out);
   if (!list.length) return null;
   return {
     name: 'hot-takes',
@@ -930,7 +941,7 @@ function takesPage(data, out) {
             const p = m.p(i * 0.8 + 0.3 + k * 0.4, 0.7);
             write(ctx, who, 144, y + dy, 11, { color: SOFT });
             stars(ctx, 144, y + dy + 19, value * p, 17, color);
-            write(ctx, (value * p).toFixed(1), 330, y + dy + 8, 28, { family: DISPLAY, weight: 400, color, align: 'right' });
+            write(ctx, (value * p).toFixed(1), 330, y + dy + 8, 28, { family: DISPLAY, weight: 800, color, align: 'right' });
           });
         }, { y: -14 });
       });
@@ -957,7 +968,7 @@ function tiersPage(data, out) {
       rows.forEach((row, i) => {
         const y = 102 + i * h;
         rect(ctx, colours[i], 32, y, 58, h - 2);
-        write(ctx, `${row.value}★`, 61, y + h / 2 - 12, 19, { family: DISPLAY, weight: 400, color: '#111111', align: 'center', max: 54 });
+        write(ctx, `${row.value}★`, 61, y + h / 2 - 12, 19, { family: DISPLAY, weight: 800, color: '#111111', align: 'center', max: 54 });
         rect(ctx, '#1a1a17', 92, y, 236, h - 2);
         // Posters as large as the row allows: a full row wraps into two or more lines.
         let across = row.list.length, w;
@@ -1021,7 +1032,7 @@ function topPage(data, out) {
     draw(ctx, m) {
       film(ctx, m);
       ctx.letterSpacing = '1px';
-      disp(ctx, `Your top ${size}`, 180, 20, 42, { align: 'center' });
+      titled(ctx, `Your top ${size}`, 180, 20, 42, { align: 'center' });
       ctx.letterSpacing = '0px';
       write(ctx, `Your favorite films released in ${data.year}.`, 180, 70, 11, { color: SOFT, align: 'center' });
 
@@ -1061,13 +1072,13 @@ function topPage(data, out) {
         const y = 497 + i * 17.5, rank = String(i + framed + 2), name = find(key).title.toUpperCase();
         arrive(ctx, m, credit(i), () => {
           ctx.letterSpacing = '1.6px';
-          ctx.font = `400 14px ${DISPLAY}`;
+          ctx.font = `800 14px ${DISPLAY}`;
           const wide = Math.min(270, ctx.measureText(name).width);
           ctx.font = "400 10px 'Limelight', serif";
           const numbered = ctx.measureText(rank).width + 9;
           const x = 180 - (numbered + wide) / 2;
           write(ctx, rank, x, y + 5, 10, { family: "'Limelight', serif", weight: 400, color: GOLD });
-          write(ctx, name, x + numbered, y + 1, 14, { family: DISPLAY, weight: 400, max: 270 });
+          write(ctx, name, x + numbered, y + 1, 14, { family: DISPLAY, weight: 800, max: 270 });
           ctx.letterSpacing = '0px';
         }, { y: 8 });
       });
@@ -1100,6 +1111,10 @@ function awardsPage(data, out) {
     hits: () => slots.map((_, i) => box(i)),
     picks: () => slots.map(([key, label, options], i) => ({ slot: i, label, value: pick[key] ?? '', options: [['', 'Pick a winner'], ...options.map(o => [o.id, o.text])], set: v => { pick[key] = v; } })),
     needs: () => slots.map(([key]) => won(key)?.photo),
+    winners: art => slots.slice(0, 5).flatMap(([key, label]) => {
+      const w = won(key);
+      return w ? [[label, w.name, w.sub ?? '', w.film ? art.get(w.film.key) : faces.get(w.photo)]] : [];
+    }),
     async prepare() {
       const actor = won('actor');
       listed = actor?.tmdb ? await actorFilms(actor.tmdb) : null;
@@ -1118,7 +1133,7 @@ function awardsPage(data, out) {
         star(ctx, GOLD, 156, 14, 48);
         for (const [x, y, w, h] of [[177, 58, 6, 12], [169, 70, 22, 5], [164, 76, 32, 7]]) rect(ctx, GOLD, x, y, w, h);
       }, { y: -14 });
-      disp(ctx, `Your ${data.year} awards`, 180, 90, 27, { align: 'center', color: GOLD });
+      titled(ctx, `Your ${data.year} awards`, 180, 90, 27, { align: 'center', color: GOLD });
       slots.slice(0, 5).forEach(([key, label], i) => {
         const [x, y] = box(i), winner = won(key);
         arrive(ctx, m, 0.6 + i * 0.4, () => {
@@ -1173,7 +1188,7 @@ function startPage() {
         ctx.stroke();
         // Centred on the digit as inked: the font's own box sits it low and off to one side.
         const digit = String(3 - Math.floor(m.time));
-        ctx.font = `400 120px ${DISPLAY}`;
+        ctx.font = `800 120px ${DISPLAY}`;
         ctx.textAlign = 'center';
         const ink = ctx.measureText(digit);
         disp(ctx, digit, 180 + (ink.actualBoundingBoxLeft - ink.actualBoundingBoxRight) / 2,
@@ -1183,8 +1198,8 @@ function startPage() {
       faded(ctx, shown, () => {
         const y = 14 * (1 - shown);
         logo(ctx, 180, 190 + y, 46);
-        disp(ctx, String(YEAR), 180, 260 + y, 96, { align: 'center' });
-        disp(ctx, 'Rewind', 180, 356 + y, 96, { align: 'center' });
+        titled(ctx, String(YEAR), 180, 260 + y, 96, { align: 'center' });
+        titled(ctx, 'Rewind', 180, 356 + y, 96, { align: 'center' });
         write(ctx, m.username ? `Your year in film, @${m.username}.` : 'Your year in film.', 180, 478 + y, 14, { align: 'center', color: SOFT });
       });
     },
@@ -1227,7 +1242,7 @@ function ticketPage(data) {
       ctx.translate(0, -470 * (1 - m.p(0.3, 1.4)));
       rect(ctx, '#efe9da', 40, 44, 280, 520, 4);
       logo(ctx, 180, 66, 34, ink, '#1f7a4a');
-      disp(ctx, `${YEAR} Rewind`, 180, 116, 44, { align: 'center', color: ink, max: 260 });
+      titled(ctx, `${YEAR} Rewind`, 180, 116, 44, { align: 'center', color: ink, max: 260 });
       write(ctx, m.username ? `Admit one: @${m.username}` : 'Admit one', 180, 174, 12, { align: 'center', color: ink, max: 260 });
       four().forEach((f, i) => art(ctx, m, f, 58 + i * 62, 206, 58, 87));
       stats.forEach(([n, t], i) => {
@@ -1242,16 +1257,59 @@ function ticketPage(data) {
   };
 }
 
+// F23: the six share images, one at a time, in the size picked under the frame.
+function sharePage(data, details, out, awards) {
+  let art = new Map(), at = 0, size = 'story';
+  const { cards, photos } = shareCards({
+    data, details, out, takes: disagreements(out),
+    topKeys: () => picks.get('top'),
+    won: () => awards?.winners(art) ?? [],
+    poster: film => art.get(film.key), face: url => faces.get(url),
+  });
+  const list = cards.filter(card => card.id !== 'awards' || awards);
+  if (!list.length) return null;
+  const onAwards = () => list[at].id === 'awards';
+  const paintCard = (ctx, m) => { art = m.art; list[at].draw(ctx, size, m.username); };
+  return {
+    name: 'share',
+    length: 0,
+    cards: list.map(card => card.label),
+    card: () => at,
+    size: () => size,
+    set(card, shape) { at = card; size = shape; },
+    get alt() { return `Share image: ${list[at].label}, ${size}`; },
+    missing: () => onAwards() && !awards.winners(art).length ? 'Pick at least one award to save this card.' : null,
+    picks: () => onAwards() ? awards.picks().slice(0, 5) : [],
+    needs: () => [...photos, ...awards?.needs() ?? []],
+    fileName: () => `${list[at].id}-${size}`,
+    // The image as saved, at its own height.
+    shot(m) {
+      const shot = el('canvas', { width: 360 * SCALE, height: SIZES[size] * SCALE }), ctx = shot.getContext('2d');
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.textBaseline = 'alphabetic';
+      paintCard(ctx, m);
+      return shot;
+    },
+    draw(ctx, m) {
+      rect(ctx, '#000000', 0, 0, 360, 640);
+      ctx.translate(0, (640 - SIZES[size]) / 2);
+      paintCard(ctx, m);
+    },
+  };
+}
+
 // For the page menu.
 const NAMES = {
   start: 'Start', ticket: 'Your ticket',
   wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
   'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Sweet 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
-  'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards',
+  'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards', share: 'Share images',
 };
 
-const buildPages = (data, details, out = releases(data.films, details, data.year)) => [
+function buildPages(data, details, out = releases(data.films, details, data.year)) {
+  const awards = awardsPage(data, out);
+  return [
   startPage(),
   wallPage(data),
   numbersPage(data),
@@ -1273,15 +1331,17 @@ const buildPages = (data, details, out = releases(data.films, details, data.year
   takesPage(data, out),
   tiersPage(data, out),
   topPage(data, out),
-  awardsPage(data, out),
+  awards,
   ticketPage(data),
+  sharePage(data, details, out, awards),
 ].filter(Boolean);
+}
 
 // ---------- the card and the viewer ----------
 
 let state = null;
 let pages = [], at = 0, posters = new Map(), opened = 0, month = 0, frame = 0;
-let card, dialog, canvas, status, back, next, save, count, change, picker, strip, position, note = '';
+let shareBar, shareCard, card, dialog, canvas, status, back, next, save, count, change, picker, strip, position, note = '';
 
 const icon = path => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
@@ -1322,6 +1382,13 @@ function build() {
     #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #rewind-view .icon { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
     #rewind-view .icon.close { width: 44px; min-height: 44px; background: none; border-color: transparent; }
+    #rewind-view .shares { display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
+    #rewind-view .shares[hidden] { display: none; }
+    #rewind-view .shares select { min-height: 44px; font-weight: 600; }
+    #rewind-view .shares .tiles { margin: 0; }
+    #rewind-view .shares .tiles span { flex-direction: row; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 4px; align-items: center; }
+    #rewind-view .shares .tiles i { width: auto; height: 20px; margin: 0; }
+    #rewind-view .shares .tiles b { margin: 0; }
     #rewind-view .move { display: flex; gap: 8px; padding: 0 4px; }
     #rewind-view .move .change { display: flex; align-items: center; justify-content: center; gap: 6px; border-color: #35d17c; }
     #rewind-view .move .change[hidden] { display: none; }
@@ -1410,8 +1477,20 @@ function build() {
   position = el('span');
   change = el('button', { type: 'button', className: 'change', hidden: true });
   change.onclick = () => choose();
+  // Which share image, and its shape (D-91).
+  shareCard = el('select');
+  shareCard.setAttribute('aria-label', 'Which image');
+  const tiles = el('fieldset', { className: 'tiles', innerHTML: [['story', 'Story', '9:16'], ['post', 'Post', '4:5'], ['square', 'Square', '1:1']]
+    .map(([value, name, ratio]) => `<label><input type="radio" name="share-size" value="${value}"><span><i aria-hidden="true"></i><b>${name}</b><small>${ratio}</small></span></label>`).join('') });
+  tiles.setAttribute('aria-label', 'Size');
+  shareBar = el('div', { className: 'shares', hidden: true }, shareCard, tiles);
+  shareBar.onchange = () => {
+    pages[at].set(Number(shareCard.value), shareBar.querySelector('input:checked').value);
+    label();
+    paint(canvas);
+  };
   dialog = el('dialog', { id: 'rewind-view' }, menu,
-    strip, el('div', { className: 'head' }, count, position, more, close), el('div', { className: 'stage' }, canvas, status, tapHint), el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, count, position, more, close), el('div', { className: 'stage' }, canvas, status, tapHint), shareBar, el('div', { className: 'move' }, back, change, save, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1425,7 +1504,7 @@ function build() {
   // A button or key press takes the hint away too, and does what it would have done.
   for (const type of ['pointerdown', 'keydown']) dialog.addEventListener(type, event => { if (!dialog.classList.contains('loading') && !tapHint.contains(event.target)) seeTaps(); }, true);
   dialog.onkeydown = event => {
-    if (event.target === count) return; // the arrows choose from the menu
+    if (event.target === count || shareBar.contains(event.target)) return; // the arrows choose from the menu
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
     if (by) { event.preventDefault(); move(by); }
   };
@@ -1464,7 +1543,7 @@ function loading(mine) {
     ctx.textBaseline = 'alphabetic';
     film(ctx, {}, false);
     logo(ctx, 180, 96, 34);
-    disp(ctx, `${YEAR} Rewind`, 180, 140, 44, { align: 'center' });
+    titled(ctx, `${YEAR} Rewind`, 180, 140, 44, { align: 'center' });
     dot(ctx, CREAM, 180, 310, 72);
     for (let i = 0; i < 5; i++) {
       const a = turn + i * Math.PI * 2 / 5;
@@ -1492,6 +1571,7 @@ async function open() {
   tapHint.hidden = true;
   sound.start();
   change.hidden = true;
+  shareBar.hidden = true;
   pages = [];
   at = 0;
   rolling = false;
@@ -1516,7 +1596,7 @@ async function open() {
     const chosen = f.watches.findLast(w => w.posterUrl)?.posterUrl ?? found.get(f.key)?.posterUrl;
     return [f.key, await image(chosen)];
   })));
-  await Promise.all([`400 20px 'Anton'`, `400 20px 'Limelight'`, `400 13px 'Libre Franklin'`, `600 13px 'Libre Franklin'`, `800 13px 'Libre Franklin'`].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all([`800 20px 'Archivo'`, `400 20px 'Limelight'`, `400 13px 'Instrument Sans'`, `600 13px 'Instrument Sans'`, `700 13px 'Instrument Sans'`].map(f => document.fonts.load(f))).catch(() => {});
   if (mine !== opened) return;
   const details = new Map([...found].map(([key, film]) => [key, film?.details]));
   pages = buildPages(data, details);
@@ -1622,6 +1702,12 @@ function label() {
   [...strip.children].forEach((part, i) => part.classList.toggle('on', i <= at));
   back.disabled = at === 0;
   next.disabled = at === pages.length - 1 && !page.months;
+  shareBar.hidden = !page.shot;
+  if (page.shot) {
+    shareCard.replaceChildren(...page.cards.map((text, i) => el('option', { value: i, textContent: text })));
+    shareCard.value = page.card();
+    shareBar.querySelector(`[value=${page.size()}]`).checked = true;
+  }
   const missing = page.missing?.();
   save.disabled = Boolean(missing);
   status.textContent = missing ?? note;
@@ -1799,9 +1885,10 @@ function drag(target) {
 
 function saveImage() {
   // The finished page, even if it is still animating on screen.
-  still(pages[at], Infinity, true).toBlob(blob => {
+  const page = pages[at], username = document.getElementById('showName').checked ? state.username : null;
+  (page.shot ? page.shot({ art: posters, username }) : still(page, Infinity, true)).toBlob(blob => {
     if (!blob) { status.textContent = "Couldn't save the page. Try again."; return; }
-    const link = el('a', { href: URL.createObjectURL(blob), download: `filmrolld-${YEAR}-${pages[at].name}.png` });
+    const link = el('a', { href: URL.createObjectURL(blob), download: `filmrolld-${YEAR}-${page.fileName?.() ?? page.name}.png` });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     // A tick on the button; the sentence is only read out.

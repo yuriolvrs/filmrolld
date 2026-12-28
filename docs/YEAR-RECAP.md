@@ -15,7 +15,7 @@ A card on the results page, shown after the upload, reading "Your 2026 Rewind is
 | My Year | Y1 film wall, then month by month. Y3 four numbers. Y4 director. Y5 actor. Y10 longest review. Y11 a film a month. I4 five-star films. Y15 favorites |
 | New Releases | R1 top 10, editable. R2 tier list. R4 hot takes against TMDB ratings. R12 ballot with six awards. R14 bingo. Day one, hidden gem, most seen actor (D-81) |
 | AI pages | A9 thread between films. A11 eras. A13 what you praise. A19 best-rated kind of film. A17 your city |
-| Share images | S1 year on one card. S2 new releases. S5 film count filled with posters. S6 film, director, actor and genre. S7 top five on film strips |
+| Share images | The year, top four, people, month by month, ratings and awards, each in Story, Post and Square (D-92) |
 
 The ballot's six awards: film, director, actor of the year, performance, screenplay, cinematography.
 

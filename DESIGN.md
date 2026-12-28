@@ -17,6 +17,7 @@ The idea is a plain dark film app, done cleanly, so posters and the finished ima
 
 - The name: Limelight, with the F in the accent green and the rest in the text colour. The tab icon is that F on a dark tile (D-58).
 - Fonts: Limelight for the name only. Libre Franklin 400, 600, 700 and 800 for everything else (D-33). The example pictures use their own layout fonts.
+- The Rewind has its own fonts: Limelight for titles, Archivo wide for numbers and names, Instrument Sans for the rest (D-93).
 - Controls: 8px corners, at least 44px tall, standard browser behaviour.
 - Posters: 4px corners.
 - Results page (D-40): sections are blocks with a dark gap between. Narrow screens stack them; wide screens keep the image on the left and the sections on the right. Save stays at the bottom of the screen.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rewindYear, yearData, rankPeople, shapeDetails, releases, actorYear, BINGO } from '../site/lib/rewind.js';
+import { rewindYear, yearData, rankPeople, shapeDetails, releases, actorYear, yearFacts, BINGO } from '../site/lib/rewind.js';
 
 const watch = (title, watchedDate, rating = null, reviewText = null) => ({ title, year: 2000, watchedDate, rating, reviewText });
 
@@ -72,4 +72,15 @@ test('an actor\'s year: no other years, no unreleased, no playing themselves', (
     credit('Chat', '2026-01-01', 5, { character: 'Self' }), credit('Doc', '2026-01-01', 5, { genre_ids: [99] }),
   ], 2026, '2026-12-28'), ['Big', 'Small']);
   assert.equal(BINGO[2026].length, 16);
+});
+
+test('share image facts: months, hours, top genre and film night', () => {
+  const data = yearData([watch('A', '2026-01-05'), watch('B', '2026-01-12'), watch('C', '2026-03-03')], {}, 2026);
+  const details = new Map([['a|2000', { runtime: 100, genres: ['Drama', 'Action'] }], ['b|2000', { runtime: 80, genres: ['Action'] }]]);
+  const facts = yearFacts(data, details);
+  assert.deepEqual(facts.months.slice(0, 3), [2, 0, 1]);
+  assert.equal(facts.hours, 3);
+  assert.equal(facts.genre, 'Action');
+  assert.deepEqual(facts.nights, [1]); // Mondays
+  assert.deepEqual(yearFacts(yearData([], {}, 2026), new Map()).nights, []);
 });

@@ -38,6 +38,21 @@ export function yearData(all, latest, year) {
   };
 }
 
+// What the share images say about a year beyond yearData.
+export function yearFacts(data, details) {
+  const months = Array(12).fill(0), genres = new Map();
+  for (const w of data.watches) months[Number(w.watchedDate.slice(5, 7)) - 1]++;
+  for (const film of data.films) for (const g of details.get(film.key)?.genres ?? []) genres.set(g, (genres.get(g) ?? 0) + 1);
+  const minutes = data.watches.reduce((sum, w) => sum + (details.get(filmKey(w))?.runtime ?? 0), 0);
+  const most = Math.max(...data.weekdays);
+  return {
+    months,
+    hours: Math.round(minutes / 60),
+    genre: [...genres].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null,
+    nights: [1, 2, 3, 4, 5, 6, 0].filter(day => most && data.weekdays[day] === most), // Monday first
+  };
+}
+
 // The three people in the most films (two or more), and the three best rated with three or more.
 export function rankPeople(films, details, role) {
   const people = new Map();

@@ -94,6 +94,9 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-89 | People without Letterboxd can add their films by hand, from a quiet link under the username box. The list starts empty, offers the past 12 months, and the search stays open until Done. No year recap for a hand-made list (2026-12-28) | Owner asked for it for people without Letterboxd |
 | D-90 | The monthly recap also saves as a square (1:1). In square, Favorites puts the stars on the posters past 20 films, and Staff pick drops the other films' stars past 31 films. The share images will come in Story, Post and Square too (2026-12-28) | Owner asked for it |
 | D-91 | Sizes are picked from three tiles, each showing the shape, its name and its ratio. The share images use the Rewind's film reel look (replaces the colors in the earlier share mockups) (2026-12-28) | Owner found Story and Post unclear; asked for the Rewind theme |
+| D-92 | Six share images, replacing the five in D-24: the year, top four, people, month by month, ratings and awards. The awards card holds best film, director, performance, screenplay and cinematography. Pictures are shown whole, with no words over them (2026-12-28) | Owner picked from mockups and dropped the favorites version of card six |
+| D-93 | Rewind and its share images: Limelight for titles, Archivo (wide, 800) for numbers and names, Instrument Sans for the rest. The website itself keeps D-33 (2026-12-28) | Owner found Anton and Libre Franklin too basic, and picked this blend from several rounds of mockups |
+| D-94 | The share images are the Rewind's last page: a menu for which image, the three size tiles under it, and Save. The awards image uses the awards page's picks. Its year image lists the five highest rated films, rewatches first on a tie (2026-12-28) | Fits the viewer that is already there; no second place to pick awards |
 
 ## Why D-20
 
