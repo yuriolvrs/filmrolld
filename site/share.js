@@ -68,11 +68,11 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
     // The five the person picked, or their highest rated.
     const chosen = yearKeys().map(key => films.find(film => film.key === key)).filter(Boolean);
     const five = chosen.length === 5 ? chosen : films.slice(0, 5);
-    titled(ctx, `My ${data.year}`, 30, pick(22, 16, 12), pick(30, 24, 20), { color: SOFT });
+    titled(ctx, `My ${data.year}`, 30, pick(20, 14, 10), pick(46, 34, 26), { color: SOFT });
     const count = String(data.films.length), words = data.films.length === 1 ? 'film' : 'films';
     const about = [facts.hours && plural(facts.hours, 'hour'), facts.genre && `mostly ${facts.genre.toLowerCase()}`].filter(Boolean).join(', ');
     let big = pick(108, 82, 62);
-    const by = pick(56, 40, 30);
+    const by = pick(70, 50, 36);
     big = Math.min(big, big * (story ? 300 : 145) / wide(ctx, count, big));
     disp(ctx, count, 30, by, big, { color: HI });
     let under;
