@@ -20,18 +20,22 @@ export function yearData(all, latest, year) {
     byDay.set(watch.watchedDate, [...byDay.get(watch.watchedDate) ?? [], watch]);
     weekdays[new Date(watch.watchedDate).getUTCDay()]++;
   }
-  let streak = [], running = [];
+  let streaks = [], running = [];
   for (const day of byDay.keys()) { // already in date order
     running = running.length && dayNumber(day) - dayNumber(running.at(-1)) === 1 ? [...running, day] : [day];
-    if (running.length > streak.length) streak = running;
+    if (running.length > (streaks[0]?.length ?? 0)) streaks = [running];
+    else if (running.length === streaks[0].length) streaks.push(running);
   }
-  const busiest = [...byDay].sort((a, b) => b[1].length - a[1].length)[0] ?? null;
+  const most = Math.max(0, ...[...byDay.values()].map(list => list.length));
+  const busiest = [...byDay].filter(([, list]) => list.length === most).map(([day, list]) => ({ day, watches: list }));
+  const runs = streaks.map(run => run.map(day => ({ day, watch: byDay.get(day)[0] })));
   const reviewed = watches.filter(w => w.reviewText).map(w => ({ watch: w, words: count(w.reviewText) }));
   return {
     year, watches, films: [...byFilm.values()],
     days: byDay.size,
-    streak: streak.map(day => ({ day, watch: byDay.get(day)[0] })),
-    busiest: busiest && { day: busiest[0], watches: busiest[1] },
+    // The first of each is shown; the rest tie with it, for the person to choose from.
+    streak: runs[0] ?? [], streaks: runs,
+    busiest: busiest[0] ?? null, busiestDays: busiest,
     weekdays,
     words: reviewed.reduce((sum, r) => sum + r.words, 0),
     longest: reviewed.sort((a, b) => b.words - a.words)[0] ?? null,
@@ -53,8 +57,18 @@ export function yearFacts(data, details) {
   };
 }
 
+// The first n of a ranked list. Where several tie for a place, the person's pick takes it (D-103).
+export function order(ranked, score, picked = [], n = 3) {
+  const shown = [];
+  for (let i = 0; i < Math.min(n, ranked.length); i++) {
+    const tied = ranked.filter(p => score(p) === score(ranked[i]) && !shown.includes(p));
+    shown.push(tied.find(p => p.name === picked[i]) ?? tied[0]);
+  }
+  return shown;
+}
+
 // The three people in the most films (two or more), and the three best rated with three or more.
-export function rankPeople(films, details, role) {
+export function rankPeople(films, details, role, picked = {}) {
   const people = new Map();
   for (const film of films) for (const person of details.get(film.key)?.[role] ?? []) {
     const found = people.get(person.name) ?? { ...person, films: [] };
@@ -69,10 +83,9 @@ export function rankPeople(films, details, role) {
   }
   const by = (first, then) => (a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name);
   all.forEach(p => { p.count = p.films.length; });
-  return {
-    most: all.filter(p => p.count > 1).sort(by('count', 'average')).slice(0, 3),
-    top: all.filter(p => p.count > 2 && p.average).sort(by('average', 'count')).slice(0, 3),
-  };
+  const allMost = all.filter(p => p.count > 1).sort(by('count', 'average'));
+  const allTop = all.filter(p => p.count > 2 && p.average).sort(by('average', 'count'));
+  return { most: order(allMost, p => p.count, picked.most), top: order(allTop, p => p.average, picked.top), allMost, allTop };
 }
 
 const person = p => ({ id: p.id, name: p.name, photo: p.profile_path ? `https://image.tmdb.org/t/p/w342${p.profile_path}` : null });

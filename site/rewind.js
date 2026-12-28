@@ -1,5 +1,5 @@
 // 2026 Rewind (docs/YEAR-RECAP.md): the card on the results page, the viewer and its pages.
-import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.js';
+import { rewindYear, yearData, rankPeople, order, releases, BINGO } from './lib/rewind.js';
 import { byName, filmKey } from './lib/films.js';
 import * as sound from './lib/sound.js';
 import { poster, place, wrap, SCALE, SIZES } from './lib/grid.js';
@@ -222,16 +222,29 @@ function numbersPage(data) {
   const short = tops.map(day => names[day].slice(0, 3));
   const nights = tops.length === 1 ? names[tops[0]] : tops.length > 3 ? 'It varies' : `${short.slice(0, -1).join(', ')} & ${short.at(-1)}`;
   const watched = new Set(data.watches.map(w => w.watchedDate));
-  const run = new Set(data.streak.map(s => s.day)), busy = data.busiest;
+  // Ties: the pick goes into the year's data, so the share images follow it.
+  const mine = chosen('numbers', []);
+  data.streak = data.streaks.find(s => s[0].day === mine[0]) ?? data.streak;
+  data.busiest = data.busiestDays.find(d => d.day === mine[1]) ?? data.busiest;
   const long = date => new Date(date).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   const thumb = watch => ({ key: filmKey(watch), title: watch.title });
+  const span = s => s.length > 1 ? `${long(s[0].day)} to ${long(s.at(-1).day)}` : long(s[0].day);
+  // A run of one day, or a busiest day of one film, is every day: nothing to choose.
+  const runs = data.streak.length > 1 ? data.streaks : [], days = data.busiest.watches.length > 1 ? data.busiestDays : [];
   return {
+    shared() { return this.picks(); },
     name: 'numbers',
+    hits: () => [runs.length > 1 ? [30, 273, 300, 55] : null, days.length > 1 ? [30, 408, 300, 50] : null],
+    picks: () => [
+      ...runs.length > 1 ? [{ slot: 0, label: 'Longest run', value: data.streak[0].day, options: runs.map(s => [s[0].day, span(s)]), set: v => { mine[0] = v; data.streak = runs.find(s => s[0].day === v); } }] : [],
+      ...days.length > 1 ? [{ slot: 1, label: 'Busiest day', value: data.busiest.day, options: days.map(d => [d.day, long(d.day)]), set: v => { mine[1] = v; data.busiest = days.find(d => d.day === v); } }] : [],
+    ],
     length: 3.8,
     cues: () => [...series(16, 0, 1.4 / 16, 'tick'), ...series(data.streak.slice(-7).length, 1.4, 0.12, 'glow'),
-      ...series(busy.watches.slice(0, 7).length, 2.3, 0.12, 'glow'), ...series(7, 2.8, 0.08, 'note')],
-    alt: `You watched a film on ${plural(data.days, 'day')}. Your longest run was ${plural(data.streak.length, 'day')} in a row. ${tops.length > 1 && tops.length < 4 ? 'Your film nights were' : 'Your film night was'} ${nights}.`,
+      ...series(data.busiest.watches.slice(0, 7).length, 2.3, 0.12, 'glow'), ...series(7, 2.8, 0.08, 'note')],
+    get alt() { return `You watched a film on ${plural(data.days, 'day')}. Your longest run was ${plural(data.streak.length, 'day')} in a row. ${tops.length > 1 && tops.length < 4 ? 'Your film nights were' : 'Your film night was'} ${nights}.`; },
     draw(ctx, m) {
+      const run = new Set(data.streak.map(s => s.day)), busy = data.busiest;
       film(ctx, m);
       const clapper = (y, h, lean) => {
         ctx.save();
@@ -319,19 +332,53 @@ function timePage(data, details) {
 
 // F4 and F5: most watched and highest rated, laid out the same way.
 function peoplePage(data, details, role, { heading, noun, who }) {
-  const { most, top } = rankPeople(data.films, details, role);
+  const mine = chosen(role, { most: [], top: [] });
+  const ranked = () => rankPeople(data.films, details, role, mine);
+  const { most, top } = ranked();
   if (!most.length) return null;
   const cast = role === 'cast';
-  const blocks = [
-    { y: 84, lead: `You watched the most films ${who}`, list: most, count: p => plural(p.films.length, 'film'), next: p => plural(p.films.length, 'film') },
-    ...(top.length ? [{ y: 322, lead: 'Your highest ratings went to', list: top, count: p => `${p.average.toFixed(1)} stars on average, ${p.films.length} films`, next: p => `${p.average.toFixed(1)} stars, ${p.films.length} films` }] : []),
-  ];
+  const sections = () => {
+    const { most, top } = ranked();
+    return [
+      { y: 84, lead: `You watched the most films ${who}`, list: most, count: p => plural(p.films.length, 'film'), next: p => plural(p.films.length, 'film') },
+      ...(top.length ? [{ y: 322, lead: 'Your highest ratings went to', list: top, count: p => `${p.average.toFixed(1)} stars on average, ${p.films.length} films`, next: p => `${p.average.toFixed(1)} stars, ${p.films.length} films` }] : []),
+    ];
+  };
+  // A place can be changed only when someone else ties for it. Slots 0 to 2 are most films, 3 to 5 highest rated.
+  const places = () => {
+    const now = ranked();
+    return [['most', now.most, now.allMost, p => p.count, 'Most films', 84], ['top', now.top, now.allTop, p => p.average, 'Highest rated', 322]]
+      .flatMap(([key, shown, all, score, label, y], block) => shown.map((person, i) => ({
+        slot: block * 3 + i, key, shown, i, label: `${label}, number ${i + 1}`, value: person.name,
+        tied: all.filter(p => score(p) === score(person)),
+        box: i ? [30, y + 152 + i * 19, 300, 19] : [130, y + 15, 200, 52],
+      }))).filter(place => place.tied.length > 1);
+  };
+  const placeSlot = ({ slot, key, shown, i, label, value, tied, box }) => ({
+    slot, label, value, box,
+    options: tied.map(p => [p.name, `${p.name} (${plural(p.films.length, 'film')}, ${p.average.toFixed(1)} stars)`]),
+    set: v => {
+      const names = shown.map(p => p.name), other = names.indexOf(v); // already shown, so the two trade places
+      if (other >= 0) names[other] = names[i];
+      names[i] = v;
+      mine[key] = names;
+    },
+  });
+  const posters = () => sections().flatMap(({ y, list: [person] }, b) => {
+    const under = y + (cast ? 84 : 91); // as drawn below
+    return posterSlots(person, 3, 6 + b * 3, k => [134 + k * 50, under, 46, 69]);
+  });
+  const slots = () => [...places().map(placeSlot), ...posters()];
   return {
+    // The share images show who holds the most-films places.
+    shared: () => places().filter(p => p.key === 'most').map(p => ({ ...placeSlot(p), label: `${heading}, number ${p.i + 1}` })),
     name: cast ? 'actors' : 'directors',
     length: 2.6,
     cues: () => series(2, 0, 0.9, 'reveal'),
-    photos: blocks.map(b => b.list[0].photo),
-    alt: `${heading}. ${blocks.map(b => `${b.lead} ${b.list[0].name}`).join('. ')}`,
+    needs: () => sections().flatMap(b => b.list.map(p => p.photo)), // all three, for the share images
+    get alt() { return `${heading}. ${sections().map(b => `${b.lead} ${b.list[0].name}`).join('. ')}`; },
+    hits: () => boxes(slots()),
+    picks: slots,
     draw(ctx, m) {
       film(ctx, m);
       if (cast) { // an actor's dressing room
@@ -350,17 +397,18 @@ function peoplePage(data, details, role, { heading, noun, who }) {
         titled(ctx, heading, 180, 22, 30, { align: 'center' });
         ctx.letterSpacing = '0px';
       }
-      blocks.forEach(({ y, lead, list: [person, ...rest], count, next }, i) => {
+      sections().forEach(({ y, lead, list: [person, ...rest], count, next }, i) => {
         say(ctx, lead, y);
         const photo = cast ? [37, y + 29, 78, 124] : [30, y + 22, 92, 138];
         const start = i * 0.9;
         if (cast) bulbs(ctx, 33, y + 25, 86, 132, 22, m.p(start, 0.9));
-        faded(ctx, m.p(start, 0.5), () => poster(ctx, { title: person.name }, m.photos[i], { x: photo[0], y: photo[1], w: photo[2], h: photo[3] }, 0, 0.2));
+        faded(ctx, m.p(start, 0.5), () => picture(ctx, person.photo, person.name, ...photo));
         const top = photo[1], under = photo[1] + photo[3] - 69, big = person.name.length > 15 ? 19 : 23;
         disp(ctx, person.name, 134, top - big * 0.31, big, { max: 196 }); // capitals level with the photo's top
         write(ctx, count(person), 134, top + 25, 13, { color: HI, weight: 800, max: 196 });
-        person.films.slice(0, 3).forEach((f, k) => lit(ctx, m, start + 0.4 + k * 0.18, f, 134 + k * 50, under, 46, 69));
-        if (person.films.length > 3) faded(ctx, m.p(start + 0.95), () => more(ctx, m, person.films[3], person.films.length - 3, 284, under, 46, 69));
+        const films = featured(person);
+        films.slice(0, 3).forEach((f, k) => lit(ctx, m, start + 0.4 + k * 0.18, f, 134 + k * 50, under, 46, 69));
+        if (films.length > 3) faded(ctx, m.p(start + 0.95), () => more(ctx, m, films[3], films.length - 3, 284, under, 46, 69));
         rest.forEach((p, k) => {
           write(ctx, p.name, 30, y + 171 + k * 19, 12, { max: 170 });
           write(ctx, next(p), 330, y + 171 + k * 19, 12, { color: SOFT, align: 'right', max: 120 });
@@ -376,19 +424,27 @@ function peoplePage(data, details, role, { heading, noun, who }) {
 
 // F9: the composer you heard most, on a record.
 function composerPage(data, details) {
-  const person = rankPeople(data.films, details, 'composers').most[0];
-  if (!person) return null;
-  const count = person.films.length, shown = person.films.slice(0, 3), slots = Math.min(count, 4);
+  const all = rankPeople(data.films, details, 'composers').allMost;
+  if (!all.length) return null;
+  const mine = chosen('composers', []), count = all[0].count, slots = Math.min(count, 4);
+  const tied = all.filter(p => p.count === count);
+  const current = () => order(tied, p => p.count, mine, 1)[0];
   return {
     name: 'composer',
     length: 4.8,
     cues: () => [[0, 'swell']],
-    photos: [person.photo],
-    alt: `Your composer: ${person.name}, in ${count} films`,
+    needs: () => [current().photo],
+    get alt() { return `Your composer: ${current().name}, in ${count} films`; },
+    hits() { return boxes(this.picks()); },
+    picks: () => [
+      ...tied.length > 1 ? [{ slot: 0, label: 'Your composer', value: current().name, box: [40, 385, 280, 36], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
+      ...posterSlots(current(), 3, 1, k => [180 - (slots * 70 - 6) / 2 + k * 70, 438, 64, 96]),
+    ],
     draw(ctx, m) {
+      const person = current(), films = featured(person), shown = films.slice(0, 3);
       film(ctx, m);
       title(ctx, 'Your composer');
-      say(ctx, `You heard music by ${person.name} in ${count} films, more than any other composer.`, 68);
+      say(ctx, `You heard music by ${person.name} in ${count} films, ${tied.length > 1 ? 'as many as any' : 'more than any other'} composer.`, 68);
       dot(ctx, '#111', 180, 245, 125);
       ctx.strokeStyle = '#2a2a2d';
       ctx.lineWidth = 2;
@@ -407,13 +463,13 @@ function composerPage(data, details) {
       ctx.beginPath();
       ctx.arc(180, 245, 50, 0, Math.PI * 2);
       ctx.clip();
-      poster(ctx, { title: '' }, m.photos[0], { x: 130, y: 195, w: 100, h: 100 }, 0, 0.2);
+      picture(ctx, person.photo, '', 130, 195, 100, 100);
       ctx.restore();
       dot(ctx, FILM, 180, 245, 4);
       disp(ctx, person.name, 180, 390, 28, { align: 'center' });
       const x = 180 - (slots * 70 - 6) / 2;
       shown.forEach((f, i) => lit(ctx, m, 0.3 + i * 0.2, f, x + i * 70, 438, 64, 96));
-      if (count > 3) faded(ctx, m.p(0.9), () => more(ctx, m, person.films[3], count - 3, x + 210, 438, 64, 96));
+      if (count > 3) faded(ctx, m.p(0.9), () => more(ctx, m, films[3], count - 3, x + 210, 438, 64, 96));
     },
   };
 }
@@ -600,6 +656,27 @@ function reach() {
 }
 // Picking a film that is already on the list trades their places.
 const trade = (list, i, key) => { const other = list.indexOf(key); if (other >= 0) list[other] = list[i]; list[i] = key; };
+
+// The posters shown under a highlighted person: the ones picked first, then the rest of what was watched.
+const featured = person => {
+  const first = (chosen('featured', {})[person.name] ?? []).map(key => person.films.find(f => f.key === key)).filter(Boolean);
+  return [...first, ...person.films.filter(f => !first.includes(f))];
+};
+// A slot for each poster, only when some of the person's films are left out.
+const posterSlots = (person, n, from, box) => person.films.length <= n ? [] : featured(person).slice(0, n).map((f, k, shown) => ({
+  slot: from + k, label: `${person.name}, poster ${k + 1}`, value: f.key, box: box(k),
+  options: [...person.films].sort((a, b) => byName(a.title, b.title)).map(x => [x.key, named(x)]),
+  set: v => {
+    const keys = shown.map(x => x.key);
+    trade(keys, k, v);
+    chosen('featured', {})[person.name] = keys;
+  },
+}));
+const boxes = slots => {
+  const list = [];
+  for (const one of slots) list[one.slot] = one.box;
+  return Array.from(list, box => box ?? null);
+};
 
 const faces = new Map(); // URL -> image already loaded, for pictures that follow a choice
 const want = urls => Promise.all(urls.filter(Boolean).map(async url => faces.set(url, await image(url))));
@@ -859,16 +936,28 @@ function releaseCast(out) {
 
 // F22: the actor in most of the year's releases, as a headshot.
 function mostSeenPage(data, out) {
-  const top = releaseCast(out)[0];
-  if (!top || top.films.length < 2) return null;
-  const films = [...top.films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)), shown = films.slice(0, 4);
+  const all = releaseCast(out);
+  if (!all.length || all[0].films.length < 2) return null;
+  const tied = all.filter(p => p.films.length === all[0].films.length), mine = chosen('actor', []);
+  const current = () => order(tied, p => p.films.length, mine, 1)[0];
+  const best = p => [...p.films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  const count = all[0].films.length;
   return {
     name: 'most-seen-actor',
     length: 3,
-    cues: () => [[0.35, 'flash'], ...series(shown.length, 1.5, 0.3, 'tick')],
-    needs: () => [top.photo],
-    alt: `Most seen actor: ${top.name}, in ${films.length} of the ${out.length} ${data.year} releases you watched`,
+    cues: () => [[0.35, 'flash'], ...series(Math.min(count, 4), 1.5, 0.3, 'tick')],
+    needs: () => [current().photo],
+    get alt() { return `Most seen actor: ${current().name}, in ${count} of the ${out.length} ${data.year} releases you watched`; },
+    hits() { return boxes(this.picks()); },
+    picks: () => {
+      const films = best(current()), across = Math.min(count, 4);
+      return [
+        ...tied.length > 1 ? [{ slot: 0, label: 'Most seen actor', value: current().name, box: [92, 350, 176, 34], options: tied.map(p => [p.name, p.name]), set: v => { mine[0] = v; } }] : [],
+        ...posterSlots({ name: current().name, films }, 4, 1, k => [180 - (across * 66 - 6) / 2 + k * 66, 486, 60, 90]),
+      ];
+    },
     draw(ctx, m) {
+      const top = current(), films = featured({ name: top.name, films: best(top) }), shown = films.slice(0, 4);
       film(ctx, m);
       header(ctx, 'Most seen actor', `In the ${data.year} releases you watched.`);
       faded(ctx, m.p(0.5), () => {
@@ -1284,13 +1373,17 @@ function ticketPage(data) {
 }
 
 // F23: the six share images. Not a page of the reel: the viewer shows them on their own screen, side by side.
-function sharePage(data, details, out, awards, top) {
+function sharePage(data, details, out, awards, top, { numbers, directors, actors }) {
   let art = new Map(), at = 0, size = 'story';
   const five = chosen('year', [...data.films].sort(byRating).slice(0, 5).map(f => f.key));
   const films = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
-  // What can be changed on each image. The top four is the top of the Top 10, and the awards are the awards page's.
+  // What can be changed on each image. The top four is the top of the Top 10, the awards are the awards page's,
+  // and tied people, runs and days are the same choices as on their own pages.
+  const people = () => [...actors?.shared() ?? [], ...directors?.shared() ?? []];
   const editable = {
-    year: () => five.map((value, i) => ({ slot: i, label: i ? `Film ${i + 1}` : 'Film 1, with the poster', value, options: films, set: v => trade(five, i, v) })),
+    year: () => [...five.map((value, i) => ({ label: i ? `Film ${i + 1}` : 'Film 1, with the poster', value, options: films, set: v => trade(five, i, v) })), ...people()],
+    people,
+    months: () => numbers.shared(),
     'top-four': () => top?.picks().slice(0, 4) ?? [],
     awards: () => awards?.picks().slice(0, 5) ?? [],
   };
@@ -1298,6 +1391,7 @@ function sharePage(data, details, out, awards, top) {
     data, details, out, takes: disagreements(out),
     yearKeys: () => five,
     topKeys: () => picks.get('top'),
+    picked: role => picks.get(role),
     won: () => awards?.winners(art) ?? [],
     poster: film => art.get(film.key), face: url => faces.get(url),
   });
@@ -1313,8 +1407,8 @@ function sharePage(data, details, out, awards, top) {
     set(card, shape) { at = card; size = shape; },
     get alt() { return `Share image: ${list[at].label}, ${size}`; },
     missing: () => onAwards() && !awards.winners(art).length ? 'Pick at least one award to save this image.' : null,
-    picks: () => editable[list[at].id]?.() ?? [],
-    needs: () => [...photos, ...awards?.needs() ?? []],
+    picks: () => (editable[list[at].id]?.() ?? []).map((one, slot) => ({ ...one, slot })),
+    needs: () => [...photos, ...[actors, directors, awards].flatMap(page => page?.needs() ?? [])],
     fileName: () => `${list[at].id}-${size}`,
     // The image as saved, at its own height.
     shot(m, i = at, scale = SCALE) {
@@ -1339,14 +1433,16 @@ const NAMES = {
 };
 
 function buildPages(data, details, out = releases(data.films, details, data.year)) {
-  const awards = awardsPage(data, out), top = topPage(data, out);
+  const awards = awardsPage(data, out), top = topPage(data, out), numbers = numbersPage(data);
+  const directors = peoplePage(data, details, 'directors', { heading: 'Directors', noun: 'directors', who: 'by' });
+  const actors = peoplePage(data, details, 'cast', { heading: 'Actors', noun: 'actors', who: 'with' });
   return [
   startPage(),
   wallPage(data),
-  numbersPage(data),
+  numbers,
   timePage(data, details),
-  peoplePage(data, details, 'directors', { heading: 'Directors', noun: 'directors', who: 'by' }),
-  peoplePage(data, details, 'cast', { heading: 'Actors', noun: 'actors', who: 'with' }),
+  directors,
+  actors,
   composerPage(data, details),
   reviewPage(data),
   fivePage(data),
@@ -1364,7 +1460,7 @@ function buildPages(data, details, out = releases(data.films, details, data.year
   top,
   awards,
   ticketPage(data),
-  sharePage(data, details, out, awards, top),
+  sharePage(data, details, out, awards, top, { numbers, directors, actors }),
 ].filter(Boolean);
 }
 

@@ -84,3 +84,20 @@ test('share image facts: months, hours, top genre and film night', () => {
   assert.deepEqual(facts.nights, [1]); // Mondays
   assert.deepEqual(yearFacts(yearData([], {}, 2026), new Map()).nights, []);
 });
+
+test('ties: a pick takes a tied place, and nothing else', () => {
+  const films = Array.from({ length: 7 }, (_, i) => ({ key: String(i), rating: i < 4 ? 4 : 2 }));
+  const by = name => ({ directors: [{ name }] });
+  const details = new Map(['A', 'A', 'B', 'B', 'C', 'C', 'C'].map((name, i) => [String(i), by(name)]));
+  const names = picked => rankPeople(films, details, 'directors', picked).most.map(p => p.name);
+  assert.deepEqual(names(), ['C', 'A', 'B']);
+  assert.deepEqual(names({ most: ['A', 'B', 'A'] }), ['C', 'B', 'A']); // C has more films, so A cannot take first
+});
+
+test('ties: every longest run and busiest day is kept', () => {
+  const films = ['01', '02', '05', '06'].flatMap(d => [d, d]).map((d, i) => ({ title: `F${i}`, watchedDate: `2026-01-${d}` }));
+  const data = yearData(films, {}, 2026);
+  assert.deepEqual(data.streaks.map(s => s[0].day), ['2026-01-01', '2026-01-05']);
+  assert.equal(data.busiestDays.length, 4);
+  assert.equal(data.busiest.day, '2026-01-01');
+});

@@ -318,7 +318,7 @@ export const byRating = (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.watches
  * data, details and out as for the Rewind's pages. takes: the biggest disagreements with TMDB users.
  * topKeys(): the person's Top 10 order. won(): their awards. poster(film) and face(url) give loaded images.
  */
-export function shareCards({ data, details, out, takes, yearKeys, topKeys, won, poster, face }) {
+export function shareCards({ data, details, out, takes, yearKeys, topKeys, picked = () => {}, won, poster, face }) {
   const films = [...data.films].sort(byRating);
   // The Top 10's order when there is one, so the two never disagree.
   const releases = () => {
@@ -326,13 +326,16 @@ export function shareCards({ data, details, out, takes, yearKeys, topKeys, won, 
     const picked = (topKeys() ?? []).map(key => all.find(film => film.key === key)).filter(Boolean);
     return [...picked, ...all.filter(film => !picked.includes(film))];
   };
-  const people = { cast: rankPeople(data.films, details, 'cast').most, directors: rankPeople(data.films, details, 'directors').most };
+  // Ranked again on each draw: who holds a tied place may have been changed since.
+  const ranked = role => rankPeople(data.films, details, role, picked(role)).most;
+  const people = () => ({ cast: ranked('cast'), directors: ranked('directors') });
   const facts = yearFacts(data, details);
   const art = { poster, face };
-  const base = { data, facts, films, people, takes, won, art, yearKeys };
+  const base = { data, facts, films, takes, won, art, yearKeys };
+  const now = () => ({ ...base, people: people(), releases: releases() });
   return {
     cards: CARDS.flatMap(([id, label, make]) => {
-      const draw = make({ ...base, releases: releases() });
+      const draw = make(now());
       if (!draw) return [];
       return [{
         id, label,
@@ -341,11 +344,11 @@ export function shareCards({ data, details, out, takes, yearKeys, topKeys, won, 
           const f = frame(size);
           ctx.save();
           reel(ctx, f, username);
-          make({ ...base, releases: releases() })(ctx, f);
+          make(now())(ctx, f);
           ctx.restore();
         },
       }];
     }),
-    photos: [...people.cast, ...people.directors].map(p => p.photo).filter(Boolean),
+    photos: Object.values(people()).flat().map(p => p.photo).filter(Boolean),
   };
 }
