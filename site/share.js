@@ -61,10 +61,13 @@ function lines(ctx, text, size, width, most = 2, family = DISPLAY, weight = 800)
 
 // ---------- the six cards: each returns a draw function, or null when the year has too little for it ----------
 
-function yearCard({ data, facts, films, people, art }) {
+function yearCard({ data, facts, films, people, art, yearKeys }) {
   if (films.length < 5) return null;
   return (ctx, f) => {
     const { pick, story, bottom } = f;
+    // The five the person picked, or their highest rated.
+    const chosen = yearKeys().map(key => films.find(film => film.key === key)).filter(Boolean);
+    const five = chosen.length === 5 ? chosen : films.slice(0, 5);
     titled(ctx, `My ${data.year}`, 30, pick(22, 16, 12), pick(30, 24, 20), { color: SOFT });
     const count = String(data.films.length), words = data.films.length === 1 ? 'film' : 'films';
     const about = [facts.hours && plural(facts.hours, 'hour'), facts.genre && `mostly ${facts.genre.toLowerCase()}`].filter(Boolean).join(', ');
@@ -99,10 +102,10 @@ function yearCard({ data, facts, films, people, art }) {
     if (sides.length) rule(ctx, py - pick(16, 9, 6));
     const space = py - pick(30, 18, 12) - under;
     const pw = Math.min(space / 1.5, 132), ph = pw * 1.5, top = under + (space - ph) / 2;
-    cover(ctx, art.poster(films[0]), 30, top, pw, ph);
+    cover(ctx, art.poster(five[0]), 30, top, pw, ph);
     const x = 30 + pw + 14, row = ph / 5;
     let ls = pick(13, 11.5, 10);
-    const titles = films.slice(0, 5).map(film => film.title);
+    const titles = five.map(film => film.title);
     ctx.font = `600 ${ls}px ${SANS}`;
     while (ls > 9 && titles.some(t => ctx.measureText(t).width > 330 - x - 18)) ctx.font = `600 ${ls -= 0.5}px ${SANS}`;
     titles.forEach((title, i) => {
@@ -267,7 +270,7 @@ function awardsCard({ data, won }) {
     head(ctx, f, `My ${data.year} awards`, 'My picks of the year');
     const list = won();
     if (!list.length) {
-      write(ctx, 'No winners picked yet', 180, (start + bottom) / 2 - 8, 14, { color: SOFT, align: 'center' });
+      write(ctx, 'Tap Edit to pick your winners', 180, (start + bottom) / 2 - 8, 14, { color: SOFT, align: 'center' });
       return;
     }
     const space = bottom - start;
@@ -309,12 +312,13 @@ const CARDS = [
   ['months', 'Month by month', monthCard], ['ratings', 'How I rated', tasteCard], ['awards', 'My awards', awardsCard],
 ];
 
+export const byRating = (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.watches.length - a.watches.length;
+
 /**
  * data, details and out as for the Rewind's pages. takes: the biggest disagreements with TMDB users.
  * topKeys(): the person's Top 10 order. won(): their awards. poster(film) and face(url) give loaded images.
  */
-export function shareCards({ data, details, out, takes, topKeys, won, poster, face }) {
-  const byRating = (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.watches.length - a.watches.length;
+export function shareCards({ data, details, out, takes, yearKeys, topKeys, won, poster, face }) {
   const films = [...data.films].sort(byRating);
   // The Top 10's order when there is one, so the two never disagree.
   const releases = () => {
@@ -325,7 +329,7 @@ export function shareCards({ data, details, out, takes, topKeys, won, poster, fa
   const people = { cast: rankPeople(data.films, details, 'cast').most, directors: rankPeople(data.films, details, 'directors').most };
   const facts = yearFacts(data, details);
   const art = { poster, face };
-  const base = { data, facts, films, people, takes, won, art };
+  const base = { data, facts, films, people, takes, won, art, yearKeys };
   return {
     cards: CARDS.flatMap(([id, label, make]) => {
       const draw = make({ ...base, releases: releases() });

@@ -101,7 +101,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] Card and page viewer
 - [x] The pages without AI, built (20 frames with the film wall's month view counted once, plus the countdown and ticket, D-84)
 - [x] Film wall: the month by month view
-- [x] The 6 share images (D-92, D-94), each in Story, Post and Square, on the Rewind's last page. To check on a phone
+- [x] The 6 share images (D-92, D-94), each in Story, Post and Square, on their own save screen after the Rewind (D-95). To check on a phone
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone
 - [ ] Owner checks on a phone, release

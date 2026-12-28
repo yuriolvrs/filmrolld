@@ -3,7 +3,7 @@ import { rewindYear, yearData, rankPeople, releases, BINGO } from './lib/rewind.
 import { byName, filmKey } from './lib/films.js';
 import * as sound from './lib/sound.js';
 import { poster, place, wrap, SCALE, SIZES } from './lib/grid.js';
-import { shareCards } from './share.js';
+import { shareCards, byRating } from './share.js';
 
 const YEAR = rewindYear();
 // A run of the same sound, one every "gap" seconds, numbered so it can climb.
@@ -573,9 +573,32 @@ function openerPage(data, details) {
 
 // ---------- F13 to F22 (D-81). Some ask for the person's own choices. ----------
 
-// shortcut: choices last until the page is reloaded, keep them in sessionStorage if people lose them.
+// Choices are kept with the upload, until the tab is closed (D-72). Another upload starts afresh.
+const PICKS = 'filmrolld-picks', SEEN = 'filmrolld-saved';
 const picks = new Map();
 const chosen = (name, start) => picks.get(name) ?? picks.set(name, start).get(name);
+// A short fingerprint of what was uploaded: it says "the same films again" and nothing about them.
+let upload = '';
+function recall(data) {
+  let hash = 5381;
+  for (const c of JSON.stringify([state.username, data.watches.map(w => [w.title, w.year, w.watchedDate, w.rating])])) hash = (hash * 33 ^ c.charCodeAt(0)) >>> 0;
+  upload = hash.toString(36);
+  picks.clear();
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(PICKS));
+    if (kept?.upload === upload) for (const [name, pick] of kept.picks) picks.set(name, pick);
+  } catch { /* nothing kept */ }
+}
+function keepPicks() {
+  try { sessionStorage.setItem(PICKS, JSON.stringify({ upload, picks: [...picks] })); } catch { /* not kept */ }
+}
+// Whether this upload has reached the images before, so it opens on them.
+const reached = () => { try { return JSON.parse(localStorage.getItem(SEEN)) ?? []; } catch { return []; } };
+function reach() {
+  try { localStorage.setItem(SEEN, JSON.stringify([upload, ...reached().filter(x => x !== upload)].slice(0, 10))); } catch { /* not remembered */ }
+}
+// Picking a film that is already on the list trades their places.
+const trade = (list, i, key) => { const other = list.indexOf(key); if (other >= 0) list[other] = list[i]; list[i] = key; };
 
 const faces = new Map(); // URL -> image already loaded, for pictures that follow a choice
 const want = urls => Promise.all(urls.filter(Boolean).map(async url => faces.set(url, await image(url))));
@@ -994,8 +1017,10 @@ function topPage(data, out) {
   if (out.length < 3) return null;
   const films = out.map(r => r.film).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   const size = Math.min(10, films.length);
-  const pick = chosen('top', films.slice(0, size).map(f => f.key));
+  const start = films.slice(0, size).map(f => f.key);
+  const pick = chosen('top', [...start]);
   const find = key => films.find(f => f.key === key);
+  if (pick.length !== size || !pick.every(find)) pick.splice(0, Infinity, ...start); // a lookup failed this time
   const options = films.map(f => [f.key, named(f, data.year)]); // by cinema date, all this year
   const framed = Math.min(3, size - 1), listed = size - 1 - framed; // on the strip, in the credits
   const left = i => 180 - (framed * 98 - 24) / 2 + i * 98;
@@ -1024,11 +1049,7 @@ function topPage(data, out) {
       [2.4, 'chime']],
     get alt() { return `Your top ${size}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
     hits: () => pick.map((_, i) => i === 0 ? [101, 94, 158, 247] : i <= framed ? [left(i - 1), 363, 74, 111] : [30, 497 + (i - 1 - framed) * 17.5, 300, 17.5]),
-    picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => {
-      const other = pick.indexOf(v); // already on the list, so the two trade places
-      if (other >= 0) pick[other] = pick[i];
-      pick[i] = v;
-    } })),
+    picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => trade(pick, i, v) })),
     draw(ctx, m) {
       film(ctx, m);
       ctx.letterSpacing = '1px';
@@ -1257,11 +1278,20 @@ function ticketPage(data) {
   };
 }
 
-// F23: the six share images, one at a time, in the size picked under the frame.
-function sharePage(data, details, out, awards) {
+// F23: the six share images. Not a page of the reel: the viewer shows them on their own screen, side by side.
+function sharePage(data, details, out, awards, top) {
   let art = new Map(), at = 0, size = 'story';
+  const five = chosen('year', [...data.films].sort(byRating).slice(0, 5).map(f => f.key));
+  const films = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
+  // What can be changed on each image. The top four is the top of the Top 10, and the awards are the awards page's.
+  const editable = {
+    year: () => five.map((value, i) => ({ slot: i, label: i ? `Film ${i + 1}` : 'Film 1, with the poster', value, options: films, set: v => trade(five, i, v) })),
+    'top-four': () => top?.picks().slice(0, 4) ?? [],
+    awards: () => awards?.picks().slice(0, 5) ?? [],
+  };
   const { cards, photos } = shareCards({
     data, details, out, takes: disagreements(out),
+    yearKeys: () => five,
     topKeys: () => picks.get('top'),
     won: () => awards?.winners(art) ?? [],
     poster: film => art.get(film.key), face: url => faces.get(url),
@@ -1269,7 +1299,6 @@ function sharePage(data, details, out, awards) {
   const list = cards.filter(card => card.id !== 'awards' || awards);
   if (!list.length) return null;
   const onAwards = () => list[at].id === 'awards';
-  const paintCard = (ctx, m) => { art = m.art; list[at].draw(ctx, size, m.username); };
   return {
     name: 'share',
     length: 0,
@@ -1278,23 +1307,20 @@ function sharePage(data, details, out, awards) {
     size: () => size,
     set(card, shape) { at = card; size = shape; },
     get alt() { return `Share image: ${list[at].label}, ${size}`; },
-    missing: () => onAwards() && !awards.winners(art).length ? 'Pick at least one award to save this card.' : null,
-    picks: () => onAwards() ? awards.picks().slice(0, 5) : [],
+    missing: () => onAwards() && !awards.winners(art).length ? 'Pick at least one award to save this image.' : null,
+    picks: () => editable[list[at].id]?.() ?? [],
     needs: () => [...photos, ...awards?.needs() ?? []],
     fileName: () => `${list[at].id}-${size}`,
     // The image as saved, at its own height.
-    shot(m) {
-      const shot = el('canvas', { width: 360 * SCALE, height: SIZES[size] * SCALE }), ctx = shot.getContext('2d');
-      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    shot(m, i = at, scale = SCALE) {
+      const shot = el('canvas', { width: 360 * scale, height: SIZES[size] * scale }), ctx = shot.getContext('2d');
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.textBaseline = 'alphabetic';
-      paintCard(ctx, m);
+      art = m.art;
+      list[i].draw(ctx, size, m.username);
       return shot;
     },
-    draw(ctx, m) {
-      rect(ctx, '#000000', 0, 0, 360, 640);
-      ctx.translate(0, (640 - SIZES[size]) / 2);
-      paintCard(ctx, m);
-    },
+    draw(ctx) { rect(ctx, '#000000', 0, 0, 360, 640); }, // never on screen
   };
 }
 
@@ -1304,11 +1330,11 @@ const NAMES = {
   wall: 'Film wall', numbers: 'Your numbers', time: 'Time watched', directors: 'Directors', actors: 'Actors', composer: 'Your composer',
   review: 'Longest review', 'five-stars': 'Five stars', ratings: 'Your ratings', monthly: 'A film a month', favorites: 'Favorites',
   'now-showing': 'Now showing', 'day-one': 'Day one', bingo: 'Sweet 16', 'most-seen-actor': 'Most seen actor', 'hidden-gem': 'Hidden gem',
-  'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards', share: 'Share images',
+  'hot-takes': 'Hot takes', 'tier-list': 'Tier list', 'top-10': 'Top 10', awards: 'Awards', share: 'Save images',
 };
 
 function buildPages(data, details, out = releases(data.films, details, data.year)) {
-  const awards = awardsPage(data, out);
+  const awards = awardsPage(data, out), top = topPage(data, out);
   return [
   startPage(),
   wallPage(data),
@@ -1330,10 +1356,10 @@ function buildPages(data, details, out = releases(data.films, details, data.year
   gemPage(data, out),
   takesPage(data, out),
   tiersPage(data, out),
-  topPage(data, out),
+  top,
   awards,
   ticketPage(data),
-  sharePage(data, details, out, awards),
+  sharePage(data, details, out, awards, top),
 ].filter(Boolean);
 }
 
@@ -1341,7 +1367,7 @@ function buildPages(data, details, out = releases(data.films, details, data.year
 
 let state = null;
 let pages = [], at = 0, posters = new Map(), opened = 0, month = 0, frame = 0;
-let shareBar, shareCard, card, dialog, canvas, status, back, next, save, count, change, picker, strip, position, note = '';
+let saveScreen, gallery, stage, replay, share, card, dialog, canvas, status, back, next, save, count, change, picker, strip, position, note = '';
 
 const icon = path => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
@@ -1382,20 +1408,52 @@ function build() {
     #rewind-view .head span { margin-right: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #rewind-view .icon { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
     #rewind-view .icon.close { width: 44px; min-height: 44px; background: none; border-color: transparent; }
-    #rewind-view .shares { display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
-    #rewind-view .shares[hidden] { display: none; }
-    #rewind-view .shares select { min-height: 44px; font-weight: 600; }
-    #rewind-view .shares .tiles { margin: 0; }
-    #rewind-view .shares .tiles span { flex-direction: row; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 4px; align-items: center; }
-    #rewind-view .shares .tiles i { width: auto; height: 20px; margin: 0; }
-    #rewind-view .shares .tiles b { margin: 0; }
-    #rewind-view .move { display: flex; gap: 8px; padding: 0 4px; }
-    #rewind-view .move .change { display: flex; align-items: center; justify-content: center; gap: 6px; border-color: #35d17c; }
-    #rewind-view .move .change[hidden] { display: none; }
-    #rewind-view .move .change svg { width: 1.1em; height: 1.1em; flex: none; }
-    #rewind-view .move button:not(.icon) { flex: 1; min-width: 0; min-height: 48px; padding: 0 .25rem; font-size: .9rem; white-space: nowrap; }
-    #rewind-view .save { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 800; }
+    /* Controls: a round button with its name over it, and one white pill for the main thing. */
+    #rewind-view .move { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 0 4px; }
+    #rewind-view .move button { flex: none; }
+    #rewind-view .move .round { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 0; background: none; border: 0; font-size: .75rem; }
+    #rewind-view .move .round svg { box-sizing: content-box; width: 22px; height: 22px; padding: 13px; border-radius: 50%; background: var(--control); }
+    #rewind-view .move .save { flex: 1; min-width: 0; min-height: 52px; padding: 0 .5rem; border-radius: 999px; font-weight: 800; white-space: nowrap; }
+    #rewind-view .move .save { background: #fff; border-color: #fff; color: #000; }
+    #rewind-view .move [hidden], #rewind-view .stage[hidden] { display: none; }
+    /* The images to keep: the app's own page rather than the reel, going sideways. */
+    #rewind-view.saving { background: var(--panel); }
+    #rewind-view.saving .strip, #rewind-view.saving .head select, #rewind-view.saving .head span { display: none; }
+    #rewind-view .head strong { display: none; flex: 1; text-align: center; font: 400 1.5rem/1.2 'Limelight', serif; } /* as on the rest of the site */
+    #rewind-view .head strong b { font-weight: 400; color: var(--accent); }
+    #rewind-view.saving .head strong { display: block; }
+    .save-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .save-screen[hidden] { display: none; }
+    .save-screen h2 { margin: 0; padding: 0 12px; text-align: center; font-size: 1.05rem; }
+    .save-screen h2 mark { background: none; color: var(--accent); }
+    .save-screen .wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+    .save-screen .gallery { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 11% 0; scrollbar-width: none; }
+    .save-screen figure { flex: 0 0 100%; min-height: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: center; }
+    .save-screen figure div { position: relative; flex: 1; min-height: 0; }
+    /* The image itself, whole, with no tile around it. */
+    #rewind-view .save-screen canvas { inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px #000c; }
+    .save-screen figcaption { color: var(--muted); text-align: center; font-weight: 700; font-size: .875rem; }
+    .save-screen .wrap > button { position: absolute; top: calc(50% - 34px); background: var(--hover); border-radius: 50%; }
+    .save-screen .wrap > .before { left: 0; }
+    .save-screen .wrap > .after { right: 0; }
+    #rewind-view .save-screen .wrap > button:disabled { visibility: hidden; } /* nothing further that way */
+    @media (pointer: coarse) { .save-screen .wrap > button { opacity: 0; pointer-events: none; } } /* swiped there */
+    .save-screen .tiles { margin: 0; padding: 0 4px; }
+    #rewind-view .save-screen .tiles span { flex-direction: row; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 6px 4px; }
+    .save-screen .tiles i { width: auto; height: 20px; margin: 0; }
+    .save-screen .tiles b { margin: 0; }
     #rewind-view button:disabled { opacity: .4; cursor: default; }
+    /* The reel fills the screen, and the controls lie on the bands Instagram would cover (D-36): 5.5% of the height
+       is empty at each end of a page, so the page only gives way by what the controls need beyond that. */
+    #rewind-view:not(.saving) { --over: max(0px, 62px - 5.5dvh); --under: max(0px, 88px - 5.5dvh); --wide: min(100%, (100dvh - var(--over) - var(--under)) * 9 / 16); max-width: max(30rem, 58dvh); padding: 0; }
+    #rewind-view:not(.saving) .stage { position: absolute; inset: 0; }
+    #rewind-view:not(.saving) canvas { top: var(--over); height: calc(100% - var(--over) - var(--under)); }
+    #rewind-view:not(.saving) :is(.strip, .head, .move) { position: absolute; z-index: 1; left: 0; right: 0; width: var(--wide); margin: 0 auto; box-sizing: border-box; }
+    #rewind-view:not(.saving) .strip { top: 6px; padding: 0 8px; }
+    #rewind-view:not(.saving) .head { top: 12px; padding: 0 calc(var(--wide) * .06); } /* between the sprocket holes */
+    #rewind-view:not(.saving) .move { bottom: 8px; padding: 0 calc(var(--wide) * .06); }
+    #rewind-view:not(.saving) p { bottom: 90px; }
+    #rewind-view:not(.saving) #rewind-taps { padding: 56px 0 84px; }
     #rewind-view .head select:disabled { opacity: 1; }
     #rewind-picker[open] { display: flex; flex-direction: column; gap: 8px; }
     #rewind-picker.searching { height: 85vh; }
@@ -1413,7 +1471,7 @@ function build() {
     /* Messages lie over the frame, so they never make it smaller. */
     #rewind-view p { position: absolute; left: 8px; right: 8px; bottom: 2px; margin: 0; padding: 4px 8px; border-radius: 6px; background: var(--panel); text-align: center; font-size: .8rem; }
     #rewind-view p:empty, #rewind-view p.unseen { clip-path: inset(50%); }
-    #rewind-view .save svg { vertical-align: -6px; margin-right: 6px; }
+    #rewind-view .save svg { width: 1.3em; height: 1.3em; vertical-align: -5px; margin-right: 6px; }
   ` }));
   card = el('button', { type: 'button', id: 'rewind-card' });
   document.querySelector('#results .look .bar').after(card);
@@ -1433,7 +1491,7 @@ function build() {
     node.setAttribute('aria-label', label);
     return node;
   };
-  const close = button('Close', 'M6 6l12 12M18 6L6 18', 'close');
+  const close = button('Close', 'M19 12H5M11 6l-6 6 6 6', 'close'); // a back arrow, top left
   close.autofocus = true; // not the page menu, which would take the arrow keys
   // The switches, behind a three-dot button: each with its icon, its name and whether it is on.
   const option = (name, drawing, isOn, flip) => {
@@ -1455,6 +1513,7 @@ function build() {
     if (!pages.length || rolling) return; // still loading: the pages will be drawn with it
     cancelAnimationFrame(frame);
     paint(canvas);
+    if (pages[at].shot) label(); // the images carry it too
   });
   menu = el('div', { id: 'rewind-menu' }, byline,
     option('Music', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z', ...sounds('music')),
@@ -1469,28 +1528,53 @@ function build() {
     menu.style.top = `${at.bottom + 4}px`;
     menu.style.right = `${document.documentElement.clientWidth - at.right}px`;
   });
-  back = button('Previous page', 'M6 15l6-6 6 6', '');
-  next = button('Next page', 'M6 9l6 6 6-6', '');
-  save = el('button', { type: 'button', className: 'save', textContent: 'Save image' });
+  const round = (name, label, path) => {
+    const node = el('button', { type: 'button', className: 'round', innerHTML: `<span>${name}</span>${icon(path)}` });
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+  back = round('Back', 'Previous page', 'M12 19V5M6 11l6-6 6 6');
+  next = round('Next', 'Next page', 'M12 5v14M6 13l6 6 6-6');
+  save = el('button', { type: 'button', className: 'save', textContent: 'Save this page' });
+  replay = round('Replay', 'Replay the Rewind', 'M4 12a8 8 0 108-8H7M10 1L7 4l3 3');
+  replay.classList.add('replay');
+  replay.hidden = true;
+  share = round('Share', 'Share this image', 'M12 15V3M7 8l5-5 5 5M5 13v7h14v-7');
+  share.onclick = shareImage;
+  share.hidden = true;
+  replay.onclick = () => go(0);
   strip = el('div', { className: 'strip' });
   strip.setAttribute('aria-hidden', 'true');
   position = el('span');
-  change = el('button', { type: 'button', className: 'change', hidden: true });
+  change = round('Picks', 'Change picks', 'M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z');
+  change.hidden = true;
   change.onclick = () => choose();
-  // Which share image, and its shape (D-91).
-  shareCard = el('select');
-  shareCard.setAttribute('aria-label', 'Which image');
+  // The save screen: the images side by side, and their shape (D-91).
+  gallery = el('div', { className: 'gallery' });
+  gallery.onscroll = () => {
+    const page = pages[at], seen = centred();
+    if (!page?.shot || seen === page.card()) return;
+    page.set(seen, page.size());
+    controls();
+  };
+  const arrow = (label, path, by, className) => {
+    const node = button(label, path, className);
+    node.onclick = () => slide(by);
+    return node;
+  };
   const tiles = el('fieldset', { className: 'tiles', innerHTML: [['story', 'Story', '9:16'], ['post', 'Post', '4:5'], ['square', 'Square', '1:1']]
     .map(([value, name, ratio]) => `<label><input type="radio" name="share-size" value="${value}"><span><i aria-hidden="true"></i><b>${name}</b><small>${ratio}</small></span></label>`).join('') });
   tiles.setAttribute('aria-label', 'Size');
-  shareBar = el('div', { className: 'shares', hidden: true }, shareCard, tiles);
-  shareBar.onchange = () => {
-    pages[at].set(Number(shareCard.value), shareBar.querySelector('input:checked').value);
+  tiles.onchange = () => {
+    pages[at].set(pages[at].card(), tiles.querySelector('input:checked').value);
     label();
-    paint(canvas);
   };
+  saveScreen = el('section', { className: 'save-screen', hidden: true }, el('h2', { innerHTML: `Save your <mark>${YEAR} Rewind</mark> images` }),
+    el('div', { className: 'wrap' }, gallery, arrow('Previous image', 'M15 6l-6 6 6 6', -1, 'before'), arrow('Next image', 'M9 6l6 6-6 6', 1, 'after')), tiles);
+  stage = el('div', { className: 'stage' }, canvas, status, tapHint);
   dialog = el('dialog', { id: 'rewind-view' }, menu,
-    strip, el('div', { className: 'head' }, count, position, more, close), el('div', { className: 'stage' }, canvas, status, tapHint), shareBar, el('div', { className: 'move' }, back, change, save, next));
+    strip, el('div', { className: 'head' }, close, count, position, el('strong', { innerHTML: '<b>F</b>ilmrolld' }), more), stage, saveScreen,
+    el('div', { className: 'move' }, back, replay, save, share, change, next));
   picker = el('dialog', { id: 'rewind-picker' });
   picker.setAttribute('aria-label', 'Your picks');
   picker.onclose = () => { if (changed && dialog.open) { changed = false; play(); } }; // the page arrives again with the new picks
@@ -1504,16 +1588,19 @@ function build() {
   // A button or key press takes the hint away too, and does what it would have done.
   for (const type of ['pointerdown', 'keydown']) dialog.addEventListener(type, event => { if (!dialog.classList.contains('loading') && !tapHint.contains(event.target)) seeTaps(); }, true);
   dialog.onkeydown = event => {
-    if (event.target === count || shareBar.contains(event.target)) return; // the arrows choose from the menu
+    if (event.target === count || event.target.type === 'radio') return; // the arrows choose from the menu
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (side && pages[at]?.shot) { event.preventDefault(); return slide(side); }
     const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
     if (by) { event.preventDefault(); move(by); }
   };
   let wheeled = 0;
   dialog.onwheel = event => {
+    if (pages[at]?.shot && Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; // a trackpad scrolls the images itself
     event.preventDefault();
     if (Math.abs(event.deltaY) < 10 || event.timeStamp - wheeled < 700) return;
     wheeled = event.timeStamp;
-    move(Math.sign(event.deltaY));
+    (pages[at]?.shot ? slide : move)(Math.sign(event.deltaY));
   };
   document.body.append(dialog);
 }
@@ -1571,7 +1658,7 @@ async function open() {
   tapHint.hidden = true;
   sound.start();
   change.hidden = true;
-  shareBar.hidden = true;
+  screen(false);
   pages = [];
   at = 0;
   rolling = false;
@@ -1583,6 +1670,7 @@ async function open() {
   strip.replaceChildren();
   position.textContent = '';
   const data = yearData(state.films, state.latest, YEAR);
+  recall(data);
   const failed = await findAll(data.films, (done, all) => {
     if (mine !== opened) return;
     Object.assign(wait, { done, all });
@@ -1610,10 +1698,11 @@ async function open() {
   note = failed ? `${plural(failed, 'film')} couldn't be looked up. Close and open again to retry.` : '';
   dialog.classList.remove('loading');
   count.replaceChildren(...pages.map((page, i) => el('option', { value: i, textContent: NAMES[page.name] })));
-  strip.replaceChildren(...pages.map(() => el('i')));
+  strip.replaceChildren(...pages.filter(page => !page.shot).map(() => el('i')));
   count.disabled = false;
   tapHint.hidden = tapsKnown;
-  go(0);
+  const images = pages.findIndex(page => page.shot);
+  go(images >= 0 && reached().includes(upload) ? images : 0);
 }
 
 let menu, byline;
@@ -1696,28 +1785,66 @@ function roll(before, after, by, p) {
 
 function label() {
   const page = pages[at];
+  if (page.shot) reach();
   canvas.setAttribute('aria-label', page.alt);
   count.value = at;
-  position.textContent = `${at + 1} of ${pages.length}`;
+  position.textContent = `${at + 1} of ${strip.children.length}`;
   [...strip.children].forEach((part, i) => part.classList.toggle('on', i <= at));
   back.disabled = at === 0;
   next.disabled = at === pages.length - 1 && !page.months;
-  shareBar.hidden = !page.shot;
+  screen(Boolean(page.shot));
+  if (page.shot) drawGallery(page);
+  controls();
+}
+
+// The reel, or the save screen in its place.
+function screen(saving) {
+  dialog.classList.toggle('saving', saving);
+  saveScreen.hidden = !saving;
+  stage.hidden = saving;
+  replay.hidden = !saving;
+  // Only where the phone or browser can share a picture, as on the month page (D-25).
+  share.hidden = !saving || !navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
+  change.querySelector('span').textContent = saving ? 'Edit' : 'Picks';
+  back.hidden = next.hidden = saving;
+  (saving ? saveScreen.querySelector('.wrap') : stage).append(status);
+}
+
+// What depends on the page, or on the image in the middle.
+function controls() {
+  const page = pages[at];
   if (page.shot) {
-    shareCard.replaceChildren(...page.cards.map((text, i) => el('option', { value: i, textContent: text })));
-    shareCard.value = page.card();
-    shareBar.querySelector(`[value=${page.size()}]`).checked = true;
+    const [before, after] = saveScreen.querySelectorAll('.wrap > button');
+    before.disabled = page.card() === 0;
+    after.disabled = page.card() === page.cards.length - 1;
   }
   const missing = page.missing?.();
-  save.disabled = Boolean(missing);
+  save.disabled = share.disabled = Boolean(missing);
   status.textContent = missing ?? note;
   status.className = '';
   saved(false);
   const choices = page.picks?.() ?? [];
   change.hidden = !choices.length;
   // Filled-in picks are only a suggestion: the button says they can be changed.
-  change.innerHTML = `${icon('M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z')}${choices.some(c => c.value) ? 'Change picks' : 'Make picks'}`;
+  change.setAttribute('aria-label', choices.some(c => c.value) ? 'Change picks' : 'Make picks');
 }
+
+function drawGallery(page) {
+  const username = document.getElementById('showName').checked ? state.username : null;
+  gallery.replaceChildren(...page.cards.map((name, i) => {
+    const image = page.shot({ art: posters, username }, i, 2);
+    image.setAttribute('role', 'img');
+    image.setAttribute('aria-label', `${name}, ${page.size()}`);
+    return el('figure', {}, el('div', {}, image), el('figcaption', { textContent: `${name} · ${i + 1} of ${page.cards.length}` }));
+  }));
+  saveScreen.querySelector(`[value=${page.size()}]`).checked = true;
+  const shown = gallery.children[page.card()];
+  gallery.scrollLeft = shown.offsetLeft - gallery.firstChild.offsetLeft;
+}
+
+// Which image is in the middle, and moving one along.
+const centred = () => Math.max(0, Math.min(gallery.children.length - 1, Math.round(gallery.scrollLeft / (gallery.firstChild?.offsetWidth + 12 || 1))));
+const slide = by => gallery.children[centred() + by]?.scrollIntoView({ behavior: stillness() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
 
 // The person's own choices: a list of the page's slots, and a search for one of them.
 // Tapping a slot on the page goes straight to its search.
@@ -1753,6 +1880,7 @@ function choose(slot) {
     const results = el('div', { className: 'results' });
     const take = async value => {
       one.set(value);
+      keepPicks();
       changed = true;
       // While slots are still empty, go straight to the next: the page only plays once the picking is over.
       const empty = value && page.picks().filter(x => !x.value);
@@ -1811,6 +1939,8 @@ function go(to, from = 0) {
   const by = Math.sign(to - at);
   cancelAnimationFrame(frame);
   if (!by) { label(); return play(); }
+  // The save screen is not on the film: no reel movement in or out.
+  if (pages[at].shot || pages[to].shot) { sound.silence(); at = to; month = 0; label(); return play(); }
   sound.silence();
   const before = still(pages[at]);
   at = to;
@@ -1852,7 +1982,7 @@ function drag(target) {
     const by = Math.sign(dy) || 1, page = pages[at];
     if (page?.months && (by > 0 ? month === 0 : month === 1)) return; // the wall sorts itself instead
     cancelAnimationFrame(frame);
-    const neighbour = pages[at + by];
+    const neighbour = pages[at + by]?.shot ? undefined : pages[at + by];
     if (!pull || pull.by !== by) pull = { by, before: still(page), after: neighbour && still(neighbour, 0) };
     const height = Math.min(target.clientHeight, target.clientWidth * 16 / 9);
     // Past the first or last frame the reel only gives a little.
@@ -1866,6 +1996,7 @@ function drag(target) {
     start = pull = null;
     if (held) {
       if (held.after && (held.p > 0.2 || quick)) go(at + held.by, held.p);
+      else if (pages[at + held.by]?.shot && (held.p > 0.05 || quick)) go(at + held.by); // past the last page: the images
       else {
         rolling = true;
         animate(250, t => roll(held.before, held.after, held.by, held.p * (1 - t)), () => { rolling = false; paint(canvas); });
@@ -1883,12 +2014,29 @@ function drag(target) {
   };
 }
 
-function saveImage() {
-  // The finished page, even if it is still animating on screen.
+// The finished page, even if it is still animating on screen.
+function finished() {
   const page = pages[at], username = document.getElementById('showName').checked ? state.username : null;
-  (page.shot ? page.shot({ art: posters, username }) : still(page, Infinity, true)).toBlob(blob => {
+  const shot = page.shot ? page.shot({ art: posters, username }) : still(page, Infinity, true);
+  return { shot, name: `filmrolld-${YEAR}-${page.fileName?.() ?? page.name}.png` };
+}
+
+function shareImage() {
+  const { shot, name } = finished();
+  shot.toBlob(async blob => {
+    try {
+      await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] });
+    } catch (error) {
+      if (error.name !== 'AbortError') status.textContent = "Couldn't share. Save the image instead.";
+    }
+  });
+}
+
+function saveImage() {
+  const { shot, name } = finished();
+  shot.toBlob(blob => {
     if (!blob) { status.textContent = "Couldn't save the page. Try again."; return; }
-    const link = el('a', { href: URL.createObjectURL(blob), download: `filmrolld-${YEAR}-${page.fileName?.() ?? page.name}.png` });
+    const link = el('a', { href: URL.createObjectURL(blob), download: name });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     // A tick on the button; the sentence is only read out.
@@ -1904,5 +2052,5 @@ function saved(done) {
   if (done) {
     save.innerHTML = `${icon('M5 13l4 4L19 7')}Saved`;
     untick = setTimeout(() => saved(false), 2000);
-  } else save.textContent = 'Save image';
+  } else save.textContent = pages[at]?.shot ? 'Save image' : 'Save this page';
 }

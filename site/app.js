@@ -478,6 +478,7 @@ $('restart').onclick = () => {
   if (!confirm('Start over? Your changes will be lost.')) return;
   state = null;
   sessionStorage.removeItem(KEPT);
+  sessionStorage.removeItem('filmrolld-picks');
   location.reload();
 };
 
