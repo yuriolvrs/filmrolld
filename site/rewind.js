@@ -1907,6 +1907,9 @@ function label() {
 
 // The reel, or the save screen in its place.
 function screen(saving) {
+  // The save screen is silent; going back to the reel starts the music again.
+  if (saving) sound.stop();
+  else if (dialog.open) sound.start();
   dialog.classList.toggle('saving', saving);
   saveScreen.hidden = !saving;
   stage.hidden = saving;

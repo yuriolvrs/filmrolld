@@ -14,7 +14,7 @@ for (const kind of Object.keys(off)) {
 
 const level = () => {
   if (!ac) return;
-  bed.gain.value = off.music ? 0 : 0.5;
+  if (bed) bed.gain.value = off.music ? 0 : 0.5;
   master.gain.value = off.effects ? 0 : 1;
 };
 
@@ -132,8 +132,6 @@ export function start() {
     if (!Context) return;
     ac = new Context();
     master = gain(1, ac.destination); // effects
-    bed = gain(0.5, ac.destination); // music
-    level();
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -144,12 +142,17 @@ export function start() {
     document.addEventListener('visibilitychange', () => { document.hidden ? ac.suspend() : musicTimer && ac.resume(); });
   }
   ac.resume();
-  if (!musicTimer) music(ac.currentTime + 0.1);
+  if (!musicTimer) {
+    bed = gain(0, ac.destination); // music
+    level();
+    music(ac.currentTime + 0.1);
+  }
 }
 
 export function stop() {
   clearTimeout(musicTimer);
   musicTimer = 0;
+  bed?.disconnect(); // bars already scheduled would otherwise come back under the next start
   silence();
   ac?.suspend();
 }

@@ -73,21 +73,14 @@ function yearCard({ data, facts, films, people, art, yearKeys }) {
     const about = [facts.hours && plural(facts.hours, 'hour'), facts.genre && `mostly ${facts.genre.toLowerCase()}`].filter(Boolean).join(', ');
     let big = pick(108, 82, 62);
     const by = pick(70, 50, 36);
-    big = Math.min(big, big * (story ? 300 : 145) / wide(ctx, count, big));
+    big = Math.min(big, big * pick(160, 145, 145) / wide(ctx, count, big));
     disp(ctx, count, 30, by, big, { color: HI });
-    let under;
-    if (story) { // the height to give the count its own line
-      const y = by + big * 1.12 + 6;
-      disp(ctx, words, 30, y, 34);
-      const x = 30 + wide(ctx, words, 34) + 12;
-      write(ctx, about, x, y + 14, 12, { max: 330 - x });
-      under = y + 62;
-    } else {
-      const x = 30 + wide(ctx, count, big) + 14;
-      disp(ctx, words, x, by + big * 0.24, big * 0.36, { max: 330 - x });
-      write(ctx, about, x, by + big * 0.72, pick(0, 12, 10.5), { max: 330 - x });
-      under = by + big * 1.2 + pick(0, 6, 4);
-    }
+    const beside = 30 + wide(ctx, count, big) + 14;
+    const small = fit(ctx, [words], big * 0.52, 330 - beside);
+    // write() hangs letters 0.31 of their size below y, so this lines the tops up; the extra bit is because level tops look high.
+    disp(ctx, words, beside, by + (big - small) * 0.31 + big * 0.07, small, { max: 330 - beside });
+    write(ctx, about, beside, by + big * 0.8, pick(12, 12, 10.5), { max: 330 - beside });
+    const under = by + big * 1.2 + pick(14, 6, 4);
     // Bottom up: the people with their number one's portrait, then the films take what is left.
     const sides = [['actors', people.cast], ['directors', people.directors]].filter(([, list]) => list.length);
     const step = pick(17, 15, 13), size = pick(12, 11, 9.5), faceH = pick(90, 72, 57), faceW = faceH / 1.5;
