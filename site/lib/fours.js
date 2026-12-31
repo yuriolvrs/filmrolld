@@ -261,8 +261,8 @@ function releases(t, m, images) {
   t.heading(m, T + 22, 27, light ? navy : '#fff6d8', right, 400);
   let top = T + 34;
   if (picked.length) {
-    say(label(m, 'OUR FAVORITE', 'OUR FAVORITES'), 180, T + 43, 12, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
-    const w = m.size === 'square' ? 58 : posterWidth(m), h = w * 1.5, y = T + 53;
+    say(label(m, 'OUR FAVORITE', 'OUR FAVORITES'), 180, T + 43, 15, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
+    const w = m.size === 'square' ? 58 : posterWidth(m), h = w * 1.5, y = T + 56;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));
       t.shadowed(18, 12, () => rect(x - 4, y - 4, w + 8, h + 8, light ? navy : cream));

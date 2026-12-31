@@ -136,8 +136,23 @@ export function carpet(ctx, floor, bottom, light) {
 
 // A rental store's own unit: blue painted panels, thin yellow boards, two bays, cases side by side, a sign on top.
 // m: films, ratings, titles, max (the widest a case may be). A short month makes a shorter unit that stays on the floor.
+// The store's own sign, standing on the unit. Drawn 116 tall from top - 4, then shrunk to sit at top + 94.
+function logo(ctx, cx, top) {
+  ctx.save();
+  ctx.translate(cx, top + 94);
+  ctx.scale(0.8, 0.8);
+  ctx.translate(-cx, -(top + 112));
+  box(ctx, cx - 292, top - 4, 584, 116, '#1c46b8');
+  box(ctx, cx - 280, top + 6, 560, 96, '#ffd21f');
+  box(ctx, cx - 271, top + 15, 542, 78, '#14339a');
+  text(ctx, 'FILMROLLD', cx, top + 62, 56, { family: head, weight: 400, color: '#fff6d8', align: 'center', max: 500 });
+  shape(ctx, [[cx - 100, top + 70], [cx + 100, top + 70], [cx + 88, top + 89], [cx + 100, top + 108], [cx - 100, top + 108], [cx - 88, top + 89]], '#ee7b30');
+  text(ctx, 'VIDEO', cx, top + 99, 28, { family: head, weight: 400, color: '#fff6d8', align: 'center' });
+  ctx.restore();
+}
+
 export function unit(ctx, m, images, at) {
-  const { films } = m, side = 24, mid = 18, strip = 27, sign = 90, base = 42;
+  const { films } = m, side = 24, mid = 18, strip = 27, sign = 100, base = 42;
   const bay = (at.w - side * 2 - mid) / 2, room = at.h - sign - base;
   let best = { w: 0, cols: 2, rows: m.minRows ?? 2 };
   for (let cols = 2; cols <= 10; cols++) {
@@ -185,9 +200,7 @@ export function unit(ctx, m, images, at) {
   // The foot flares out towards the floor.
   shape(ctx, [[at.x, body + bodyH], [at.x + at.w, body + bodyH], [at.x + at.w + 18, body + bodyH + base], [at.x - 18, body + bodyH + base]], '#1c46b8');
   box(ctx, at.x - 9, body + bodyH, at.w + 18, 8, '#ffd21f');
-  box(ctx, at.x + 120, top, at.w - 240, sign - 9, '#ffd21f');
-  box(ctx, at.x + 129, top + 9, at.w - 258, sign - 27, '#14339a');
-  text(ctx, 'JUST RETURNED', at.x + at.w / 2, top + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+  logo(ctx, at.x + at.w / 2, top);
 }
 const rack = (ctx, m, images, at) => unit(ctx, m, images, { ...at, x: 40, w: 1000, h: at.h + 16 });
 
