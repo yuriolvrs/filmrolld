@@ -187,7 +187,7 @@ export function unit(ctx, m, images, at) {
   box(ctx, at.x - 9, body + bodyH, at.w + 18, 8, '#ffd21f');
   box(ctx, at.x + 120, top, at.w - 240, sign - 9, '#ffd21f');
   box(ctx, at.x + 129, top + 9, at.w - 258, sign - 27, '#14339a');
-  text(ctx, 'NEW RELEASES', at.x + at.w / 2, top + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+  text(ctx, 'JUST RETURNED', at.x + at.w / 2, top + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
 }
 const rack = (ctx, m, images, at) => unit(ctx, m, images, { ...at, x: 40, w: 1000, h: at.h + 16 });
 
@@ -397,7 +397,7 @@ function aisles(ctx, m, images, at) {
     ['FIVE STAR AISLE', '★★★★★', f => f.rating >= 5], ['FOUR STAR AISLE', '★★★★', f => f.rating >= 4 && f.rating < 5],
     ['THREE STAR AISLE', '★★★', f => f.rating >= 3 && f.rating < 4], ['BARGAIN BIN', 'BARGAIN', f => f.rating && f.rating < 3],
     ['NOT RATED', 'UNRATED', f => !f.rating],
-  ] : [['NEW RELEASES', 'NEW', () => true]])
+  ] : [['JUST RETURNED', 'RETURNED', () => true]])
     .map(([name, side, test], i) => ({ name, side, color: stripes[i], films: m.films.filter(test) })).filter(g => g.films.length);
   const inner = 900;
   let w = 200, strip = 34;
