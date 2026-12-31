@@ -1,9 +1,9 @@
 // The modern ticket images (D-62). Drawn like the cinema ones, in a 360-wide space. Dark and light
 // change the background; the tickets keep their colour.
 import { wrap, poster } from './grid.js';
-import { tall, sans, say, squeezed, short, box, round, stars, header, footer, best } from './cinema.js';
+import { tall, sans, say, box, round, stars, header, footer } from './cinema.js';
 
-export const MODERN_LAYOUTS = { pass: 'Poster pass', punched: 'Punched poster', wide: 'Black wide', black: 'Black upright', white: 'White upright', wallet: 'Wallet' };
+export const MODERN_LAYOUTS = { pass: 'Poster pass', punched: 'Punched poster', wide: 'Black wide', black: 'Black upright', white: 'White upright' };
 const barlow = "'Barlow Condensed', 'Libre Franklin', sans-serif";
 export const MODERN_FACE = { tall: barlow, tallWeight: 700, sans: barlow, weight: 600, title: 1 };
 
@@ -117,33 +117,6 @@ const upright = ([card, ink, date, dash]) => (ctx, m, images, frame) => {
   });
 };
 
-// A phone wallet: the month stacked up, the favorite's pass open underneath.
-function wallet(ctx, m, images, frame) {
-  const { T, B, story, light } = frame;
-  const { area } = page(ctx, m, frame, light ? backgrounds.light : ['#101216', '#fff', '#9aa0a8']);
-  const [first] = best(m), rest = m.films.filter(f => f !== first).reverse();
-  const tints = ['#e3d5ff', '#f7ecc4', '#dcf3e2', '#ffe0d6', '#d7e3ff'];
-  const open = story ? 138 : 100, room = area.h - open - 8;
-  const cols = room / rest.length < 10 ? 2 : 1, rows = Math.ceil(rest.length / cols);
-  const step = rows ? Math.min(23, room / rows) : 0, size = Math.min(13, step * 0.85), w = (320 - (cols - 1) * 6) / cols;
-  const top = area.y + (area.h - rows * step - open - 8) / 2;
-  rest.forEach((film, i) => {
-    const x = 20 + Math.floor(i / rows) * (w + 6), y = top + (i % rows) * step, base = y + step * 0.7;
-    round(ctx, x, y, w, step + 14, Math.min(12, step * 0.6), tints[i % 5]);
-    const rating = stars(m, film), edge = x + w - 8;
-    squeezed(ctx, film.title, x + 10, base, w - (cols > 1 ? 64 : 150), size, '#111');
-    if (rating) say(ctx, rating, edge - (cols > 1 ? 0 : 46), base, Math.min(10, size), '#111', { align: 'right', max: cols > 1 ? 44 : 60 });
-    if (cols === 1) say(ctx, day(m, film), edge, base, Math.min(11, size), '#111', { align: 'right' });
-  });
-  const y = top + rows * step + 8, ph = open - 24, pw = Math.round(ph * 2 / 3), left = 34 + pw + 14, width = 326 - left;
-  round(ctx, 20, y, 320, open, 14, '#f7f6f2');
-  poster(ctx, first, images.get(first), { x: 34, y: y + 12, w: pw, h: ph }, 0);
-  say(ctx, short(ctx, first.title, width, 19), left, y + (story ? 36 : 28), 19, '#111', { align: 'left' });
-  if (stars(m, first)) say(ctx, stars(m, first), left, y + (story ? 56 : 45), 14, '#111', { align: 'left' });
-  say(ctx, day(m, first), left, y + (story ? 73 : 59), 11, '#666', { align: 'left' });
-  barcode(ctx, left, y + open - (story ? 52 : 34), width, story ? 34 : 22, 3, '#111');
-}
-
 // A title over the foot of a poster that ends at `bottom`, on a shade so it reads.
 function posterTitle(ctx, film, x, width, bottom) {
   const shade = ctx.createLinearGradient(0, bottom - 34, 0, bottom);
@@ -201,5 +174,4 @@ export const MODERN_DRAW = {
   wide,
   black: upright(['#050506', '#fff', '#9aa0ac', '#fff6']),
   white: upright(['#fff', '#10131a', '#6b7383', '#aab2c0']),
-  wallet,
 };

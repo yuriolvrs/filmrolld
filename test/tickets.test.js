@@ -10,7 +10,7 @@ function fake() {
   const gradient = { addColorStop() {} };
   return new Proxy({}, {
     get: (seen, key) => seen[key] ?? (key === 'measureText' ? t => ({ width: String(t).length * 9, actualBoundingBoxAscent: 8 })
-      : key === 'createLinearGradient' ? () => gradient
+      : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => gradient
       : (...args) => {
         for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a), `${key} got ${a}`);
         if (key === 'arc') assert.ok(args[2] > 0, `arc radius ${args[2]}`);

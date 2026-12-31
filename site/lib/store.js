@@ -3,7 +3,8 @@
 import { starText, wrap, poster } from './grid.js';
 
 const head = "'Righteous', 'Libre Franklin', sans-serif", body = "'Saira Condensed', 'Libre Franklin', sans-serif";
-const till = "'VT323', monospace", marker = "'Patrick Hand', cursive";
+const marker = "'Patrick Hand', cursive";
+const saira = body;
 const NAVY = '#14225c', CREAM = '#f6ecd2', RED = '#a8231f', YELLOW = '#f2b632';
 const stripes = [YELLOW, '#ee7b30', '#d8402f', '#3f8fb0', '#7d6bb0'];
 
@@ -85,42 +86,105 @@ function dot(ctx, x, y, r, points, color) {
   ctx.fill();
 }
 
-// The rental chain's rack: a lit sign, white uprights, and each title on the strip along the shelf edge.
-function rack(ctx, m, images, at) {
-  const n = m.films.length, sign = 66, extra = 66;
-  let best = { w: 0 };
-  for (let cols = 3; cols <= 12; cols++) {
-    const rows = Math.ceil(n / cols), w = Math.min(968 / cols - 14, ((at.h - sign - 14) / rows - extra) / 1.5);
-    if (w > best.w) best = { w, cols, rows };
-  }
-  const { w, cols, rows } = best, h = w * 1.5;
-  const row = Math.min((at.h - sign - 14) / rows, h + extra + 60), height = sign + 14 + rows * row, top = at.y + (at.h - height) / 2;
-  box(ctx, 30, top, 1020, height, '#e9e7e0');
-  box(ctx, 46, top + sign, 988, height - sign - 14, '#0b1234');
-  box(ctx, 30, top, 1020, sign, '#0b0b0f');
-  text(ctx, 'NEW RELEASES', 540, top + 49, 46, { family: head, weight: 400, color: YELLOW, align: 'center' });
-  const slot = 968 / cols;
-  for (let r = 0; r < rows; r++) {
-    const films = m.films.slice(r * cols, (r + 1) * cols), floor = top + sign + (r + 1) * row - 46, x0 = 540 - films.length * slot / 2;
-    box(ctx, 46, floor, 988, 8, '#ffffff');
-    box(ctx, 46, floor + 8, 988, 34, '#2b6fd6');
-    box(ctx, 46, floor + 42, 988, 4, '#0007');
-    films.forEach((film, i) => {
-      const x = x0 + i * slot + (slot - w) / 2, y = floor - h;
-      dvd(ctx, film, images.get(film), x, y, w, h);
-      if (m.titles !== false) paragraph(ctx, film.title, x0 + i * slot + slot / 2, floor + 32, slot - 10, Math.min(23, w * 0.16), 1, { color: '#fff', align: 'center' });
-      if (!m.ratings || !film.rating) return;
-      const s = Math.max(30, w * 0.34);
-      ctx.save();
-      ctx.translate(x + w - s * 0.5, y + s * 0.5);
-      ctx.rotate(((r * cols + i) % 2 ? 1 : -1) * 0.14);
-      dot(ctx, 0, 0, s * 0.62, 0, YELLOW);
-      text(ctx, String(film.rating), 0, s * 0.18, s * 0.6, { family: head, weight: 400, color: NAVY, align: 'center' });
-      text(ctx, 'STARS', 0, s * 0.44, s * 0.24, { color: NAVY, align: 'center' });
-      ctx.restore();
-    });
+// The round yellow star sticker, stuck on a little crooked.
+export function sticker(ctx, cx, cy, s, rating, i) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((i % 2 ? 1 : -1) * 0.14);
+  dot(ctx, 0, 0, s * 0.62, 0, YELLOW);
+  text(ctx, String(rating), 0, s * 0.18, s * 0.6, { family: head, weight: 400, color: NAVY, align: 'center' });
+  text(ctx, 'STARS', 0, s * 0.44, s * 0.24, { color: NAVY, align: 'center' });
+  ctx.restore();
+}
+// A case facing out: the sleeve in its clear plastic clamshell, with the light catching one corner.
+function clamshell(ctx, film, img, x, floor, w) {
+  const h = w * 1.5, y = floor - h - 2.4;
+  box(ctx, x - 2.4, y - 2.4, w + 4.8, h + 4.8, '#e9edf5');
+  poster(ctx, film, img, { x, y, w, h }, 0);
+  shape(ctx, [[x, y], [x + w * 0.55, y], [x, y + h * 0.62]], '#ffffff17');
+}
+const spine = ['#0b0b0f', '#d8402f', CREAM, '#2b6fd6', '#0b0b0f', '#f2b632'];
+// Room left on a shelf holds tapes turned spine out, as it would in the store.
+function spines(ctx, from, to, floor, h, seed) {
+  for (let k = 0, x = from; x < to - 12; k++) {
+    const w = 13 + (k * 7 + seed) % 3 * 3, tall = h - (k * 5 + seed * 3) % 5 * 3;
+    box(ctx, x, floor - tall, w - 2, tall, spine[(k + seed * 2) % spine.length]);
+    box(ctx, x + 3, floor - tall * 0.72, w - 8, tall * 0.42, '#ffffff66');
+    x += w;
   }
 }
+// A painted upright, lighter down its middle.
+function panel(ctx, x, y, w, h) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#14339a');
+  g.addColorStop(0.5, '#2b5cd8');
+  g.addColorStop(1, '#122c85');
+  box(ctx, x, y, w, h, g);
+}
+function shade(ctx, x, y, w, h) {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#000b');
+  g.addColorStop(1, '#0000');
+  box(ctx, x, y, w, h, g);
+}
+// The store carpet, from `floor` down to the stripes.
+export function carpet(ctx, floor, bottom, light) {
+  box(ctx, 0, floor, 1080, bottom - floor, light ? '#26345e' : '#070a1c');
+  for (let k = 0; k < 220; k++) box(ctx, (k * 161.1) % 1080, floor + (k * 87.9) % Math.max(1, bottom - floor - 3), 4, 3, k % 3 ? '#ffffff22' : '#f2b63255');
+}
+
+// A rental store's own unit: blue painted panels, thin yellow boards, two bays, cases side by side, a sign on top.
+// m: films, ratings, titles.
+export function unit(ctx, m, images, at) {
+  const { films } = m, side = 24, mid = 18, strip = 27, sign = 90, base = 42;
+  const bay = (at.w - side * 2 - mid) / 2, body = at.y + sign, bodyH = at.h - sign - base;
+  let best = { w: 0, cols: 3, rows: 1 };
+  for (let cols = 3; cols <= 10; cols++) {
+    const rows = Math.max(1, Math.ceil(films.length / (cols * 2)));
+    const w = Math.min((bay - 9) / cols - 4.5, (bodyH / rows - strip - 12) / 1.5);
+    if (w > best.w) best = { w, cols, rows };
+  }
+  const { w, cols } = best, h = w * 1.5, slot = bay / cols;
+  // A short month still fills the unit: the spare shelves hold spines.
+  const rows = Math.max(best.rows, Math.floor(bodyH / (h + strip + 36))), tier = bodyH / rows;
+  box(ctx, at.x, body - 12, at.w, bodyH + 12, '#1c46b8');
+  const bays = [at.x + side, at.x + side + bay + mid];
+  for (const x of bays) box(ctx, x, body, bay, bodyH, '#111d4e');
+  for (let r = 0; r < rows; r++) {
+    const floor = body + (r + 1) * tier - strip;
+    bays.forEach((x0, b) => {
+      shade(ctx, x0, floor - tier + strip, bay, 27);
+      for (let c = 0; c < cols; c++) {
+        const film = films[r * cols * 2 + b * cols + c];
+        if (film) clamshell(ctx, film, images.get(film), x0 + c * slot + (slot - w) / 2, floor, w);
+        else spines(ctx, x0 + c * slot, x0 + (c + 1) * slot, floor, h, c);
+      }
+      box(ctx, x0, floor, bay, 4, '#fff3a8');
+      box(ctx, x0, floor + 4, bay, strip - 7, '#ffd21f');
+      box(ctx, x0, floor + strip - 3, bay, 4, '#b98d00');
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols * 2 + b * cols + c, film = films[i], cx = x0 + c * slot + slot / 2;
+        if (!film) continue;
+        if (m.titles !== false) {
+          ctx.font = `700 15px ${saira}`;
+          let title = film.title;
+          while (title.length > 3 && ctx.measureText(title).width > slot - 9) title = `${title.slice(0, -2).trimEnd()}…`;
+          text(ctx, title, cx, floor + 19, 15, { color: '#0a1440', align: 'center', max: slot - 6 });
+        }
+        const s = Math.max(27, w * 0.34);
+        if (m.ratings && film.rating) sticker(ctx, cx + w / 2 - s * 0.38, floor - h + s * 0.45, s, film.rating, i);
+      }
+    });
+  }
+  for (const [x, wide] of [[at.x, side], [at.x + side + bay, mid], [at.x + at.w - side, side]]) panel(ctx, x, body - 12, wide, bodyH + 12);
+  // The foot flares out towards the floor.
+  shape(ctx, [[at.x, body + bodyH], [at.x + at.w, body + bodyH], [at.x + at.w + 18, body + bodyH + base], [at.x - 18, body + bodyH + base]], '#1c46b8');
+  box(ctx, at.x - 9, body + bodyH, at.w + 18, 8, '#ffd21f');
+  box(ctx, at.x + 120, at.y, at.w - 240, sign - 9, '#ffd21f');
+  box(ctx, at.x + 129, at.y + 9, at.w - 258, sign - 27, '#14339a');
+  text(ctx, 'NEW RELEASES', at.x + at.w / 2, at.y + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+}
+const rack = (ctx, m, images, at) => unit(ctx, m, images, { ...at, x: 40, w: 1000, h: at.h + 16 });
 
 // The poster's most telling colour: the commonest one, with a bias towards the colourful.
 const tints = new WeakMap();
@@ -168,7 +232,9 @@ function tapes(ctx, m, images, at) {
   const n = m.films.length, cols = n > 18 ? 2 : 1, per = Math.ceil(n / cols);
   const step = Math.min(108, at.h / per), h = step - 5, w = cols === 1 ? 920 : 498, top = at.y + (at.h - per * step) / 2;
   m.films.forEach((film, i) => {
-    const x = (cols === 1 ? 80 : 36 + Math.floor(i / per) * 510) + [-9, 6, -3, 10, 0][i % 5], y = top + (i % per) * step;
+    const x = (cols === 1 ? 80 : 36 + Math.floor(i / per) * 510) + [-9, 6, -3, 10, 0][i % 5];
+    // Counted up from the bottom, so a shorter column sits on the same surface as its neighbour.
+    const column = Math.floor(i / per), y = top + (per - Math.min(per, n - column * per) + i % per) * step;
     const rgb = tint(images.get(film)), on = (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]) / 255 > 0.55 ? '#121212' : '#ffffff';
     box(ctx, x, y, w, h, '#c9d2e6');
     box(ctx, x + 2, y + 2, w - 4, h - 4, '#1a1a22');
@@ -196,7 +262,7 @@ export const daysLate = (year, month0, today) =>
 function receipt(ctx, m, images, at) {
   const n = m.films.length, x = 140, w = 800, l = x + 46, r = x + w - 46;
   const cols = n > 22 ? 2 : 1, per = Math.ceil(n / cols), fixed = m.ratings ? 20 : 16;
-  const lh = Math.min(46, (at.h - 40) / (fixed + per)), fs = lh * 1.08;
+  const lh = Math.min(46, (at.h - 40) / (fixed + per)), fs = lh * 0.76, till = "'Libre Franklin', sans-serif";
   const h = lh * (fixed + per) + 40, y = at.y + (at.h - h) / 2;
   box(ctx, x, y, w, h, '#f5f6f7');
   // Torn top and bottom edges, in the background colour.
@@ -206,11 +272,11 @@ function receipt(ctx, m, images, at) {
   }
   let line = y + 20 + lh * 0.75;
   const put = (value, px = 540, align = 'center', max = r - l, size = fs, row = line) =>
-    text(ctx, value, px, row, size, { family: till, weight: 400, color: '#33313f', align, max });
+    text(ctx, value, px, row, size, { family: till, weight: 600, color: '#33313f', align, max });
   const next = (by = 1) => { line += lh * by; };
   const centred = value => { put(value); next(); };
   const row = (label, value) => { put(label, l, 'left'); put(value, r, 'right'); next(); };
-  const stars = () => { ctx.font = `400 ${fs}px ${till}`; centred('*'.repeat(Math.floor((r - l) / ctx.measureText('*').width))); };
+  const stars = () => { ctx.font = `600 ${fs}px ${till}`; centred('*'.repeat(Math.floor((r - l) / ctx.measureText('*').width))); };
   const num = String(n).padStart(5, '0');
   put(`Receipt Number: ${m.year}-${num}`, r, 'right');
   next(1.3);
@@ -224,12 +290,16 @@ function receipt(ctx, m, images, at) {
   m.films.forEach((film, i) => {
     const col = Math.floor(i / per), cx = l + col * column, cy = line + (i % per) * lh, size = cols === 2 ? fs * 0.82 : fs;
     const gap = col < cols - 1 ? 24 : 0, rating = m.ratings ? starText(film.rating) : '', starSize = cols === 2 ? size * 0.8 : size;
-    ctx.font = `400 ${starSize}px ${till}`;
+    ctx.font = `600 ${starSize}px ${till}`;
     const taken = rating ? Math.min(ctx.measureText(rating).width, column * 0.3) : 0;
-    ctx.font = `400 ${size}px ${till}`;
-    // The till font is fixed width, so the space left is a character count: cut there instead of squeezing.
-    const room = column - gap - taken - 10, chars = Math.floor(room / ctx.measureText('M').width), name = film.title.toUpperCase();
-    put(name.length > chars ? `${name.slice(0, chars - 3).trimEnd()}...` : name, cx, 'left', room, size, cy);
+    ctx.font = `600 ${size}px ${till}`;
+    const room = column - gap - taken - 10;
+    let name = film.title.toUpperCase();
+    if (ctx.measureText(name).width > room) {
+      while (name.length > 1 && ctx.measureText(`${name}...`).width > room) name = name.slice(0, -1).trimEnd();
+      name += '...';
+    }
+    put(name, cx, 'left', room, size, cy);
     if (rating) put(rating, cx + column - gap, 'right', taken, starSize, cy);
   });
   next(per);
@@ -316,7 +386,7 @@ function pick(ctx, m, images, at) {
   });
 }
 
-// Each aisle is a shelving unit: end panels, pegboard back, a strip per shelf, other stock filling the gaps.
+// Each aisle is its own painted unit, with its sign, a board per shelf and other stock filling the gaps.
 function aisles(ctx, m, images, at) {
   const groups = (m.ratings ? [
     ['FIVE STAR AISLE', '★★★★★', f => f.rating >= 5], ['FOUR STAR AISLE', '★★★★', f => f.rating >= 4 && f.rating < 5],
@@ -324,7 +394,7 @@ function aisles(ctx, m, images, at) {
     ['NOT RATED', 'UNRATED', f => !f.rating],
   ] : [['NEW RELEASES', 'NEW', () => true]])
     .map(([name, side, test], i) => ({ name, side, color: stripes[i], films: m.films.filter(test) })).filter(g => g.films.length);
-  const inner = 900, strip = 34, muted = ['#3a4a7a', '#6b3f4c', '#4d6a63', '#7a6a45', '#4a3f6b', '#565f70'];
+  const inner = 900, strip = 34;
   let w = 200;
   const per = () => Math.max(1, Math.floor(inner / (w + 12)));
   const height = () => groups.reduce((sum, g) => sum + 56 + Math.ceil(g.films.length / per()) * (w * 1.5 + strip + 14) + 34, 0);
@@ -333,40 +403,34 @@ function aisles(ctx, m, images, at) {
   let y = at.y + (at.h - height()) / 2;
   for (const g of groups) {
     const rows = Math.ceil(g.films.length / per()), uy = y + 56, uh = rows * (h + strip + 14) + 12;
-    box(ctx, 40, uy, 1000, uh, '#0b1234');
-    for (let py = uy + 12; py < uy + uh - 8; py += 22) for (let px = 100; px < 990; px += 22) box(ctx, px, py, 4, 4, '#1d2a5c');
+    box(ctx, 40, uy, 1000, uh, '#111d4e');
     for (let r = 0; r < rows; r++) {
       const films = g.films.slice(r * per(), (r + 1) * per()), floor = uy + 10 + r * (h + strip + 14) + h;
       const x0 = 540 - (films.length * (w + 12) - 12) / 2;
+      shade(ctx, 84, floor - h - 14, 912, 24);
       // Spines of everyone else's films, either side of yours.
-      for (const [from, to] of [[96, x0 - 14], [1080 - x0 + 14, 984]]) for (let x = from, i = r; x + 18 <= to; i++) {
-        const sw = 10 + (i * 7) % 8, sh = h * (0.82 + (i % 3) * 0.05);
-        box(ctx, x, floor - sh, sw, sh, muted[(i * 5) % muted.length]);
-        box(ctx, x + 2, floor - sh + 8, sw - 4, sh * 0.16, '#ffffff33');
-        x += sw + 2;
-      }
-      films.forEach((film, i) => dvd(ctx, film, images.get(film), x0 + i * (w + 12), floor - h, w, h));
-      box(ctx, 84, floor, 912, 7, '#ffffff');
-      box(ctx, 84, floor + 7, 912, strip - 7, g.color);
-      if (w >= 70 && m.titles !== false) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 27, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
+      spines(ctx, 90, x0 - 10, floor, h, r);
+      spines(ctx, 1080 - x0 + 14, 990, floor, h, r + 1);
+      films.forEach((film, i) => clamshell(ctx, film, images.get(film), x0 + i * (w + 12), floor, w));
+      box(ctx, 84, floor, 912, 4, '#fff3a8');
+      box(ctx, 84, floor + 4, 912, strip - 8, '#ffd21f');
+      box(ctx, 84, floor + strip - 4, 912, 5, '#b98d00');
+      if (w >= 70 && m.titles !== false) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 25, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
     }
     for (const x of [40, 996]) {
-      box(ctx, x, uy - 8, 44, uh + 20, g.color);
-      box(ctx, x + 6, uy - 2, 32, uh + 8, '#0002');
+      panel(ctx, x, uy - 8, 44, uh + 16);
+      box(ctx, x + 6, uy, 32, uh - 2, g.color);
       ctx.save();
       ctx.translate(x + 22, uy + uh / 2);
       ctx.rotate(-Math.PI / 2);
-      text(ctx, g.side, 0, 10, 28, { color: NAVY, align: 'center', max: uh - 8 });
+      text(ctx, g.side, 0, 10, 28, { color: NAVY, align: 'center', max: uh - 12 });
       ctx.restore();
     }
-    box(ctx, 40, uy + uh, 1000, 12, '#05070f');
-    box(ctx, 360, y, 4, 12, '#9aa6b2');
-    box(ctx, 716, y, 4, 12, '#9aa6b2');
-    box(ctx, 300, y + 8, 480, 48, g.color);
-    ctx.strokeStyle = CREAM;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(306, y + 14, 468, 36);
-    text(ctx, g.name, 540, y + 43, 30, { family: head, weight: 400, color: NAVY, align: 'center' });
+    shape(ctx, [[40, uy + uh], [1040, uy + uh], [1052, uy + uh + 18], [28, uy + uh + 18]], '#1c46b8');
+    box(ctx, 34, uy + uh, 1012, 6, '#ffd21f');
+    box(ctx, 300, y + 2, 480, 54, '#ffd21f');
+    box(ctx, 308, y + 10, 464, 38, '#14339a');
+    text(ctx, g.name, 540, y + 40, 30, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
     y = uy + uh + 34;
   }
 }

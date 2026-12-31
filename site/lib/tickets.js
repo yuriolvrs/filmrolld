@@ -1,17 +1,18 @@
 // The cinema ticket images (D-42). Drawn in a 1080-wide space, so sizes are output pixels.
 import { SIZES, SCALE, starText, wrap, poster } from './grid.js';
-import { STORE_DRAW } from './store.js';
+import { STORE_DRAW, carpet } from './store.js';
+import { FOURS, drawFours } from './fours.js';
 import { CINEMA_LAYOUTS, drawCinema } from './cinema.js';
 import { MODERN_LAYOUTS, MODERN_DRAW, MODERN_FACE } from './modern.js';
 
 export const TICKETS = {
   roll: 'Ticket roll', stubs: 'Stub collection', golden: 'Golden ticket', printed: 'Printed tickets', upright: 'Upright stubs',
-  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS, ...MODERN_LAYOUTS,
+  card: 'Loyalty card', rack: 'Store rack', tapes: 'Tape stack', receipt: 'Receipt', pick: 'Staff pick', aisles: 'Aisles', ...CINEMA_LAYOUTS, ...MODERN_LAYOUTS, ...FOURS,
 };
 // Layouts whose titles can be switched, and whether they start on.
 export const TITLED = {
   roll: true, stubs: true, printed: true, upright: true, card: true, rack: true, aisles: true, counter: true,
-  wide: true, black: true, white: true, pass: false, punched: false, clean: false, row: false,
+  wide: true, black: true, white: true, releases: true, pass: false, punched: false, clean: false, row: false,
 };
 const inStore = layout => layout === 'card' || layout in STORE_DRAW;
 
@@ -33,8 +34,7 @@ const faces = {
 };
 let { sans, tall } = faces.office;
 const hand = "'Caveat', cursive";
-// The video store's small print looks like it came off the till.
-const till = "'VT323', monospace";
+const small = "'Libre Franklin', sans-serif";
 
 // Random paper colours. A match with the ticket beside or above gets one more roll, so it still happens now and then.
 export function colours(n, cols, seed) {
@@ -185,7 +185,7 @@ function stubs(ctx, m, images, box) {
       text(ctx, [film.day, m.ratings && starText(film.rating)].filter(Boolean).join(' · '), x + w / 2, top + tall + sub,
         { size: sub, color: INK, align: 'center', max: w - 10 });
       ctx.restore();
-      turned(ctx, x + w / 2, y, jitter(m.seed, i, 9.7) * 8, () => { ctx.fillStyle = '#b9bdc488'; ctx.fillRect(x + w / 2 - 30, y - 12, 60, 24); });
+      if (!m.noTape) turned(ctx, x + w / 2, y, jitter(m.seed, i, 9.7) * 8, () => { ctx.fillStyle = '#b9bdc488'; ctx.fillRect(x + w / 2 - 30, y - 12, 60, 24); });
     });
   });
 }
@@ -460,8 +460,25 @@ function upright(ctx, m, images, box) {
 
 const DRAW = { roll, stubs, card, golden, printed, upright, ...STORE_DRAW };
 
+// Views carry the day of the watch and keep a link back to the film.
+const views = (films, images) => {
+  const view = films.map(film => Object.assign(Object.create(film), { day: Number(film.watchedDate.slice(8, 10)), source: film }));
+  return [view, new Map(view.map(v => [v, images.get(v.source)]))];
+};
+function fours(ctx, m, images) {
+  const [view, art] = views(m.films, images), k = (m.scale ?? SCALE) / SCALE;
+  drawFours(ctx, { ...m, films: view }, art, (rest, box) => {
+    ({ sans, tall } = faces.office);
+    ctx.save();
+    ctx.scale(1 / 3, 1 / 3);
+    stubs(ctx, { ...m, films: rest, k, titles: false, noTape: true }, art, { x: box.x * 3, y: box.y * 3, w: box.w * 3, h: box.h * 3 });
+    ctx.restore();
+  });
+}
+
 // m is what drawGrid takes, plus seed (the colour shuffle). Each film needs watchedDate.
 export function drawTickets(ctx, m, images) {
+  if (m.layout in FOURS) return fours(ctx, m, images);
   if (m.layout in CINEMA_LAYOUTS) return drawCinema(ctx, m, images);
   if (m.layout in MODERN_LAYOUTS) return drawCinema(ctx, m, images, MODERN_DRAW[m.layout], MODERN_FACE);
   const video = inStore(m.layout), c = (video ? store : themes)[m.theme], H = SIZES[m.size] * SCALE, edge = m.size === 'story' ? 135 : 44; // D-36
@@ -469,8 +486,11 @@ export function drawTickets(ctx, m, images) {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = 'alphabetic';
   ({ sans, tall } = faces[video ? 'store' : 'office']);
-  ctx.fillStyle = c.bg;
+  // The store's shelving layouts stand on its carpet, against its wall.
+  const floored = m.layout === 'rack' || m.layout === 'aisles';
+  ctx.fillStyle = floored ? (m.theme === 'light' ? '#f6ecd2' : '#0b1030') : c.bg;
   ctx.fillRect(0, 0, 1080, H);
+  if (floored) carpet(ctx, H - edge - 66, H - Math.round(edge * 0.15) * 3, m.theme === 'light');
   // Video store stripes, like an old tape sleeve, above the title and under the footer.
   if (video) ['#f2b632', '#ee7b30', '#d8402f'].forEach((color, i) => {
     const band = Math.round(edge * 0.15);
@@ -481,18 +501,15 @@ export function drawTickets(ctx, m, images) {
 
   const numbers = [m.count, m.ratings && m.average && `average ${m.average} of 5`, m.pageCount > 1 && `${m.page}/${m.pageCount}`].filter(Boolean).join(' · ');
   text(ctx, `${m.month} ${m.year} Recap`.toUpperCase(), 540, edge + 96, { size: video ? 84 : 112, family: tall, weight: 400, color: c.fg, align: 'center', max: 1000 });
-  const small = video ? { family: till, weight: 400 } : {};
-  text(ctx, numbers, 540, edge + 160, { ...small, size: video ? 52 : 44, color: c.fg, align: 'center', max: 1000 });
-  const foot = H - edge - 8, address = 'filmrolld.pages.dev';
+  const print = video ? { family: small, weight: 700 } : {};
+  text(ctx, numbers, 540, edge + 160, { ...print, size: video ? 36 : 44, color: c.fg, align: 'center', max: 1000 });
+  const foot = H - edge - 8, address = 'filmrolld.pages.dev', footInk = floored ? '#fff' : c.fg;
   // The loyalty card has the name written on it.
   const name = m.layout === 'card' ? null : m.username;
-  if (name) text(ctx, name, 40, foot, { ...small, size: video ? 48 : 40, color: c.fg, max: 500 });
-  text(ctx, address, name || m.layout === 'card' ? 1040 : 540, foot, { ...small, size: video ? 48 : 40, color: c.fg, align: name || m.layout === 'card' ? 'right' : 'center' });
+  if (name) text(ctx, name, 40, foot, { ...print, size: video ? 34 : 40, color: footInk, max: 500 });
+  text(ctx, address, name || m.layout === 'card' ? 1040 : 540, foot, { ...print, size: video ? 34 : 40, color: footInk, align: name || m.layout === 'card' ? 'right' : 'center' });
 
-  const films = m.films.map(f => ({ film: f, day: Number(f.watchedDate.slice(8, 10)) }));
-  // The images map and the favorite are keyed by the film itself, so pass views that keep that link.
-  const view = films.map(({ film, day }) => Object.assign(Object.create(film), { day, source: film }));
-  const art = new Map(view.map(v => [v, images.get(v.source)]));
+  const [view, art] = views(m.films, images);
   const colors = { bg: c.bg, paper: c.paper, star: m.theme === 'dark' ? '#f2b632' : '#a8231f' };
   DRAW[m.layout](ctx, { ...m, ...colors, k, films: view, favorite: view.find(v => v.source === m.favorite) }, art, { x: 40, y: edge + 200, w: 1000, h: H - edge * 2 - 270 });
 }

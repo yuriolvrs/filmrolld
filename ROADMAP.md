@@ -4,7 +4,7 @@ This file answers "where are we at", "what's next" and "what's left". Update it 
 
 ## Status
 
-- Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Four Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
+- Now: live at filmrolld.pages.dev with five Diary layouts, five Paper tickets (the two newest, and Poster pass and Punched poster in Modern tickets, not yet tried on a phone) and six Video store layouts. Four Cinema layouts are live too. Three more Modern tickets layouts are live too, and each group has its own fonts (D-65). Neither Cinema nor Modern tickets has been tried on a phone. The owner confirmed saving works, and sharing works on iPad Safari (2026-12-27).
 - Next: the remaining layouts. Also open for release: the test plan (the design audit is done). 2026 Rewind (D-24, the year recap) is being built early: 21 film reel frames with animations (D-79 to D-84) are on for everyone after an upload (D-83), not yet checked on a phone. Next: owner's checks, then the share images.
 - Target: friends can try it by 2026-12-30.
 - Waiting on the owner: nothing now. For the year recap: a Cloudflare sign-in for the model test.
@@ -61,7 +61,9 @@ Done when: the owner would post it.
 - [ ] Calendar, dark and light (own group or a Diary variant: not decided)
 - [x] Video store shelf (Store rack), tape stack, receipt, staff pick and aisles (D-57)
 - [x] Cinema tickets group: ticket roll, stub collection, loyalty card, golden ticket (D-42, D-43)
-- [x] Modern tickets group: black wide, black, white, wallet (D-64); not yet tried on a phone
+- [x] Modern tickets group: black wide, black, white (D-64); Wallet removed (D-111). Not yet tried on a phone
+- [x] A four-favorites layout for each group besides Diary (D-112): built, not yet tried on a phone or pushed
+- [x] Video store: Store rack and Aisles redrawn as painted store units on a carpet, pixel font replaced, Tape stack columns share one surface (D-113); not yet tried on a phone or pushed
 - [x] Paper tickets: printed tickets with black and white posters (D-69); not yet tried on a phone
 - [x] Cinema group: lobby, marquee, ticket counter, vending machine (D-63); not yet tried on a phone
 - [ ] Optional hours and top genre

@@ -56,7 +56,7 @@ const sans = "'Libre Franklin', system-ui, sans-serif";
 // which use Libre Franklin only.
 const UI = ["400 20px 'Libre Franklin'", "600 20px 'Libre Franklin'", "700 20px 'Libre Franklin'", "800 20px 'Libre Franklin'"];
 const OFFICE = ["400 20px 'League Gothic'", "600 20px 'Asap Condensed'", "700 20px 'Asap Condensed'"];
-const STORE = ["400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'", "400 20px 'VT323'"];
+const STORE = ["400 20px 'Righteous'", "600 20px 'Saira Condensed'", "700 20px 'Saira Condensed'"];
 const LETTERING = ["400 20px 'Anton'", "700 20px 'Orbitron'", "400 20px 'Chewy'", "400 20px 'Patrick Hand'", "700 20px 'Courier Prime'",
   "700 20px 'Playfair Display'", "700 20px 'Dancing Script'", "400 20px 'Creepster'", "400 20px 'Rye'"];
 const MODERN = ["600 20px 'Barlow Condensed'", "700 20px 'Barlow Condensed'"];
@@ -64,7 +64,8 @@ const CINEMA = ["400 20px 'Limelight'", "400 20px 'Anton'"];
 const extra = {
   roll: OFFICE, stubs: OFFICE, golden: OFFICE, printed: OFFICE, upright: OFFICE, rack: STORE, aisles: STORE,
   lobby: CINEMA, marquee: CINEMA, counter: CINEMA, vending: CINEMA,
-  wide: MODERN, black: MODERN, white: MODERN, wallet: MODERN, pass: MODERN, punched: MODERN,
+  wide: MODERN, black: MODERN, white: MODERN, pass: MODERN, punched: MODERN,
+  bedroom: OFFICE, framed: MODERN, cases: CINEMA, releases: STORE,
   card: [...STORE, "700 20px 'Caveat'"], tapes: [...STORE, ...LETTERING],
   receipt: STORE, pick: [...STORE, "400 20px 'Patrick Hand'"],
 };

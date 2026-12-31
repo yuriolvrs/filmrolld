@@ -1,6 +1,7 @@
 // Draws the image and the layout thumbnails, and saves or shares them.
 import { LAYOUTS, SIZES, SCALE, fontsFor, pages, drawGrid } from './lib/grid.js';
 import { TICKETS, drawTickets } from './lib/tickets.js';
+import { FOURS } from './lib/fours.js';
 import { stats, filmKey } from './lib/films.js';
 import { yearData } from './lib/rewind.js';
 import { shareCards } from './share.js';
@@ -23,6 +24,8 @@ function image(url) {
   return loaded.get(url);
 }
 
+// Layouts whose picks lead the first image.
+const leads = layout => layout === 'row' || layout in FOURS;
 let current = null; // { films, month, username, favorite, review, faves, screens, shuffle }
 let frame = 0, run = 0, look = '', later = 0;
 
@@ -76,7 +79,7 @@ async function render() {
     (of in TICKETS ? drawTickets : drawGrid)(canvas.getContext('2d'), {
       scale, layout: of, size, theme,
       month: date.toLocaleDateString('en', { month: 'long' }), year: date.getFullYear(),
-      films: (of === 'row' ? front : chunks)[i], page: i + 1, pageCount: chunks.length,
+      films: (leads(of) ? front : chunks)[i], page: i + 1, pageCount: chunks.length,
       count: s.watches === s.films ? `${s.films} ${s.films === 1 ? 'film' : 'films'}` : `${s.watches} watches, ${s.films} films`,
       average: s.average ? s.average.toFixed(1) : '',
       fiveStars: films.filter(f => f.rating === 5).length,
@@ -89,7 +92,7 @@ async function render() {
     return canvas;
   };
 
-  const canvases = (layout === 'row' ? front : chunks).map((chunk, i) => {
+  const canvases = (leads(layout) ? front : chunks).map((chunk, i) => {
     const canvas = draw(document.createElement('canvas'), layout, i, SCALE);
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.length} ${chunk.length === 1 ? 'film' : 'films'}`);

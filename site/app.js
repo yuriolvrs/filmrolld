@@ -6,6 +6,7 @@ import { showRewind } from './rewind.js';
 import { fade } from './motion.js';
 import { pack, unpack } from './lib/keep.js';
 import { TITLED } from './lib/tickets.js';
+import { FOURS } from './lib/fours.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -73,6 +74,8 @@ const ranked = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ??
 const best = films => ranked(films)[0];
 // Layouts that take several picks. Until any are tapped, the highest rated fill them, each film once.
 const picks = { row: { key: 'faves', max: 4, word: 'Four' }, counter: { key: 'screens', max: 3, word: 'Three' } };
+// Every group's favorites layout shares the Diary one's picks.
+for (const layout of Object.keys(FOURS)) picks[layout] = picks.row;
 const pickedFor = ({ key, max }, films) => (state[key]?.[$('month').value]
   ?? ranked(films).filter((f, i, all) => all.findIndex(g => filmKey(g) === filmKey(f)) === i).slice(0, max)).filter(f => films.includes(f));
 
@@ -315,23 +318,23 @@ function draw() {
   if (focused !== document.activeElement && focused?.isConnected) focused.focus({ preventScroll: true });
 
   const layout = document.querySelector('input[name=layout]:checked').value;
-  const isFavorite = ['fav', 'golden', 'pick', 'vending', 'wallet'].includes(layout);
+  const isFavorite = ['fav', 'golden', 'pick', 'vending'].includes(layout);
   $('titles-row').hidden = !(layout in TITLED);
   $('showTitles').checked = state.titles?.[layout] ?? TITLED[layout] ?? false;
-  $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden', 'printed', 'upright'].includes(layout);
+  $('shuffle-row').hidden = !['roll', 'stubs', 'card', 'golden', 'printed', 'upright', 'bedroom'].includes(layout);
   $('shuffle-label').textContent = layout === 'card' ? 'Stamps' : 'Ticket colors';
   const favorite = included.includes(state.favorite) ? state.favorite : best(included);
   // Favorites takes up to four and the ticket counter's screens three, in the order tapped.
   const many = picks[layout];
   const faves = pickedFor(picks.row, included), screens = pickedFor(picks.counter, included);
-  const chosen = state.front = many ? (layout === 'row' ? faves : screens) : [];
+  const chosen = state.front = many ? (many === picks.row ? faves : screens) : [];
   $('fav-section').hidden = !(isFavorite || many) || !included.length;
-  $('fav-title').textContent = layout === 'row' ? 'Favorites' : many ? 'Now showing' : 'Favorite of the month';
+  $('fav-title').textContent = many === picks.row ? 'Favorites' : many ? 'Now showing' : 'Favorite of the month';
   $('fav-hint').textContent = !many ? (wide.matches ? 'Click to pick your favorite.' : 'Swipe and tap to pick your favorite.')
     : layout === 'counter' && !chosen.length ? 'Pick up to three. Until then, your highest rated are showing.'
     : `Pick up to ${many.word.toLowerCase()}. ${chosen.length} picked.`;
-  // The vending machine and wallet show the favorite without a review.
-  const noReview = Boolean(many) || ['vending', 'wallet'].includes(layout);
+  // The vending machine shows the favorite without a review.
+  const noReview = Boolean(many) || layout === 'vending';
   $('review-row').hidden = noReview;
   rail($('fav-rail'), favoriteButtons, included, pickFavorite, (film, button, note) => {
     const n = chosen.indexOf(film) + 1;
