@@ -165,6 +165,8 @@ export function unit(ctx, m, images, at) {
   box(ctx, at.x, body - 12, at.w, bodyH + 12, '#1c46b8');
   const bays = [at.x + side, at.x + side + bay + mid];
   for (const x of bays) box(ctx, x, body, bay, bodyH, '#111d4e');
+  // Drawn after the cases so the next one does not cover them, and before the posts, which do.
+  const stickers = [];
   for (let r = 0; r < rows; r++) {
     const floor = body + (r + 1) * tier - strip;
     // A short row is split between the two shelves and centred on each, so neither looks empty.
@@ -191,11 +193,13 @@ export function unit(ctx, m, images, at) {
           while (title.length > 3 && ctx.measureText(title).width > slot - 9) title = `${title.slice(0, -2).trimEnd()}…`;
           text(ctx, title, cx, floor + 19, 15, { color: '#0a1440', align: 'center', max: slot - 6 });
         }
-        const s = Math.max(27, w * 0.34);
-        if (m.ratings && film.rating) sticker(ctx, cx + w / 2 - s * 0.38, floor - h + s * 0.45, s, film.rating, i);
+        const s = Math.max(21, w * 0.27), r = s * 0.62;
+        // Stuck on the case: a post in front cuts it off, and it stays under the board above.
+        if (m.ratings && film.rating) stickers.push([cx + w / 2 - r * 0.3, Math.max(floor - h + r * 0.45, floor - tier + strip + r + 1), s, film.rating, i]);
       });
     });
   }
+  for (const one of stickers) sticker(ctx, ...one);
   for (const [x, wide] of [[at.x, side], [at.x + side + bay, mid], [at.x + at.w - side, side]]) panel(ctx, x, body - 12, wide, bodyH + 12);
   // The foot flares out towards the floor.
   shape(ctx, [[at.x, body + bodyH], [at.x + at.w, body + bodyH], [at.x + at.w + 18, body + bodyH + base], [at.x - 18, body + bodyH + base]], '#1c46b8');

@@ -262,13 +262,14 @@ function releases(t, m, images) {
   let top = T + 34;
   if (picked.length) {
     say(label(m, 'OUR FAVORITE', 'OUR FAVORITES'), 180, T + 43, 15, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
-    const w = m.size === 'square' ? 58 : posterWidth(m), h = w * 1.5, y = T + 56;
+    // Narrower than the other walls in a Story, so the fourth sticker stays on the image.
+    const w = { story: 74, post: 62, square: 58 }[m.size], h = w * 1.5, y = T + 56;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));
       t.shadowed(18, 12, () => rect(x - 4, y - 4, w + 8, h + 8, light ? navy : cream));
       t.art(film, x, y, w, h);
       t.glare(x, y, w, h);
-      if (m.ratings && film.rating) sticker(ctx, x + w - 5, y + 8, w * 0.36, film.rating, i);
+      if (m.ratings && film.rating) sticker(ctx, x + w - w * 0.28 * 0.62 * 0.3, y + w * 0.28 * 0.62 * 0.45, w * 0.28, film.rating, i);
     });
     top = y + h + 12;
   }
@@ -276,7 +277,7 @@ function releases(t, m, images) {
   ctx.save();
   ctx.scale(1 / 3, 1 / 3);
   carpet(ctx, floor * 3, (H - band * 3) * 3, light);
-  unit(ctx, { ...m, films: rest, max: cap(m, m.size === 'square' ? 58 : posterWidth(m)) * 3, minRows: m.size === 'square' ? 1 : 2 }, images, { x: 30, y: top * 3, w: 1020, h: (floor + 5 - top) * 3 });
+  unit(ctx, { ...m, films: rest, max: cap(m, { story: 74, post: 62, square: 58 }[m.size]) * 3, minRows: m.size === 'square' ? 1 : 2 }, images, { x: 30, y: top * 3, w: 1020, h: (floor + 5 - top) * 3 });
   ctx.restore();
   return '#fff';
 }
