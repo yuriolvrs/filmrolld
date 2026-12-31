@@ -2,7 +2,7 @@
 import { rewindYear, yearData, rankPeople, order, releases, BINGO } from './lib/rewind.js';
 import { byName, filmKey } from './lib/films.js';
 import * as sound from './lib/sound.js';
-import { poster, place, wrap, SCALE, SIZES } from './lib/grid.js';
+import { poster, place, wrap, starText, SCALE, SIZES } from './lib/grid.js';
 import { shareCards, byRating } from './share.js';
 
 const YEAR = rewindYear();
@@ -351,13 +351,13 @@ function peoplePage(data, details, role, { heading, noun, who }) {
     const now = ranked();
     return [['most', now.most, now.allMost, p => p.count, 'Most films', 84], ['top', now.top, now.allTop, p => p.average, 'Highest rated', 322]]
       .flatMap(([key, shown, all, score, label, y], block) => shown.map((person, i) => ({
-        slot: block * 3 + i, key, shown, i, label: `${label}, number ${i + 1} (Tied)`, value: person.name,
+        slot: block * 3 + i, group: `tied ${key}`, key, shown, i, label: `${label}, number ${i + 1} (Tied)`, value: person.name,
         tied: all.filter(p => score(p) === score(person)),
         box: i ? [30, y + 152 + i * 19, 300, 19] : [130, y + 15, 200, 52],
       }))).filter(place => place.tied.length > 1);
   };
-  const placeSlot = ({ slot, key, shown, i, label, value, tied, box }) => ({
-    slot, label, value, box, person: value,
+  const placeSlot = ({ slot, group, key, shown, i, label, value, tied, box }) => ({
+    slot, group, label, value, box, person: value,
     options: tied.map(p => [p.name, `${p.name} (${plural(p.films.length, 'film')}, ${p.average.toFixed(1)} stars)`]),
     set: v => {
       const names = shown.map(p => p.name), other = names.indexOf(v); // already shown, so the two trade places
@@ -659,7 +659,7 @@ const featured = person => {
 // A slot for each poster, only when some of the person's films are left out.
 const posterSlots = (person, n, from, box) => person.films.length <= n ? [] : featured(person).slice(0, n).map((f, k, shown) => ({
   slot: from + k, label: `${person.name}, poster ${k + 1}`, value: f.key, box: box(k),
-  of: person.name, short: n > 1 ? `Film ${k + 1}` : 'Film', // listed under the person in the picker
+  group: `posters ${person.name}`, of: person.name, short: n > 1 ? `Film ${k + 1}` : 'Film', // listed under the person in the picker
   options: [...person.films].sort((a, b) => byName(a.title, b.title)).map(x => [x.key, named(x)]),
   set: v => {
     const keys = shown.map(x => x.key);
@@ -787,7 +787,7 @@ function favoritesPage(data) {
   const line = n === 1 ? 'Your favorite film that you watched this year.' : `Your ${['two', 'three', 'four'][n - 2]} favorite films that you watched this year.`;
   // One row sits mid-page; a case on its own in a row is centred.
   const box = i => [i === n - 1 && i % 2 === 0 ? 109 : 34 + (i % 2) * 150, (n < 3 ? 222 : 104) + Math.floor(i / 2) * 236, 142, 226];
-  const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)])];
+  const options = [['', 'Pick a film'], ...[...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f), f.rating ?? 0])];
   const find = key => data.films.find(f => f.key === key);
   return {
     name: 'favorites',
@@ -798,7 +798,7 @@ function favoritesPage(data) {
     get alt() { return `${heading}: ${shown().map(find).filter(Boolean).map(f => f.title).join(', ') || 'none picked yet'}`; },
     missing: () => shown().every(find) ? null : n === 1 ? 'Pick a film to save this page.' : `Pick all ${['two', 'three', 'four'][n - 2]} to save this page.`,
     hits: () => shown().map((_, i) => box(i)),
-    picks: () => shown().map((value, i) => ({ slot: i, label: n === 1 ? 'Favorite' : `Favorite ${i + 1}`, value: value ?? '', options, set: v => { pick[i] = v || null; } })),
+    picks: () => shown().map((value, i) => ({ slot: i, label: n === 1 ? 'Favorite' : `Favorite ${i + 1}`, value: value ?? '', options, group: 'favorites', set: v => { if (v) trade(pick, i, v); else pick[i] = null; } })),
     draw(ctx, m) {
       film(ctx, m);
       header(ctx, heading, line);
@@ -1112,7 +1112,7 @@ function topPage(data, out) {
   const pick = chosen('top', [...start]);
   const find = key => films.find(f => f.key === key);
   if (pick.length !== size || !pick.every(find)) pick.splice(0, Infinity, ...start); // a lookup failed this time
-  const options = films.map(f => [f.key, named(f, data.year)]); // by cinema date, all this year
+  const options = films.map(f => [f.key, named(f, data.year), f.rating ?? 0]);
   const framed = Math.min(3, size - 1), listed = size - 1 - framed; // on the strip, in the credits
   const heading = size === 1 ? 'Your number one' : `Your top ${size}`;
   const drop = listed ? (6 - listed) * 8.75 : framed ? 55 : 125; // a short list sits mid-page
@@ -1143,7 +1143,7 @@ function topPage(data, out) {
       [2.4, 'chime']],
     get alt() { return `${heading}: ${pick.map((k, i) => `${i + 1}, ${find(k)?.title}`).join('. ')}`; },
     hits: () => pick.map((_, i) => i === 0 ? [101, 94 + drop, 158, 247] : i <= framed ? [left(i - 1), 363 + drop, 74, 111] : [30, 497 + drop + (i - 1 - framed) * 17.5, 300, 17.5]),
-    picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, set: v => trade(pick, i, v) })),
+    picks: () => pick.map((value, i) => ({ slot: i, label: `Number ${i + 1}`, value, options, group: 'top', set: v => trade(pick, i, v) })),
     draw(ctx, m) {
       film(ctx, m);
       ctx.letterSpacing = '1px';
@@ -1229,7 +1229,7 @@ function awardsPage(data, out) {
     get alt() { return `Your ${data.year} awards. ${slots.map(([key, label]) => won(key) ? `${label}: ${won(key).name}` : '').filter(Boolean).join('. ') || 'Nothing picked yet'}`; },
     missing: () => slots.some(([key]) => won(key)) ? null : 'Pick at least one award to save this page.',
     hits: () => slots.map((_, i) => box(i)),
-    picks: () => slots.map(([key, label, options], i) => ({ slot: i, label, value: pick[key] ?? '', options: [['', 'Pick a winner'], ...options.map(o => [o.id, o.text])], set: v => { pick[key] = v; } })),
+    picks: () => slots.map(([key, label, options], i) => ({ slot: i, label, value: pick[key] ?? '', options: [['', 'Pick a winner'], ...options.map(o => [o.id, o.text, key === 'film' ? o.film.rating ?? 0 : undefined])], set: v => { pick[key] = v; } })),
     needs: () => slots.map(([key]) => won(key)?.photo),
     winners: art => slots.slice(0, 5).flatMap(([key, label]) => {
       const w = won(key);
@@ -1342,7 +1342,7 @@ function ticketPage(data) {
     }
     return spare;
   };
-  const options = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
+  const options = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f), f.rating ?? 0]);
   const stats = [[data.films.length, 'film'], [data.watches.length, 'watch'], [data.days, 'day']]
     .map(([n, word]) => [n, n === 1 ? word : word === 'watch' ? 'watches' : `${word}s`]);
   const at = i => 180 - (four().length * 62 - 4) / 2 + i * 62; // the posters stay centred
@@ -1351,7 +1351,7 @@ function ticketPage(data) {
     length: 1.8,
     cues: () => [[0.3, 'tear'], [1.6, 'stamp']],
     hits: () => four().map((_, i) => [at(i), 206, 58, 87]),
-    picks: () => four().map((f, i) => ({ slot: i, label: `Film ${i + 1}`, value: f.key, options, set: v => {
+    picks: () => four().map((f, i) => ({ slot: i, label: `Film ${i + 1}`, value: f.key, options, group: 'ticket', set: v => {
       const keys = four().map(x => x.key), other = keys.indexOf(v); // already on the ticket, so the two trade places
       if (other >= 0) keys[other] = keys[i];
       keys[i] = v;
@@ -1384,7 +1384,7 @@ function ticketPage(data) {
 function sharePage(data, details, out, awards, top, { numbers, directors, actors }) {
   let art = new Map(), at = 0, size = 'story';
   const five = chosen('year', [...data.films].sort(byRating).slice(0, 5).map(f => f.key));
-  const films = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f)]);
+  const films = [...data.films].sort((a, b) => byName(a.title, b.title)).map(f => [f.key, named(f), f.rating ?? 0]);
   // What can be changed on each image. The top four is the top of the Top 10, the awards are the awards page's,
   // and tied people, runs and days are the same choices as on their own pages.
   const people = () => [...actors?.shared() ?? [], ...directors?.shared() ?? []];
@@ -1399,14 +1399,14 @@ function sharePage(data, details, out, awards, top, { numbers, directors, actors
     ...roles.flatMap(({ title, everyone, names }) => {
       const options = [...everyone].sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.name, `${p.name} (${plural(p.films.length, 'film')})`]);
       return names.slice(0, Math.min(3, everyone.length)).map((value, i) => ({
-        label: `${title} ${i + 1}`, value, person: value, optional: i > 0, set: v => { if (v) trade(names, i, v); else names[i] = ''; }, // trade() would swap one empty slot with another
+        label: `${title} ${i + 1}`, value, person: value, group: title, optional: i > 0, set: v => { if (v) trade(names, i, v); else names[i] = ''; }, // trade() would swap one empty slot with another
         options: i ? [['', 'Nobody'], ...options] : options,
       }));
     }),
     ...roles.flatMap(r => r.shown().flatMap((person, i) => posterSlots(person, i ? 1 : 3, 0, () => null))),
   ];
   const editable = {
-    year: () => [...five.map((value, i) => ({ label: i ? `Film ${i + 1}` : 'Film 1, with the poster', value, options: films, set: v => trade(five, i, v) })), ...people()],
+    year: () => [...five.map((value, i) => ({ label: i ? `Film ${i + 1}` : 'Film 1, with the poster', value, options: films, group: 'year', set: v => trade(five, i, v) })), ...people()],
     people: facePicks,
     months: () => numbers.shared(),
     'top-four': () => top?.picks().slice(0, 4) ?? [],
@@ -1605,6 +1605,9 @@ function build() {
     #rewind-picker .under .slot { padding-block: 7px; background: none; }
     #rewind-picker .under .slot small { color: var(--muted); }
     #rewind-picker .slot.empty b { color: var(--muted); font-weight: 600; }
+    #rewind-picker .results h3:not(:first-child) { margin-top: 16px; }
+    #rewind-picker .option[data-rank] { border-color: var(--accent); }
+    #rewind-picker .option[data-rank]::before { content: attr(data-rank); flex: none; width: 1.6em; border-radius: 50%; background: var(--accent); color: #000; font-weight: 800; line-height: 1.6em; text-align: center; }
     #rewind-picker .option[aria-current] { border-color: var(--accent); font-weight: 800; }
     #rewind-picker .option[aria-current]::after { content: '✓'; margin-left: auto; color: var(--accent); }
     #rewind-view.loading .move, #rewind-view.loading .strip { visibility: hidden; }
@@ -2050,12 +2053,24 @@ function choose(slot) {
       if (picker.open) paint(canvas);
       else play();
     };
+    // Each film or person already in one of this set's slots, with its number, so it isn't picked twice by mistake.
+    const taken = new Map();
+    const set = one.group ? page.picks().filter(x => x.group === one.group) : [];
+    if (set.length > 1) set.forEach((x, i) => { if (x.value && !taken.has(x.value)) taken.set(x.value, i + 1); });
     const filter = () => {
       const typed = plain(input.value.trim());
-      const found = one.options.filter(([value, text]) => value && plain(text).includes(typed)).map(([value, text]) => {
+      const matches = one.options.filter(([value, text]) => value && plain(text).includes(typed));
+      // Films someone is choosing a best from come with their stars: highest first, A to Z within each.
+      const rated = matches[0]?.[2] !== undefined;
+      if (rated) matches.sort((a, b) => b[2] - a[2] || byName(a[1], b[1]));
+      const found = matches.flatMap(([value, text, stars], i) => {
         const option = press(text, () => take(value), 'option');
         if (value === one.value) option.setAttribute('aria-current', 'true');
-        return option;
+        if (taken.has(value)) {
+          option.dataset.rank = taken.get(value);
+          option.setAttribute('aria-label', `${text}, picked as number ${taken.get(value)}`);
+        }
+        return rated && stars !== matches[i - 1]?.[2] ? [el('h3', { textContent: starText(stars) || 'No rating' }), option] : option;
       });
       results.replaceChildren(...found.length ? found : [el('p', { textContent: 'Nothing matches that. Try another spelling.' })]);
     };

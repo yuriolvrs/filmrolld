@@ -109,6 +109,7 @@ Plan and page list: `docs/YEAR-RECAP.md`. The card shows for everyone after an u
 - [x] "Now showing" opens with curtains as the break before this year's releases (D-106); Sweet 16 follows Letterboxd's popularity order (D-105). To check on a phone
 - [x] New page order (D-108), composer page removed (D-107), and pages and share images adapt when someone has only a few films (D-109). To check on a phone
 - [x] Choose who takes a tied place in the Rewind (D-103). To check on a phone
+- [x] Pickers mark what is already picked, with its number, and the best-film pickers group by stars (D-110). To check on a phone
 - [ ] The 5 AI-section pages, the "allow AI" choice and the fallbacks
 - [x] Music and sound effects, with separate mute buttons (D-85, D-86); live, not yet listened to on a phone
 - [ ] Owner checks on a phone, release

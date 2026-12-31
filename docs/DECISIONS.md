@@ -111,6 +111,7 @@ Decided on 2026-12-25 unless noted. To change one, add a new entry that names th
 | D-107 | The "Your composer" page is removed from the Rewind. Changes D-79 (2026-12-29) | Owner's call: the most niche of the pages |
 | D-108 | The Rewind's first half runs: Start, film wall, a film a month, numbers, time, actors, directors, ratings, five stars, longest review, favorites, then Now showing and this year's releases (2026-12-29) | Owner's call |
 | D-109 | The Rewind and share images work with very few films: favorites asks for as many as you have, up to four; the top list starts at one film; titles, counts and layouts follow (2026-12-29) | Owner: some people watched fewer than 10 films released in 2026 |
+| D-110 | In the Rewind, pickers mark what is already picked with its number, and a film chosen twice moves or swaps. The favorites, ticket, year image, Top 10 and Best film pickers group films by star rating, highest first, A to Z inside each (2026-12-31) | Owner's request: less confusion, best films easier to find |
 | D-100 | Anything editable gets a green "Edit" button with a pencil, beside Save, on Rewind pages and on the save screen (2026-12-28) | Owner picked option A: the pencil circle was easy to miss |
 | D-101 | "Get your films" is a numbered path: open Letterboxd, press export, upload. It says the Letterboxd app cannot export and offers to copy the link if the app opens. The username form folds under one line (2026-12-28) | Owner: people tried to export from the app; picked option A from three mockups |
 
