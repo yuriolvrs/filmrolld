@@ -245,7 +245,7 @@ function releases(t, m, images) {
   t.heading(m, T + 22, 27, light ? navy : '#fff6d8', right, 400);
   let top = T + 34;
   if (picked.length) {
-    say(picked.length > 1 ? 'OUR FAVORITES' : 'OUR FAVORITE', 180, T + 43, 12, light ? '#a8231f' : '#ff6a5c', right, { weight: 400 });
+    say(picked.length > 1 ? 'OUR FAVORITES' : 'OUR FAVORITE', 180, T + 43, 12, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
     const w = posterWidth(m), h = w * 1.5, y = T + 53;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));

@@ -103,13 +103,14 @@ function clamshell(ctx, film, img, x, floor, w) {
   poster(ctx, film, img, { x, y, w, h }, 0);
   shape(ctx, [[x, y], [x + w * 0.55, y], [x, y + h * 0.62]], '#ffffff17');
 }
-const spine = ['#0b0b0f', '#d8402f', CREAM, '#2b6fd6', '#0b0b0f', '#f2b632'];
+// Dim, so the filler never competes with the month's films.
+const spine = ['#08080b', '#4c1a17', '#4a4638', '#132c55', '#08080b', '#54410f'];
 // Room left on a shelf holds tapes turned spine out, as it would in the store.
 function spines(ctx, from, to, floor, h, seed) {
   for (let k = 0, x = from; x < to - 12; k++) {
     const w = 13 + (k * 7 + seed) % 3 * 3, tall = h - (k * 5 + seed * 3) % 5 * 3;
     box(ctx, x, floor - tall, w - 2, tall, spine[(k + seed * 2) % spine.length]);
-    box(ctx, x + 3, floor - tall * 0.72, w - 8, tall * 0.42, '#ffffff66');
+    box(ctx, x + 3, floor - tall * 0.72, w - 8, tall * 0.42, '#ffffff1a');
     x += w;
   }
 }
