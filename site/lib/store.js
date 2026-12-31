@@ -152,19 +152,24 @@ export function unit(ctx, m, images, at) {
   for (const x of bays) box(ctx, x, body, bay, bodyH, '#111d4e');
   for (let r = 0; r < rows; r++) {
     const floor = body + (r + 1) * tier - strip;
+    // A short row is split between the two shelves and centred on each, so neither looks empty.
+    const first = r * cols * 2, held = films.slice(first, first + cols * 2), half = Math.ceil(held.length / 2);
+    const short = held.length < cols * 2;
     bays.forEach((x0, b) => {
+      const mine = !short ? held.slice(b * cols, (b + 1) * cols) : b ? held.slice(half) : held.slice(0, half);
+      const start = x0 + (cols - mine.length) * slot / 2, end = start + mine.length * slot;
       shade(ctx, x0, floor - tier + strip, bay, 27);
-      for (let c = 0; c < cols; c++) {
-        const film = films[r * cols * 2 + b * cols + c];
-        if (film) clamshell(ctx, film, images.get(film), x0 + c * slot + (slot - w) / 2, floor, w);
-        else spines(ctx, x0 + c * slot, x0 + (c + 1) * slot, floor, h, c);
+      if (!mine.length) spines(ctx, x0, x0 + bay, floor, h, b);
+      else if (start > x0) {
+        spines(ctx, x0, start, floor, h, b);
+        spines(ctx, end, x0 + bay, floor, h, b + 1);
       }
+      mine.forEach((film, c) => clamshell(ctx, film, images.get(film), start + c * slot + (slot - w) / 2, floor, w));
       box(ctx, x0, floor, bay, 4, '#fff3a8');
       box(ctx, x0, floor + 4, bay, strip - 7, '#ffd21f');
       box(ctx, x0, floor + strip - 3, bay, 4, '#b98d00');
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols * 2 + b * cols + c, film = films[i], cx = x0 + c * slot + slot / 2;
-        if (!film) continue;
+      mine.forEach((film, c) => {
+        const i = films.indexOf(film), cx = start + c * slot + slot / 2;
         if (m.titles !== false) {
           ctx.font = `700 15px ${saira}`;
           let title = film.title;
@@ -173,7 +178,7 @@ export function unit(ctx, m, images, at) {
         }
         const s = Math.max(27, w * 0.34);
         if (m.ratings && film.rating) sticker(ctx, cx + w / 2 - s * 0.38, floor - h + s * 0.45, s, film.rating, i);
-      }
+      });
     });
   }
   for (const [x, wide] of [[at.x, side], [at.x + side + bay, mid], [at.x + at.w - side, side]]) panel(ctx, x, body - 12, wide, bodyH + 12);
