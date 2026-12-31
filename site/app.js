@@ -18,7 +18,6 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const monthName = m => new Date(`${m}-15`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
 const named = film => film.year ? `${film.title} (${film.year})` : film.title;
 const poster = (size, path) => `https://image.tmdb.org/t/p/${size}${path}`;
-const plain = text => new DOMParser().parseFromString(text.replace(/<br\s*\/?>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
 let state = null; // { films, username, source: 'zip' | 'feed' | 'manual', exported?, picked?, favorite?, faves?, screens?: { month: films }, front? }
 const posters = new Map(); // film key -> lookup promise
@@ -68,7 +67,7 @@ async function findPosters(films) {
 }
 
 const shown = () => monthFilms(state.films, $('month').value, $('reviewed').checked);
-const reviewOf = film => film.blurb ?? plain(film.reviewText ?? '');
+const reviewOf = film => film.blurb ?? film.reviewText ?? '';
 // Highest rated first, preferring ones with a review.
 const ranked = films => [...films].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Boolean(b.reviewText) - Boolean(a.reviewText));
 const best = films => ranked(films)[0];

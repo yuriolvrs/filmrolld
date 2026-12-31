@@ -81,13 +81,15 @@ function write(ctx, text, x, y, { size, weight = 400, family = sans, color, alig
   return Math.min(ctx.measureText(text).width, max);
 }
 
-// Up to `lines` lines, ending with … when the text is longer.
+// Up to `lines` lines, ending with … when the text is longer. A newline starts a new line.
 export function wrap(measure, text, width, lines) {
   const out = [''];
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  let broke = false;
+  for (const word of text.match(/\n|\S+/g) ?? []) {
+    if (word === '\n') { broke = true; continue; }
     const last = out[out.length - 1];
     const next = last ? `${last} ${word}` : word;
-    if (measure(next) <= width) out[out.length - 1] = next;
+    if (measure(next) <= width && !(broke && last)) out[out.length - 1] = next;
     else if (!last) out[out.length - 1] = word;
     else if (out.length < lines) out.push(word);
     else {
@@ -96,6 +98,7 @@ export function wrap(measure, text, width, lines) {
       out[out.length - 1] = `${cut.trimEnd()}…`;
       break;
     }
+    broke = false;
   }
   return out.filter(Boolean);
 }

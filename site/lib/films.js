@@ -33,7 +33,7 @@ export function filmsFromExport(files) {
     watchedDate: r['Watched Date'],
     rating: Number(r.Rating) || null,
     rewatch: r.Rewatch === 'Yes',
-    reviewText: reviews.get(r['Letterboxd URI']) ?? null,
+    reviewText: reviews.has(r['Letterboxd URI']) ? reviewPlain(reviews.get(r['Letterboxd URI'])) : null,
   }));
   // The diary keeps the rating given at the time; ratings.csv has the current one.
   const latest = Object.fromEntries(parseCsv(files['ratings.csv'] ?? '').filter(r => r.Name && Number(r.Rating))
@@ -47,6 +47,13 @@ const decode = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, e) => {
   const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
   return n <= 0x10ffff ? String.fromCodePoint(n) : all;
 });
+
+// Review HTML to plain text that keeps the writer's line breaks. A "<" that does not open a tag stays.
+const reviewPlain = html => decode(html.replace(/\r\n?/g, '\n')
+  .replace(/<br\s*\/?>\n?/gi, '\n')
+  .replace(/<\/(p|blockquote)>\s*|\s*<blockquote[^>]*>/gi, '\n\n')
+  .replace(/<\/?[a-z][^>]*>/gi, ''))
+  .replace(/[^\S\n]*\n[^\S\n]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
 // The feed has at most 10 films and 10 lists. Lists have no watched date and are skipped.
 export function parseFeed(xml) {
@@ -66,7 +73,7 @@ export function parseFeed(xml) {
       rating: Number(tag('letterboxd:memberRating')) || null,
       rewatch: tag('letterboxd:rewatch') === 'Yes',
       reviewText: tag('guid').startsWith('letterboxd-review')
-        ? decode(body.replace(/<p><img[^>]*><\/p>/, '').replace(/<\/p>\s*<p>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')).trim()
+        ? reviewPlain(body.replace(/<p><img[^>]*><\/p>/, ''))
         : null,
       tmdbId: Number(tag('tmdb:movieId')) || undefined,
     });

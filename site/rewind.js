@@ -432,7 +432,7 @@ function reviewPage(data) {
     name: 'review',
     length: 4.8,
     cues: () => [[0.6, 'typing', 3.8]],
-    alt: `Your longest review, ${words} words about ${watch.title}: ${watch.reviewText.replace(/<[^>]+>/g, '')}`,
+    alt: `Your longest review, ${words} words about ${watch.title}: ${watch.reviewText}`,
     draw(ctx, m) {
       film(ctx, m);
       title(ctx, 'Your longest review');
@@ -450,7 +450,7 @@ function reviewPage(data) {
       rect(ctx, '#f1ead826', 62, 219, 236, 1);
       ctx.font = `400 12px ${SANS}`;
       const measure = t => ctx.measureText(t).width;
-      const lines = watch.reviewText.replace(/<[^>]+>/g, '').split(/\n+/).filter(p => p.trim())
+      const lines = watch.reviewText.split(/\n+/).filter(p => p.trim())
         .flatMap((p, i) => [...(i ? [''] : []), ...wrap(measure, p, 236, 99)]);
       const fits = lines.slice(0, 21);
       if (lines.length > 21) {

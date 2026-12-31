@@ -27,6 +27,8 @@ test('a long review is cut with an ellipsis', () => {
   assert.deepEqual(wrap(measure, 'one two three four five', 9, 2), ['one two', 'three…']);
   assert.deepEqual(wrap(measure, 'short', 9, 2), ['short']);
   assert.deepEqual(wrap(measure, '', 9, 2), []);
+  assert.deepEqual(wrap(measure, 'one\n\ntwo', 9, 3), ['one', 'two']);
+  assert.deepEqual(wrap(measure, 'one\ntwo\nsix', 9, 2), ['one', 'two…']);
 });
 
 test('the favorites layout keeps every poster on the image, picks included', () => {

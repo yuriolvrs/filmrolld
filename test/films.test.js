@@ -42,6 +42,15 @@ test('export: wrong file and empty diary', () => {
   assert.deepEqual(f.filmsFromExport({ 'diary.csv': head + '\n' }).films, []);
 });
 
+test('review HTML becomes text with its line breaks', () => {
+  const csv = '"<i>Heat</i> &amp; <3<br>two\r\n\r\nthree <a href=""x"">link</a><blockquote>q</blockquote>end"';
+  const { films } = f.filmsFromExport({
+    'diary.csv': `${head}\nd,Heat,1995,u,4,,,2026-12-01`,
+    'reviews.csv': `Letterboxd URI,Review\nu,${csv}`,
+  });
+  assert.equal(films[0].reviewText, 'Heat & <3\ntwo\n\nthree link\n\nq\n\nend');
+});
+
 test('feed: lists skipped, missing fields, entities, review flag', () => {
   const films = f.parseFeed(`<rss>
     <item><guid isPermaLink="false">letterboxd-watch-2</guid><letterboxd:watchedDate>2026-12-09</letterboxd:watchedDate>
