@@ -135,19 +135,18 @@ export function carpet(ctx, floor, bottom, light) {
 }
 
 // A rental store's own unit: blue painted panels, thin yellow boards, two bays, cases side by side, a sign on top.
-// m: films, ratings, titles.
+// m: films, ratings, titles, max (the widest a case may be). A short month makes a shorter unit that stays on the floor.
 export function unit(ctx, m, images, at) {
   const { films } = m, side = 24, mid = 18, strip = 27, sign = 90, base = 42;
-  const bay = (at.w - side * 2 - mid) / 2, body = at.y + sign, bodyH = at.h - sign - base;
-  let best = { w: 0, cols: 3, rows: 1 };
-  for (let cols = 3; cols <= 10; cols++) {
-    const rows = Math.max(1, Math.ceil(films.length / (cols * 2)));
-    const w = Math.min((bay - 9) / cols - 4.5, (bodyH / rows - strip - 12) / 1.5);
+  const bay = (at.w - side * 2 - mid) / 2, room = at.h - sign - base;
+  let best = { w: 0, cols: 2, rows: m.minRows ?? 2 };
+  for (let cols = 2; cols <= 10; cols++) {
+    const rows = Math.max(m.minRows ?? 2, Math.ceil(films.length / (cols * 2)));
+    const w = Math.min((bay - 9) / cols - 4.5, (room / rows - strip - 12) / 1.5, m.max ?? Infinity);
     if (w > best.w) best = { w, cols, rows };
   }
-  const { w, cols } = best, h = w * 1.5, slot = bay / cols;
-  // A short month still fills the unit: the spare shelves hold spines.
-  const rows = Math.max(best.rows, Math.floor(bodyH / (h + strip + 36))), tier = bodyH / rows;
+  const { w, cols, rows } = best, h = w * 1.5, slot = bay / cols;
+  const tier = Math.min(room / rows, h + strip + 36), bodyH = rows * tier, top = at.y + room - bodyH, body = top + sign;
   box(ctx, at.x, body - 12, at.w, bodyH + 12, '#1c46b8');
   const bays = [at.x + side, at.x + side + bay + mid];
   for (const x of bays) box(ctx, x, body, bay, bodyH, '#111d4e');
@@ -181,9 +180,9 @@ export function unit(ctx, m, images, at) {
   // The foot flares out towards the floor.
   shape(ctx, [[at.x, body + bodyH], [at.x + at.w, body + bodyH], [at.x + at.w + 18, body + bodyH + base], [at.x - 18, body + bodyH + base]], '#1c46b8');
   box(ctx, at.x - 9, body + bodyH, at.w + 18, 8, '#ffd21f');
-  box(ctx, at.x + 120, at.y, at.w - 240, sign - 9, '#ffd21f');
-  box(ctx, at.x + 129, at.y + 9, at.w - 258, sign - 27, '#14339a');
-  text(ctx, 'NEW RELEASES', at.x + at.w / 2, at.y + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+  box(ctx, at.x + 120, top, at.w - 240, sign - 9, '#ffd21f');
+  box(ctx, at.x + 129, top + 9, at.w - 258, sign - 27, '#14339a');
+  text(ctx, 'NEW RELEASES', at.x + at.w / 2, top + 58, 45, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
 }
 const rack = (ctx, m, images, at) => unit(ctx, m, images, { ...at, x: 40, w: 1000, h: at.h + 16 });
 
@@ -395,30 +394,40 @@ function aisles(ctx, m, images, at) {
     ['NOT RATED', 'UNRATED', f => !f.rating],
   ] : [['NEW RELEASES', 'NEW', () => true]])
     .map(([name, side, test], i) => ({ name, side, color: stripes[i], films: m.films.filter(test) })).filter(g => g.films.length);
-  const inner = 900, strip = 34;
-  let w = 200;
+  const inner = 900;
+  let w = 200, strip = 34;
   const per = () => Math.max(1, Math.floor(inner / (w + 12)));
-  const height = () => groups.reduce((sum, g) => sum + 56 + Math.ceil(g.films.length / per()) * (w * 1.5 + strip + 14) + 34, 0);
-  while (w > 16 && height() > at.h) w--;
+  let sign = 56;
+  const height = () => groups.reduce((sum, g) => sum + sign + Math.ceil(g.films.length / per()) * (w * 1.5 + strip + 14) + 34, 0);
+  const shrink = () => { for (w = 200; w > 16 && height() > at.h;) w--; };
+  shrink();
+  // When that leaves tiny posters, the signs go (the side panels still say which aisle) and the posters grow.
+  if (w < 90) { sign = 8; shrink(); }
+  // Under 100 wide a name is too small to read, so the band thins out and the posters take the room.
+  const named = m.titles !== false && w >= 100;
+  if (!named) { strip = 14; shrink(); }
+  // A short month gets narrower units, so filler does not crowd out the films.
+  const most = Math.min(per(), Math.max(...groups.map(g => g.films.length)));
+  const wide = Math.min(1000, Math.max(600, most * (w + 12) + 260)), left = 540 - wide / 2;
   const h = w * 1.5;
   let y = at.y + (at.h - height()) / 2;
   for (const g of groups) {
-    const rows = Math.ceil(g.films.length / per()), uy = y + 56, uh = rows * (h + strip + 14) + 12;
-    box(ctx, 40, uy, 1000, uh, '#111d4e');
+    const rows = Math.ceil(g.films.length / per()), uy = y + sign, uh = rows * (h + strip + 14) + 12;
+    box(ctx, left, uy, wide, uh, '#111d4e');
     for (let r = 0; r < rows; r++) {
       const films = g.films.slice(r * per(), (r + 1) * per()), floor = uy + 10 + r * (h + strip + 14) + h;
       const x0 = 540 - (films.length * (w + 12) - 12) / 2;
-      shade(ctx, 84, floor - h - 14, 912, 24);
+      shade(ctx, left + 44, floor - h - 14, wide - 88, 24);
       // Spines of everyone else's films, either side of yours.
-      spines(ctx, 90, x0 - 10, floor, h, r);
-      spines(ctx, 1080 - x0 + 14, 990, floor, h, r + 1);
+      spines(ctx, left + 50, x0 - 10, floor, h, r);
+      spines(ctx, 1080 - x0 + 14, left + wide - 50, floor, h, r + 1);
       films.forEach((film, i) => clamshell(ctx, film, images.get(film), x0 + i * (w + 12), floor, w));
-      box(ctx, 84, floor, 912, 4, '#fff3a8');
-      box(ctx, 84, floor + 4, 912, strip - 8, '#ffd21f');
-      box(ctx, 84, floor + strip - 4, 912, 5, '#b98d00');
-      if (w >= 70 && m.titles !== false) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 25, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
+      box(ctx, left + 44, floor, wide - 88, 4, '#fff3a8');
+      box(ctx, left + 44, floor + 4, wide - 88, strip - 8, '#ffd21f');
+      box(ctx, left + 44, floor + strip - 4, wide - 88, 5, '#b98d00');
+      if (named) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 25, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
     }
-    for (const x of [40, 996]) {
+    for (const x of [left, left + wide - 44]) {
       panel(ctx, x, uy - 8, 44, uh + 16);
       box(ctx, x + 6, uy, 32, uh - 2, g.color);
       ctx.save();
@@ -427,11 +436,13 @@ function aisles(ctx, m, images, at) {
       text(ctx, g.side, 0, 10, 28, { color: NAVY, align: 'center', max: uh - 12 });
       ctx.restore();
     }
-    shape(ctx, [[40, uy + uh], [1040, uy + uh], [1052, uy + uh + 18], [28, uy + uh + 18]], '#1c46b8');
-    box(ctx, 34, uy + uh, 1012, 6, '#ffd21f');
-    box(ctx, 300, y + 2, 480, 54, '#ffd21f');
-    box(ctx, 308, y + 10, 464, 38, '#14339a');
-    text(ctx, g.name, 540, y + 40, 30, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+    shape(ctx, [[left, uy + uh], [left + wide, uy + uh], [left + wide + 12, uy + uh + 18], [left - 12, uy + uh + 18]], '#1c46b8');
+    box(ctx, left - 6, uy + uh, wide + 12, 6, '#ffd21f');
+    if (sign === 56) {
+      box(ctx, 300, y + 2, 480, 54, '#ffd21f');
+      box(ctx, 308, y + 10, 464, 38, '#14339a');
+      text(ctx, g.name, 540, y + 40, 30, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+    }
     y = uy + uh + 34;
   }
 }

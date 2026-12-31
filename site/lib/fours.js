@@ -69,20 +69,31 @@ function tools(ctx, images, k) {
   };
 }
 const by = (m, story, post, square) => ({ story, post, square })[m.size];
-const posterWidth = m => by(m, 74, 62, 50);
+// A short month has room for larger picks.
+const short = m => m.rest.length <= 8;
+const posterWidth = m => by(m, short(m) ? 80 : 74, short(m) ? 74 : 62, short(m) ? 58 : 50);
 // With nothing but the picks to show, their wall sits in the middle of the image.
 const middle = (m, wall) => (m.rest.length ? 0 : (m.B - 16 - (m.T + 40) - wall) / 2);
+// Each group names the picks in its own words.
+const label = (m, one, many) => (m.picked.length > 1 ? many : one);
+// Under the picks, no other poster is drawn wider than one of them.
+const cap = (m, favorite) => (m.picked.length ? favorite : Infinity);
+// A post splits the other tickets into two rows from the seventh one.
+const ticketRows = m => (m.size === 'post' && m.rest.length > 6 ? 2 : 1);
+// Modern tickets' frames are a little narrower than the other walls' posters.
+const frameWidth = m => posterWidth(m) * (short(m) && m.size === 'story' ? 0.93 : 0.86);
 const spot = (i, n, w, gap) => 180 - (n * (w + gap) - gap) / 2 + i * (w + gap);
 
 // Cells of one shape (w x h units) as large as they fit in the area, last row centred.
-function grid(ctx, list, a, w, h, gap, draw) {
+function grid(ctx, list, a, w, h, gap, most, minRows, draw) {
   if (!list.length) return;
   let best = { s: 0, cols: 1, rows: list.length };
-  for (let cols = 1; cols <= 13; cols++) {
-    const rows = Math.ceil(list.length / cols), s = Math.min((a.w - gap * (cols - 1)) / cols / w, (a.h - gap * (rows - 1)) / rows / h);
-    if (s > best.s) best = { s, cols, rows };
+  for (let cols = 1; cols <= Math.min(24, Math.ceil(list.length / minRows)); cols++) {
+    const rows = Math.ceil(list.length / cols), s = Math.min((a.w - gap * (cols - 1)) / cols / w, (a.h - gap * (rows - 1)) / rows / h, most);
+    // At the cap, the most columns win, so a short month makes one row.
+    if (s >= best.s) best = { s, cols, rows };
   }
-  const { cols, rows } = best, s = Math.min(best.s, 2.4), top = a.y + (a.h - rows * h * s - (rows - 1) * gap) / 2;
+  const { cols, rows, s } = best, top = a.y + (a.h - rows * h * s - (rows - 1) * gap) / 2;
   list.forEach((film, i) => {
     const r = Math.floor(i / cols), inRow = Math.min(cols, list.length - r * cols);
     ctx.save();
@@ -101,9 +112,9 @@ function bedroom(t, m, stubs) {
   t.heading(m, T + 30, 34, ink, gothic, 400);
   let top = T + 40;
   if (picked.length) {
-    const w = posterWidth(m), h = w * 1.5, wall = h + 56;
+    const w = posterWidth(m), h = w * 1.5, wall = h + 70;
     top += middle(m, wall);
-    const y = top + 30;
+    const y = top + 44;
     rect(0, top, 360, wall, light ? '#efe3d3' : '#8d7a6b');
     halo(40, top + 10, 190, '#ffd9a055');
     halo(330, top + 30, 150, '#ffd9a03a');
@@ -120,6 +131,7 @@ function bedroom(t, m, stubs) {
       halo(x, at, 9, '#ffcf6e99');
       dot(x, at, 1.8, '#fff1c4');
     }
+    say(label(m, 'FAVORITE', 'FAVORITES'), 180, top + 36, 11, light ? '#5a3d22' : '#fff0c9', asap);
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));
       t.shadowed(9, 4, () => rect(x, y, w, h, '#fff'));
@@ -128,7 +140,7 @@ function bedroom(t, m, stubs) {
     });
     top += wall;
   }
-  if (rest.length) stubs({ x: 8, y: top + 8, w: 344, h: B - 16 - top - 8 });
+  if (rest.length) stubs({ x: 8, y: top + 8, w: 344, h: B - 16 - top - 8 }, cap(m, posterWidth(m)), ticketRows(m));
   return ink;
 }
 
@@ -140,11 +152,12 @@ function framed(t, m) {
   t.heading(m, T + 30, 32, ink, barlow);
   let top = T + 40;
   if (picked.length) {
-    const w = posterWidth(m) * 0.86, h = w * 1.5, wall = h + 60, edge = 7;
+    const w = frameWidth(m), h = w * 1.5, wall = h + 76, edge = 7;
     top += middle(m, wall);
-    const y = top + 30;
+    const y = top + 46;
     rect(0, top, 360, wall, light ? '#d9d7d2' : '#1d1d20');
     for (let x = 0; x < 360; x += 2) rect(x, top, 1, wall, light ? '#00000006' : '#ffffff05');
+    say(label(m, 'THE FAVORITE', 'THE FAVORITES'), 180, top + 17, 12, light ? '#3a3326' : '#d8c9a8', barlow);
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 13, 22, 28)), cx = x + w / 2;
       rect(cx - w, y - 16, w * 2, h + 40, glow(cx, y - 14, 2, cx, y + h * 0.35, h * 0.75, light ? '#fff6dccc' : '#ffdca066'));
@@ -161,7 +174,7 @@ function framed(t, m) {
     rect(0, top + wall - 3, 360, 3, '#0005');
     top += wall;
   }
-  grid(ctx, rest, { x: 5, y: top + 7, w: 350, h: B - 17 - top - 7 }, 44, 76, 3, (film, i) => {
+  grid(ctx, rest, { x: 5, y: top + 7, w: 350, h: B - 17 - top - 7 }, 44, 76, 3, Math.min(2.4, cap(m, frameWidth(m)) / 41), ticketRows(m), (film, i) => {
     rect(0, 0, 44, 76, '#050506', 3);
     t.art(film, 1.5, 1.5, 41, 61.5, 2);
     dot(0, 63.5, 2.6, bg);
@@ -212,8 +225,10 @@ function cases(t, m) {
   t.heading(m, T + 28, 24, '#ffdf9a', lime, 400);
   let top = T + 40;
   if (picked.length) {
-    const w = 80, h = by(m, 128, 104, 82);
-    top += middle(m, h + 19);
+    const w = 80, h = by(m, short(m) ? 136 : 128, 104, short(m) ? 92 : 82);
+    top += middle(m, h + 33);
+    say(label(m, 'FEATURED FAVORITE', 'FEATURED FAVORITES'), 180, top + 7, 11, '#ffdf9a', lime, { weight: 400 });
+    top += 14;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, 6);
       halo(x + w / 2, top, 70, '#ffcf7a2c');
@@ -224,7 +239,8 @@ function cases(t, m) {
     fade(0, top, 360, 4, '#e6cc8c', '#6b4d1c');
   }
   const floor = B - 16;
-  grid(ctx, rest, { x: 10, y: top + 11, w: 340, h: floor - top - 16 }, 40, 68, 4, film => {
+  grid(ctx, rest, { x: 10, y: top + 11, w: 340, h: floor - top - 16 }, 40, 68, 4, // In a post the cases below may outgrow the premieres, in two rows.
+    m.size === 'post' ? 2.4 : Math.min(2.4, cap(m, 80) / 40), m.size === 'post' && rest.length > 4 ? 2 : 1, film => {
     posterCase(t, film, 0, 0, 40, 59, false);
     if (m.ratings) say(starText(film.rating), 20, 67, 7, '#ffdf9a', lime, { weight: 400, max: 40 });
   });
@@ -245,8 +261,8 @@ function releases(t, m, images) {
   t.heading(m, T + 22, 27, light ? navy : '#fff6d8', right, 400);
   let top = T + 34;
   if (picked.length) {
-    say(picked.length > 1 ? 'OUR FAVORITES' : 'OUR FAVORITE', 180, T + 43, 12, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
-    const w = posterWidth(m), h = w * 1.5, y = T + 53;
+    say(label(m, 'OUR FAVORITE', 'OUR FAVORITES'), 180, T + 43, 12, light ? '#a8231f' : '#f2b632', right, { weight: 400 });
+    const w = m.size === 'square' ? 58 : posterWidth(m), h = w * 1.5, y = T + 53;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));
       t.shadowed(18, 12, () => rect(x - 4, y - 4, w + 8, h + 8, light ? navy : cream));
@@ -260,7 +276,7 @@ function releases(t, m, images) {
   ctx.save();
   ctx.scale(1 / 3, 1 / 3);
   carpet(ctx, floor * 3, (H - band * 3) * 3, light);
-  unit(ctx, { ...m, films: rest }, images, { x: 30, y: top * 3, w: 1020, h: (floor + 5 - top) * 3 });
+  unit(ctx, { ...m, films: rest, max: cap(m, m.size === 'square' ? 58 : posterWidth(m)) * 3, minRows: m.size === 'square' ? 1 : 2 }, images, { x: 30, y: top * 3, w: 1020, h: (floor + 5 - top) * 3 });
   ctx.restore();
   return '#fff';
 }
@@ -275,7 +291,7 @@ export function drawFours(ctx, m, images, stubs) {
   const picked = (m.faves ?? []).map(f => m.films.find(v => v.source === f)).filter(Boolean);
   const t = tools(ctx, images, scale / SCALE);
   const view = { ...m, H, T, B: H - T, light: m.theme === 'light', picked, rest: m.films.filter(f => !picked.includes(f)) };
-  const ink = DRAW[m.layout](t, view, m.layout === 'bedroom' ? box => stubs(view.rest, box) : images);
+  const ink = DRAW[m.layout](t, view, m.layout === 'bedroom' ? (box, most, minRows) => stubs(view.rest, box, most, minRows) : images);
   // Username and address share one line.
   if (m.username) t.say(m.username, 14, H - T - 2, 11, ink, franklin, { align: 'left', max: 170 });
   t.say('filmrolld.pages.dev', m.username ? 346 : 180, H - T - 2, 11, ink, franklin, { align: m.username ? 'right' : 'center' });

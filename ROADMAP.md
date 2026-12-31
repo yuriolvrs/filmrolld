@@ -64,6 +64,7 @@ Done when: the owner would post it.
 - [x] Modern tickets group: black wide, black, white (D-64); Wallet removed (D-111). Not yet tried on a phone
 - [x] A four-favorites layout for each group besides Diary (D-112): built, pushed 2027-01-01, not yet tried on a phone
 - [x] Video store: Store rack and Aisles redrawn as painted store units on a carpet, pixel font replaced, Tape stack columns share one surface (D-113); pushed 2027-01-01, not yet tried on a phone
+- [x] Favorites sizing for short months, Post and Square, per-group labels, and Aisles names only when readable (D-114); pushed 2027-01-01, not yet tried on a phone
 - [x] Paper tickets: printed tickets with black and white posters (D-69); not yet tried on a phone
 - [x] Cinema group: lobby, marquee, ticket counter, vending machine (D-63); not yet tried on a phone
 - [ ] Optional hours and top genre

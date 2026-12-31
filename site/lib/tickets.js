@@ -157,16 +157,22 @@ function roll(ctx, m, images, box) {
 function stubs(ctx, m, images, box) {
   const n = m.films.length;
   const titled = m.titles !== false;
+  // m.max: these sit under the picks, so take whatever arrangement draws them largest, up to that poster width.
+  const capped = m.max !== undefined;
   let best = { w: 0 };
-  for (let cols = 2; cols <= 10; cols++) {
-    const rows = Math.ceil(n / cols), cw = box.w / cols, ch = box.h / rows, w = Math.min(cw * 0.93, ch * 0.96 / (titled ? 2.02 : 1.72));
-    if (w > best.w) best = { w, cols, rows, cw, ch };
+  for (let cols = capped ? 1 : 2; cols <= (capped ? Math.min(24, Math.ceil(n / (m.minRows ?? 1))) : 10); cols++) {
+    const rows = Math.ceil(n / cols), cw = box.w / cols, ch = box.h / rows;
+    // The poster is inset 8 on each side, and an untitled stub is about 1.7 times as tall as it is wide.
+    const w = capped ? Math.min(cw / 1.1, ch / 1.9, m.max + 16) : Math.min(cw * 0.93, ch * 0.96 / (titled ? 2.02 : 1.72));
+    if (capped ? w >= best.w : w > best.w) best = { w, cols, rows, cw, ch };
   }
-  const { cols, rows, cw, ch, w } = best, ph = Math.round((w - 16) * 1.34), h = ph + Math.round(w * (titled ? 0.64 : 0.34));
+  const { cols, rows, w } = best, ph = Math.round((w - 16) * 1.34), h = ph + Math.round(w * (titled ? 0.64 : 0.34));
+  // Capped stubs stay together instead of spreading over the whole box.
+  const cw = capped ? Math.min(best.cw, w * 1.15) : best.cw, ch = capped ? Math.min(best.ch, h * 1.12) : best.ch;
   const paper = colours(n, cols, m.seed), size = Math.max(16, Math.min(30, w / 7)), y0 = box.y + (box.h - rows * ch) / 2;
   m.films.forEach((film, i) => {
     const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
-    const x = box.x + (cols - inRow) * cw / 2 + (i % cols) * cw + (cw - w) / 2 + jitter(m.seed, i, 12.9) * cw * 0.04;
+    const x = box.x + (box.w - cols * cw) / 2 + (cols - inRow) * cw / 2 + (i % cols) * cw + (cw - w) / 2 + jitter(m.seed, i, 12.9) * cw * 0.04;
     const y = y0 + row * ch + (ch - h) / 2 + jitter(m.seed, i, 78.2) * ch * 0.03;
     turned(ctx, x + w / 2, y + h / 2, jitter(m.seed, i, 4.1) * 4, () => {
       ctx.save();
@@ -467,11 +473,11 @@ const views = (films, images) => {
 };
 function fours(ctx, m, images) {
   const [view, art] = views(m.films, images), k = (m.scale ?? SCALE) / SCALE;
-  drawFours(ctx, { ...m, films: view }, art, (rest, box) => {
+  drawFours(ctx, { ...m, films: view }, art, (rest, box, most, minRows) => {
     ({ sans, tall } = faces.office);
     ctx.save();
     ctx.scale(1 / 3, 1 / 3);
-    stubs(ctx, { ...m, films: rest, k, titles: false, noTape: true }, art, { x: box.x * 3, y: box.y * 3, w: box.w * 3, h: box.h * 3 });
+    stubs(ctx, { ...m, films: rest, k, titles: false, noTape: true, max: most * 3, minRows }, art, { x: box.x * 3, y: box.y * 3, w: box.w * 3, h: box.h * 3 });
     ctx.restore();
   });
 }
