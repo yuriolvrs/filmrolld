@@ -82,7 +82,13 @@ function write(ctx, text, x, y, { size, weight = 400, family = sans, color, alig
 }
 
 // Up to `lines` lines, ending with … when the text is longer. A newline starts a new line.
+// Blank lines between paragraphs are kept only when the whole text still fits with them.
 export function wrap(measure, text, width, lines) {
+  const spaced = text.trim().split(/\n{2,}/).flatMap((p, i) => [...(i ? [''] : []), ...clip(measure, p, width, Infinity)]);
+  return spaced.length <= lines ? spaced : clip(measure, text, width, lines);
+}
+
+function clip(measure, text, width, lines) {
   const out = [''];
   let broke = false;
   for (const word of text.match(/\n|\S+/g) ?? []) {
