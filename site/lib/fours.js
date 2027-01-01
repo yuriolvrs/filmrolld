@@ -266,7 +266,7 @@ function releases(t, m, images) {
     const w = { story: 74, post: 62, square: 58 }[m.size], h = w * 1.5, y = T + 56;
     picked.forEach((film, i) => {
       const x = spot(i, picked.length, w, by(m, 10, 18, 24));
-      t.shadowed(18, 12, () => rect(x - 4, y - 4, w + 8, h + 8, light ? navy : cream));
+      t.shadowed(18, 12, () => rect(x - 4, y - 4, w + 8, h + 8, light ? '#a8231f' : '#f2b632'));
       t.art(film, x, y, w, h);
       t.glare(x, y, w, h);
       if (m.ratings && film.rating) sticker(ctx, x + w - w * 0.28 * 0.62 * 0.3, y + w * 0.28 * 0.62 * 0.45, w * 0.28, film.rating, i);

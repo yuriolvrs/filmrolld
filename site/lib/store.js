@@ -75,6 +75,8 @@ function dvd(ctx, film, img, x, y, w, h) {
 }
 
 // A sticker burst or round price sticker.
+// How far each inner side wall of a shelf shows.
+const WALL = 13;
 function dot(ctx, x, y, r, points, color) {
   if (points) return shape(ctx, Array.from({ length: points * 2 }, (_, i) => {
     const a = i * Math.PI / points, d = i % 2 ? r * 0.8 : r;
@@ -136,31 +138,57 @@ export function carpet(ctx, floor, bottom, light) {
 
 // A rental store's own unit: blue painted panels, thin yellow boards, two bays, cases side by side, a sign on top.
 // m: films, ratings, titles, max (the widest a case may be). A short month makes a shorter unit that stays on the floor.
-// The store's own sign, standing on the unit. Drawn 116 tall from top - 4, then shrunk to sit at top + 94.
-function logo(ctx, cx, top) {
-  ctx.save();
-  ctx.translate(cx, top + 94);
-  ctx.scale(0.8, 0.8);
-  ctx.translate(-cx, -(top + 112));
-  box(ctx, cx - 292, top - 4, 584, 116, '#1c46b8');
-  box(ctx, cx - 280, top + 6, 560, 96, '#ffd21f');
-  box(ctx, cx - 271, top + 15, 542, 78, '#14339a');
-  text(ctx, 'FILMROLLD', cx, top + 62, 56, { family: head, weight: 400, color: '#fff6d8', align: 'center', max: 500 });
-  shape(ctx, [[cx - 100, top + 70], [cx + 100, top + 70], [cx + 88, top + 89], [cx + 100, top + 108], [cx - 100, top + 108], [cx - 88, top + 89]], '#ee7b30');
-  text(ctx, 'VIDEO', cx, top + 99, 28, { family: head, weight: 400, color: '#fff6d8', align: 'center' });
-  ctx.restore();
+// A shelf board seen from a little above. Call before the cases: the two inner side walls, then the top of the board.
+function ledge(ctx, x0, wide, floor, roof) {
+  const lo = x0 + WALL, hi = x0 + wide - WALL;
+  shape(ctx, [[x0, roof], [lo, roof + 9], [lo, floor - 9], [x0, floor + 5]], '#2b49a8');
+  shape(ctx, [[x0 + wide, roof], [hi, roof + 9], [hi, floor - 9], [x0 + wide, floor + 5]], '#233c8c');
+  for (const x of [lo, hi]) box(ctx, x - 1, roof + 9, 2, floor - roof - 18, '#00000055');
+  shape(ctx, [[lo, floor - 9], [hi, floor - 9], [x0 + wide, floor + 5], [x0, floor + 5]], '#ffe873');
+}
+// The board's front edge and the shadow under it. Call after the cases.
+function lip(ctx, x0, wide, floor, strip) {
+  box(ctx, x0, floor + 5, wide, 2, '#fff9cf');
+  box(ctx, x0, floor + 7, wide, strip - 12, '#f2b800');
+  box(ctx, x0, floor + strip - 5, wide, 5, '#8a6600');
+  box(ctx, x0, floor + strip, wide, 9, '#00000070');
+}
+// The two sides run down to the carpet, with a kick plate set back between them.
+function plinth(ctx, x, wide, side, foot, deep) {
+  box(ctx, x - 6, foot + deep - 2, wide + 12, 9, '#00000080');
+  box(ctx, x + side, foot, wide - side * 2, deep - 5, '#0f2266');
+  box(ctx, x + side, foot, wide - side * 2, 9, '#00000066');
+  box(ctx, x + side, foot - 2, wide - side * 2, 6, '#2b55d0');
+  for (const at of [x, x + wide - side]) panel(ctx, at, foot - 2, side, deep + 2);
+}
+// A blue header board that stops at the side posts, with the store stripes beside the words.
+function header(ctx, words, x, y, wide, size) {
+  box(ctx, x, y, wide, 54, '#1c46b8');
+  box(ctx, x, y, wide, 4, '#2b55d0');
+  const cx = x + wide / 2;
+  ctx.font = `400 ${size}px ${head}`;
+  const half = Math.min(ctx.measureText(words).width, wide - 40) / 2 + 30;
+  text(ctx, words, cx, y + 27 + size * 0.35, size, { family: head, weight: 400, color: CREAM, align: 'center', max: wide - 40 });
+  ['#f2b632', '#ee7b30', '#d8402f'].forEach((color, i) => {
+    for (const from of [x + 16, cx + half]) if (wide / 2 - half - 16 > 20) box(ctx, from, y + 21 + i * 4, wide / 2 - half - 16, 4, color);
+  });
 }
 
 export function unit(ctx, m, images, at) {
-  const { films } = m, side = 24, mid = 18, strip = 27, sign = 100, base = 42;
+  const { films } = m, side = 24, mid = 18, sign = 60, base = 30;
   const bay = (at.w - side * 2 - mid) / 2, room = at.h - sign - base;
-  let best = { w: 0, cols: 2, rows: m.minRows ?? 2 };
-  for (let cols = 2; cols <= 10; cols++) {
-    const rows = Math.max(m.minRows ?? 2, Math.ceil(films.length / (cols * 2)));
-    const w = Math.min((bay - 9) / cols - 4.5, (room / rows - strip - 12) / 1.5, m.max ?? Infinity);
-    if (w > best.w) best = { w, cols, rows };
-  }
-  const { w, cols, rows } = best, h = w * 1.5, slot = bay / cols;
+  const fit = strip => {
+    let best = { w: 0, cols: 2, rows: m.minRows ?? 2 };
+    for (let cols = 2; cols <= 10; cols++) {
+      const rows = Math.max(m.minRows ?? 2, Math.ceil(films.length / (cols * 2)));
+      const w = Math.min((bay - 9 - WALL * 2) / cols - 4.5, (room / rows - strip - 6) / 1.5, m.max ?? Infinity);
+      if (w > best.w) best = { w, cols, rows };
+    }
+    return best;
+  };
+  // Under 100 wide a name is too small to read, so the board thins and the cases take the room (as in Aisles).
+  const named = m.titles !== false && fit(36).w >= 100, strip = named ? 36 : 24;
+  const { w, cols, rows } = fit(strip), h = w * 1.5, slot = (bay - WALL * 2) / cols;
   const tier = Math.min(room / rows, h + strip + 36), bodyH = rows * tier, top = at.y + room - bodyH, body = top + sign;
   box(ctx, at.x, body - 12, at.w, bodyH + 12, '#1c46b8');
   const bays = [at.x + side, at.x + side + bay + mid];
@@ -173,25 +201,26 @@ export function unit(ctx, m, images, at) {
     const first = r * cols * 2, held = films.slice(first, first + cols * 2), half = Math.ceil(held.length / 2);
     const short = held.length < cols * 2;
     bays.forEach((x0, b) => {
+      const lo = x0 + WALL, hi = x0 + bay - WALL;
       const mine = !short ? held.slice(b * cols, (b + 1) * cols) : b ? held.slice(half) : held.slice(0, half);
-      const start = x0 + (cols - mine.length) * slot / 2, end = start + mine.length * slot;
+      const start = lo + (cols - mine.length) * slot / 2, end = start + mine.length * slot;
       shade(ctx, x0, floor - tier + strip, bay, 27);
-      if (!mine.length) spines(ctx, x0, x0 + bay, floor, h, b);
-      else if (start > x0) {
-        spines(ctx, x0, start, floor, h, b);
-        spines(ctx, end, x0 + bay, floor, h, b + 1);
+      if (!mine.length) spines(ctx, lo, hi, floor, h, b);
+      else if (start > lo) {
+        spines(ctx, lo, start, floor, h, b);
+        spines(ctx, end, hi, floor, h, b + 1);
       }
+      ledge(ctx, x0, bay, floor, floor - tier + strip);
+      for (let c = 0; c < mine.length; c++) box(ctx, start + c * slot + (slot - w) / 2 - 4, floor - 2, w + 10, 5, '#00000059');
       mine.forEach((film, c) => clamshell(ctx, film, images.get(film), start + c * slot + (slot - w) / 2, floor, w));
-      box(ctx, x0, floor, bay, 4, '#fff3a8');
-      box(ctx, x0, floor + 4, bay, strip - 7, '#ffd21f');
-      box(ctx, x0, floor + strip - 3, bay, 4, '#b98d00');
+      lip(ctx, x0, bay, floor, strip);
       mine.forEach((film, c) => {
         const i = films.indexOf(film), cx = start + c * slot + slot / 2;
-        if (m.titles !== false) {
+        if (named) {
           ctx.font = `700 15px ${saira}`;
           let title = film.title;
           while (title.length > 3 && ctx.measureText(title).width > slot - 9) title = `${title.slice(0, -2).trimEnd()}…`;
-          text(ctx, title, cx, floor + 19, 15, { color: '#0a1440', align: 'center', max: slot - 6 });
+          text(ctx, title, cx, floor + 25, 15, { color: '#0a1440', align: 'center', max: slot - 6 });
         }
         const s = Math.max(21, w * 0.27), r = s * 0.62;
         // Stuck on the case: a post in front cuts it off, and it stays under the board above.
@@ -201,10 +230,13 @@ export function unit(ctx, m, images, at) {
   }
   for (const one of stickers) sticker(ctx, ...one);
   for (const [x, wide] of [[at.x, side], [at.x + side + bay, mid], [at.x + at.w - side, side]]) panel(ctx, x, body - 12, wide, bodyH + 12);
-  // The foot flares out towards the floor.
-  shape(ctx, [[at.x, body + bodyH], [at.x + at.w, body + bodyH], [at.x + at.w + 18, body + bodyH + base], [at.x - 18, body + bodyH + base]], '#1c46b8');
-  box(ctx, at.x - 9, body + bodyH, at.w + 18, 8, '#ffd21f');
-  logo(ctx, at.x + at.w / 2, top);
+  plinth(ctx, at.x, at.w, side, body + bodyH, base);
+  header(ctx, 'FILMROLLD VIDEO', at.x + side, top - 2, at.w - side * 2, 40);
+  // The posts reach a quarter of the way up the board.
+  for (const x of [at.x, at.x + at.w - side]) {
+    panel(ctx, x, top + 38, side, 16);
+    box(ctx, x, top + 38, side, 4, '#3f6ae0');
+  }
 }
 const rack = (ctx, m, images, at) => unit(ctx, m, images, { ...at, x: 40, w: 1000, h: at.h + 16 });
 
@@ -417,9 +449,9 @@ function aisles(ctx, m, images, at) {
   ] : [['JUST RETURNED', 'RETURNED', () => true]])
     .map(([name, side, test], i) => ({ name, side, color: stripes[i], films: m.films.filter(test) })).filter(g => g.films.length);
   const inner = 900;
-  let w = 200, strip = 34;
+  let w = 200, strip = 36;
   const per = () => Math.max(1, Math.floor(inner / (w + 12)));
-  let sign = 56;
+  let sign = 60;
   const height = () => groups.reduce((sum, g) => sum + sign + Math.ceil(g.films.length / per()) * (w * 1.5 + strip + 14) + 34, 0);
   const shrink = () => { for (w = 200; w > 16 && height() > at.h;) w--; };
   shrink();
@@ -427,7 +459,7 @@ function aisles(ctx, m, images, at) {
   if (w < 90) { sign = 8; shrink(); }
   // Under 100 wide a name is too small to read, so the band thins out and the posters take the room.
   const named = m.titles !== false && w >= 100;
-  if (!named) { strip = 14; shrink(); }
+  if (!named) { strip = 24; shrink(); }
   // A short month gets narrower units, so filler does not crowd out the films.
   const most = Math.min(per(), Math.max(...groups.map(g => g.films.length)));
   const wide = Math.min(1000, Math.max(600, most * (w + 12) + 260)), left = 540 - wide / 2;
@@ -441,12 +473,12 @@ function aisles(ctx, m, images, at) {
       const x0 = 540 - (films.length * (w + 12) - 12) / 2;
       shade(ctx, left + 44, floor - h - 14, wide - 88, 24);
       // Spines of everyone else's films, either side of yours.
-      spines(ctx, left + 50, x0 - 10, floor, h, r);
-      spines(ctx, 1080 - x0 + 14, left + wide - 50, floor, h, r + 1);
+      spines(ctx, left + 44 + WALL, x0 - 10, floor, h, r);
+      spines(ctx, 1080 - x0 + 14, left + wide - 44 - WALL, floor, h, r + 1);
+      ledge(ctx, left + 44, wide - 88, floor, floor - h - 14);
+      films.forEach((film, i) => box(ctx, x0 + i * (w + 12) - 4, floor - 2, w + 10, 5, '#00000059'));
       films.forEach((film, i) => clamshell(ctx, film, images.get(film), x0 + i * (w + 12), floor, w));
-      box(ctx, left + 44, floor, wide - 88, 4, '#fff3a8');
-      box(ctx, left + 44, floor + 4, wide - 88, strip - 8, '#ffd21f');
-      box(ctx, left + 44, floor + strip - 4, wide - 88, 5, '#b98d00');
+      lip(ctx, left + 44, wide - 88, floor, strip);
       if (named) films.forEach((film, i) => paragraph(ctx, film.title, x0 + i * (w + 12) + w / 2, floor + 25, w + 6, Math.min(21, w * 0.16), 1, { color: NAVY, align: 'center' }));
     }
     for (const x of [left, left + wide - 44]) {
@@ -458,12 +490,10 @@ function aisles(ctx, m, images, at) {
       text(ctx, g.side, 0, 10, 28, { color: NAVY, align: 'center', max: uh - 12 });
       ctx.restore();
     }
-    shape(ctx, [[left, uy + uh], [left + wide, uy + uh], [left + wide + 12, uy + uh + 18], [left - 12, uy + uh + 18]], '#1c46b8');
-    box(ctx, left - 6, uy + uh, wide + 12, 6, '#ffd21f');
-    if (sign === 56) {
-      box(ctx, 300, y + 2, 480, 54, '#ffd21f');
-      box(ctx, 308, y + 10, 464, 38, '#14339a');
-      text(ctx, g.name, 540, y + 40, 30, { family: head, weight: 400, color: '#ffd21f', align: 'center' });
+    plinth(ctx, left, wide, 44, uy + uh, 22);
+    if (sign === 60) {
+      header(ctx, g.name, left + 44, y + 4, wide - 88, 32);
+      for (const x of [left, left + wide - 44]) panel(ctx, x, y + 42, 44, sign - 40);
     }
     y = uy + uh + 34;
   }
