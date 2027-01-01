@@ -187,7 +187,8 @@ export function unit(ctx, m, images, at) {
     return best;
   };
   // Under 100 wide a name is too small to read, so the board thins and the cases take the room (as in Aisles).
-  const named = m.titles !== false && fit(36).w >= 100, strip = named ? 36 : 24;
+  const readable = fit(36).w >= 100, named = readable && m.titles !== false, strip = named ? 36 : 24;
+  m.onNames?.(readable); // the app hides its titles switch when no name fits
   const { w, cols, rows } = fit(strip), h = w * 1.5, slot = (bay - WALL * 2) / cols;
   const tier = Math.min(room / rows, h + strip + 36), bodyH = rows * tier, top = at.y + room - bodyH, body = top + sign;
   box(ctx, at.x, body - 12, at.w, bodyH + 12, '#1c46b8');
@@ -458,7 +459,8 @@ function aisles(ctx, m, images, at) {
   // When that leaves tiny posters, the signs go (the side panels still say which aisle) and the posters grow.
   if (w < 90) { sign = 8; shrink(); }
   // Under 100 wide a name is too small to read, so the band thins out and the posters take the room.
-  const named = m.titles !== false && w >= 100;
+  const readable = w >= 100, named = readable && m.titles !== false;
+  m.onNames?.(readable);
   if (!named) { strip = 24; shrink(); }
   // A short month gets narrower units, so filler does not crowd out the films.
   const most = Math.min(per(), Math.max(...groups.map(g => g.films.length)));

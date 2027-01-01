@@ -1,6 +1,6 @@
 // Draws the image and the layout thumbnails, and saves or shares them.
 import { LAYOUTS, SIZES, SCALE, fontsFor, pages, drawGrid } from './lib/grid.js';
-import { TICKETS, drawTickets } from './lib/tickets.js';
+import { TICKETS, TITLED, drawTickets } from './lib/tickets.js';
 import { FOURS } from './lib/fours.js';
 import { stats, filmKey } from './lib/films.js';
 import { yearData } from './lib/rewind.js';
@@ -73,7 +73,7 @@ async function render() {
   const chunks = pages(films);
   // The Favorites layout's picks lead the first image, whenever they were watched.
   const front = pages([...faves, ...films.filter(f => !faves.includes(f))]);
-  const draw = (canvas, of, i, scale) => {
+  const draw = (canvas, of, i, scale, onNames) => {
     canvas.width = 360 * scale;
     canvas.height = SIZES[size] * scale;
     (of in TICKETS ? drawTickets : drawGrid)(canvas.getContext('2d'), {
@@ -85,20 +85,23 @@ async function render() {
       fiveStars: films.filter(f => f.rating === 5).length,
       username: $('showName').checked ? username : null,
       ratings: $('showRatings').checked,
-      titles: current.titles?.[of],
+      titles: current.titles?.[of], onNames,
       favorite, review: $('showReview').checked ? review : '', faves, screens,
       seed: Number(month.replace('-', '')) + shuffle,
     }, images);
     return canvas;
   };
 
+  // Store shelves report whether names fit; other layouts never call this.
+  const fits = [];
   const canvases = (leads(layout) ? front : chunks).map((chunk, i) => {
-    const canvas = draw(document.createElement('canvas'), layout, i, SCALE);
+    const canvas = draw(document.createElement('canvas'), layout, i, SCALE, can => fits.push(can));
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `${names[layout]} recap of ${date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}: ${chunk.length} ${chunk.length === 1 ? 'film' : 'films'}`);
     return canvas;
   });
   $('preview').replaceChildren(...canvases);
+  $('titles-row').hidden = !(layout in TITLED) || (fits.length > 0 && !fits.includes(true));
   // Thumbnails wait for a pause, so typing a review or posters arriving do not redraw them each time.
   // Only the ones on screen are drawn: the open group, and each group's cover (three of its layouts).
   clearTimeout(later);
